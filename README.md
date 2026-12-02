@@ -428,10 +428,7 @@ cli/
 │       └── ValueObject/
 │           └── GeneratorContextTest.php
 ├── tools/
-│   ├── complexity-baseline.php
-│   ├── complexity.php
-│   ├── sbom.php
-│   └── secret-scan.php
+│   └── complexity-baseline.json
 ├── docs/
 │   ├── adr/
 │   │   ├── ADR-001-interface-based-commands.md

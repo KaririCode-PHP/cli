@@ -1,6 +1,6 @@
 # ADR-013 — Quality Gate through KaririCode Devkit, with the Root Configs
 
-**Status:** Accepted; amends ADR-010 (where the tools come from)
+**Status:** Accepted; amended 2026-12-02 (KaririCode Devkit 1.3.1); amends ADR-010 (where the tools come from)
 **Date:** 2026-11-27
 
 ## Context
@@ -30,12 +30,19 @@ database 4.4 already work this way. The reviewed 4.1.0 still declared
 - `composer.lock` is committed with the runtime only: kariricode/console
   4.6.0, kariricode/contract 2.12.1, psr/event-dispatcher 1.0.0 and
   psr/log 3.0.2.
-- CI on Linux installs kcode 1.2.1 by version and SHA-256 and runs
+- CI on Linux installs kcode 1.3.1 by version and SHA-256 and runs
   `composer check`, `composer infection` and `composer sbom`. The Windows
   job installs the same PHPUnit with `composer global require` and runs the
   Unit suite, which covers the path handling of the scaffold pipeline
   (drive letters, separators). kcode has not been verified on Windows, and
   the Conformance suite reads the code, which Linux covers.
+
+Amended 2026-12-02: the complexity check, the secret scan and the SBOM
+run from KaririCode Devkit 1.3.1 (`kcode complexity`, `kcode secret:scan`,
+`kcode sbom`), which ships them since 1.3.0. The copies in `tools/` are
+gone, `tools/complexity-baseline.json` lists the accepted breaches, CI
+pins kcode 1.3.1 by version and SHA-256, and the tool versions pinned in
+`devkit.php` do not change.
 
 ## Consequences
 

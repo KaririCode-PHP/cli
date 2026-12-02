@@ -1,6 +1,6 @@
 # Spec V4.3.3 §29.1 quality gate. Actions are pinned by full commit SHA (§32):
 # a moving tag can be repointed, as in CVE-2025-30066 (tj-actions/changed-files).
-# Linux runs every gate through kcode 1.2.1, pinned by version and SHA-256,
+# Linux runs every gate through kcode 1.3.1, pinned by version and SHA-256,
 # with the configs committed here (ADR-013). Windows runs the Unit suite, which
 # covers the path handling of the scaffold pipeline, with the PHPUnit that
 # devkit.php pins.
@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  KCODE_VERSION: 1.2.1
-  KCODE_SHA256: 1bc43b06798b4e7fc1df341cc505f316549f0dd5efb9c8d80031415b0cdf3e3b
+  KCODE_VERSION: 1.3.1
+  KCODE_SHA256: 1833ad0491ad8cf1e8746bdff7413339cd235a35eb3f7307de3737bce004988f
   PHPUNIT_VERSION: 11.5.56
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
         run: |
-          curl -fsSLo kcode.phar "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar"
+          curl --retry 3 --retry-all-errors --retry-max-time 60 --connect-timeout 10 --max-time 30 -fsSLo kcode.phar "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar"
           echo "${KCODE_SHA256}  kcode.phar" | sha256sum -c -
           sudo install -m 0755 kcode.phar /usr/local/bin/kcode
           rm kcode.phar

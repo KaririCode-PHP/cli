@@ -151,7 +151,7 @@ final class SpecConformanceTest extends TestCase
 
     public function testSupplyChainFollowsSection32(): void
     {
-        self::assertFileExists(self::ROOT . '/tools/sbom.php');
+        self::assertStringContainsString('kcode sbom', (string) file_get_contents(self::ROOT . '/composer.json'));
         self::assertStringNotContainsString('composer.lock', (string) file_get_contents(self::ROOT . '/.gitignore'));
 
         preg_match_all('/uses:\s*(\S+)/', (string) file_get_contents(self::ROOT . '/.github/workflows/ci.yml'), $matches);

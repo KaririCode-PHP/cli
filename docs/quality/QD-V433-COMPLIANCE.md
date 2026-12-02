@@ -8,6 +8,16 @@ open after the release.
 Psalm 6.19.1, PHP-CS-Fixer 3.95.27 and Infection 0.35.5, all pinned in
 `devkit.php` and installed by kcode (ADR-013).
 
+Toolchain amended 2026-12-02: the complexity check, the secret scan and
+the SBOM run from KaririCode Devkit 1.3.1 (`kcode complexity`,
+`kcode secret:scan` with its self-test, `kcode sbom`), and CI pins kcode
+1.3.1 by version and SHA-256. The copies in `tools/` are gone; the tool
+versions pinned in `devkit.php` do not change. `kcode complexity` reports
+174 methods within the §13 budgets and no breach: it exempts the two
+readonly DPO constructors and counts a `match` once, so the five entries
+of `tools/complexity-baseline.php` (§4) are gone with it and
+`tools/complexity-baseline.json` is empty.
+
 ## 1. Gate results
 
 | Gate | Command | Result |

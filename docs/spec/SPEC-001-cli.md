@@ -130,4 +130,4 @@ the documentation layout.
 | `Generator::generate()` returns `list<GeneratedFile>` | §18 | Accepted: typed list |
 | `kariricode/console` required | §31 | Documented exception (ADR-011) |
 | Generated VO guards and repository stubs throw SPL exceptions | V16 | Intended P1 for the application to replace (ADR-012) |
-| Five complexity breaches | §13 | Baselined with reasons in `tools/complexity-baseline.php` |
+| No complexity breach | §13 | `kcode complexity` exempts the two readonly DPO constructors and counts a `match` once, so the five breaches the old token-based check baselined are gone and `tools/complexity-baseline.json` is empty |

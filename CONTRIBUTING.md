@@ -32,6 +32,6 @@
   CLI-owned port (ADR-011).
 - Complexity budgets: cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4,
   cognitive ≤ 15. A breach needs an entry with its reason in
-  `tools/complexity-baseline.php`.
+  `tools/complexity-baseline.json`.
 
 `kcli check:arfa --path=src` must report no violations on this repository.
