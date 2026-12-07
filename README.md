@@ -1,9 +1,13 @@
-# KaririCode\Cli
+# KaririCode CLI
 
-[![PHP](https://img.shields.io/badge/PHP-8.4%2B-blue)](https://www.php.net)
+[![CI](https://github.com/KaririCode-PHP/cli/actions/workflows/ci.yml/badge.svg)](https://github.com/KaririCode-PHP/cli/actions/workflows/ci.yml)
+[![Packagist](https://img.shields.io/packagist/v/kariricode/cli)](https://packagist.org/packages/kariricode/cli)
+[![PHP](https://img.shields.io/badge/PHP-%3E%3D8.4-777BB4)](composer.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![ARFA](https://img.shields.io/badge/ARFA-1.3-orange)](https://kariricode.org/arfa)
-[![Spec](https://img.shields.io/badge/Spec-V4.3.3-purple)](https://kariricode.org/spec)
+[![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](docs/security/SECURITY.md)
+
+Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
 `kcli` is the developer CLI of the KaririCode Framework. It scaffolds Spec
 V4.3.3 types, inspects an application through ports it owns, and checks a
@@ -11,9 +15,26 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 `KaririCode\Console\Contract\Command` directly, with no base class
 (ADR-001).
 
----
+## Contents
 
-## What it provides
+- [Overview](#overview)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Code generation](#code-generation)
+- [Inspection](#inspection)
+- [Compliance checking](#compliance-checking)
+- [Architecture](#architecture)
+- [Errors](#errors)
+- [Conformance](#conformance)
+- [Development](#development)
+- [Documentation](#documentation)
+- [Security](#security)
+- [Contributing](#contributing)
+- [Changelog](#changelog)
+- [License](#license)
+
+## Overview
 
 | Area | Commands | Notes |
 |---|---|---|
@@ -27,7 +48,13 @@ and `kariricode/contract` ^2.12. Generated DPOs name validation and
 sanitization rules (`Cpf`, `Cnpj`, `ZipCode`, ...); kariricode/validator and
 kariricode/sanitizer implement them, not this package.
 
----
+## Requirements
+
+- PHP >=8.4
+- `ext-json`
+- `ext-mbstring`
+- [kariricode/console](https://github.com/KaririCode-PHP/console) ^4.6
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
 
 ## Installation
 
@@ -41,9 +68,7 @@ The binary is `vendor/bin/kcli` (ADR-006). Or install it globally:
 composer global require kariricode/cli
 ```
 
----
-
-## Quick Start
+## Usage
 
 ```bash
 # Generate a DPO with field inference
@@ -80,9 +105,7 @@ kcli check:arfa --path=src
 kcli check:ecosystem
 ```
 
----
-
-## Code Generation
+## Code generation
 
 ### `make:dpo` — Data Preparation Object
 
@@ -193,8 +216,6 @@ implements `Grammar` with `id()` (`blade`) and `phpVersionRange()`;
 `ImportCollectorVisitor` implements `NodeVisitor`, whose `enterNode()` and
 `leaveNode()` return a replacement node or `null`.
 
----
-
 ## Inspection
 
 ### `inspect:container`
@@ -238,7 +259,7 @@ kcli inspect:ast src/User.php --show-positions          # 0 ok, 1 no adapter, 2 
 kcli inspect:diagnostics src --severity=warning --format=json
 ```
 
-## Compliance Checking
+## Compliance checking
 
 ### `check:arfa` — ARFA 1.3 / Spec V4.3.3 Scanner
 
@@ -286,24 +307,6 @@ Reads `composer.lock` (`packages` and `packages-dev`) from the working directory
 kcli check:ecosystem
 kcli check:ecosystem --json
 ```
-
----
-
-## Error Codes
-
-Block 8900–8999; each exception implements one `kariricode/contract` family
-and its message starts with `[CLI_89xx]` (ADR-009).
-
-| Code | Family | Factory |
-|---|---|---|
-| 8900 | Validation | `InvalidScaffoldRequestException::invalidClassName()` |
-| 8901 | Validation | `InvalidScaffoldRequestException::invalidNamespace()` |
-| 8902 | Validation | `InvalidScaffoldRequestException::invalidFieldDefinition()` |
-| 8920 | NotFound | `GeneratorNotFoundException::forTarget(string $target)` |
-| 8940 | Runtime | `ScaffoldFailureException::fileExists(string $path)` |
-| 8941 | Runtime | `ScaffoldFailureException::writeFailed(string $path, string $reason)` |
-| 8942 | Runtime | `ScaffoldFailureException::registrySealed(string $target)` |
-
 
 ## Architecture
 
@@ -468,7 +471,31 @@ cli/
 └── README.md
 ```
 
----
+## Errors
+
+Block 8900–8999; each exception implements one `kariricode/contract` family
+and its message starts with `[CLI_89xx]` (ADR-009).
+
+| Code | Family | Factory |
+|---|---|---|
+| 8900 | Validation | `InvalidScaffoldRequestException::invalidClassName()` |
+| 8901 | Validation | `InvalidScaffoldRequestException::invalidNamespace()` |
+| 8902 | Validation | `InvalidScaffoldRequestException::invalidFieldDefinition()` |
+| 8920 | NotFound | `GeneratorNotFoundException::forTarget(string $target)` |
+| 8940 | Runtime | `ScaffoldFailureException::fileExists(string $path)` |
+| 8941 | Runtime | `ScaffoldFailureException::writeFailed(string $path, string $reason)` |
+| 8942 | Runtime | `ScaffoldFailureException::registrySealed(string $target)` |
+
+## Conformance
+
+| Standard | Declared in `composer.json` |
+|---|---|
+| KaririCode Specification | V4.3.3 |
+| ARFA | 1.3, level 1 |
+| OWASP ASVS | 5.0, level 1 |
+
+The quality gates and their latest results:
+[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## Development
 
@@ -491,6 +518,29 @@ by version and SHA-256 (§32). kcode's binary is `kcode`, this package's is
 `kcli` (ADR-006). CONTRIBUTING.md lists the code rules and
 docs/quality/QD-V433-COMPLIANCE.md the current gate status.
 
+## Documentation
+
+- [SPEC-001 — KaririCode\Cli](docs/spec/SPEC-001-cli.md)
+- [Architecture decision records](docs/adr) (13)
+- [QD-V433-COMPLIANCE — KaririCode\Cli 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
+- [KaririCode\Cli — Documentation Index](docs/README.md)
+
+## Security
+
+Report a vulnerability privately, as [SECURITY.md](docs/security/SECURITY.md)
+describes; please do not open a public issue.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the setup and the code rules.
+Questions and bug reports go to
+[GitHub issues](https://github.com/KaririCode-PHP/cli/issues); pull requests
+must pass `composer check`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT — © 2026 KaririCode Framework / Walmir Silva
+[MIT](LICENSE) © Kariri PHP Framework
