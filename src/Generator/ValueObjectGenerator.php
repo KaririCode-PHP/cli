@@ -24,6 +24,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-012.
  * @see https://martinfowler.com/bliki/ValueObject.html
+ *
+ * @api
  */
 final class ValueObjectGenerator implements Generator
 {

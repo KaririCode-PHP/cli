@@ -36,6 +36,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/
+ *
+ * @api
  */
 #[AsCommand(name: 'make:command', description: 'Generate a KaririCode Console 4.6 interface-based command')]
 final class MakeCommandCommand implements Command

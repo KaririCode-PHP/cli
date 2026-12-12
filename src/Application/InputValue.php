@@ -25,6 +25,8 @@ use KaririCode\Console\Contract\Input;
  *
  * References: ADR-008; console SPEC-001 (Input port).
  * @see https://www.php.net/manual/en/language.types.type-juggling.php
+ *
+ * @api
  */
 final class InputValue
 {

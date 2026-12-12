@@ -25,6 +25,8 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  *
  * References: ADR-004; SPEC-001 §9 lists every rule.
  * @see https://www.pcre.org/current/doc/html/pcre2pattern.html
+ *
+ * @api
  */
 final class RegexComplianceEngine implements ComplianceEngine
 {

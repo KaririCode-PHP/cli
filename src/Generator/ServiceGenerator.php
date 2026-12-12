@@ -23,6 +23,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-012.
  * @see https://martinfowler.com/eaaCatalog/serviceLayer.html
+ *
+ * @api
  */
 final class ServiceGenerator implements Generator
 {

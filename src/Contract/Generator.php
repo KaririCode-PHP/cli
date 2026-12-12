@@ -22,6 +22,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-005, ADR-008.
  * @see https://www.php.net/manual/en/language.types.string.php#language.types.string.syntax.heredoc
+ *
+ * @api
  */
 interface Generator
 {

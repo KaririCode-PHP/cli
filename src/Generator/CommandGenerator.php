@@ -28,6 +28,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-001 (amendment of 2026-11-27), ADR-012.
  * @see https://www.php.net/manual/en/language.oop5.property-hooks.php
+ *
+ * @api
  */
 final class CommandGenerator implements Generator
 {

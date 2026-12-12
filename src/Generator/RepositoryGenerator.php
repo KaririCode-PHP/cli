@@ -28,6 +28,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-005, ADR-008, ADR-012.
  * @see https://martinfowler.com/eaaCatalog/repository.html
+ *
+ * @api
  */
 final class RepositoryGenerator implements Generator
 {

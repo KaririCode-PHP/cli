@@ -28,6 +28,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-011 (kariricode/parser stays optional), ADR-012.
  * @see https://en.wikipedia.org/wiki/Formal_grammar
+ *
+ * @api
  */
 final class GrammarGenerator implements Generator
 {

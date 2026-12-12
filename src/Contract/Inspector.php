@@ -20,6 +20,8 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  *
  * References: ADR-004, ADR-011.
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php
+ *
+ * @api
  */
 interface Inspector
 {

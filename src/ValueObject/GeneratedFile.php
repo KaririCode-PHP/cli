@@ -23,6 +23,8 @@ namespace KaririCode\Cli\ValueObject;
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties
+ *
+ * @api
  */
 final readonly class GeneratedFile
 {

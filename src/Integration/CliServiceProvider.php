@@ -54,6 +54,8 @@ use KaririCode\Contract\DI\ServiceProvider;
  *
  * References: ADR-001, ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/
+ *
+ * @api
  */
 final class CliServiceProvider implements ServiceProvider
 {

@@ -25,6 +25,8 @@ namespace KaririCode\Cli\Enum;
  *
  * References: SPEC-001 §5.
  * @see https://www.php.net/manual/en/language.enumerations.php
+ *
+ * @api
  */
 enum ViolationSeverity
 {

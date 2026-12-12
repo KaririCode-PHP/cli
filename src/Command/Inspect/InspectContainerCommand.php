@@ -31,6 +31,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/
+ *
+ * @api
  */
 #[AsCommand(name: 'inspect:container', description: 'Inspect DI container bindings')]
 final class InspectContainerCommand implements Command

@@ -37,6 +37,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *
  * References: SPEC-001 §5.
  * @see https://getcomposer.org/doc/01-basic-usage.md#commit-your-composer-lock-file-to-version-control
+ *
+ * @api
  */
 #[AsCommand(name: 'check:ecosystem', description: 'Compare installed KaririCode packages with the Spec V4.3.3 / ARFA 1.3 line')]
 final class CheckEcosystemCommand implements Command

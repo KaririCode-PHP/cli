@@ -30,6 +30,8 @@ use KaririCode\Console\Contract\Output;
  *
  * References: ADR-004.
  * @see https://www.php.net/manual/en/function.mb-strwidth.php
+ *
+ * @api
  */
 final class OutputRenderer
 {

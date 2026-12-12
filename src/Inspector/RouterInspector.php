@@ -23,6 +23,8 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-15/
+ *
+ * @api
  */
 final class RouterInspector implements Inspector
 {

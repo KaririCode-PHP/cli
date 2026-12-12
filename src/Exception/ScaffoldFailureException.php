@@ -21,6 +21,8 @@ use KaririCode\Contract\Exception\Runtime;
  *
  * References: ADR-005, ADR-009.
  * @see https://www.php.net/manual/en/function.file-put-contents.php
+ *
+ * @api
  */
 final class ScaffoldFailureException extends \RuntimeException implements Runtime
 {

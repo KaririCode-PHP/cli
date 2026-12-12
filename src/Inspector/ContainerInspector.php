@@ -24,6 +24,8 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/
+ *
+ * @api
  */
 final class ContainerInspector implements Inspector
 {

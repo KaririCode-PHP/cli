@@ -30,6 +30,8 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/function.file-put-contents.php
+ *
+ * @api
  */
 final class FileWriter
 {
