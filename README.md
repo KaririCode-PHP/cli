@@ -5,7 +5,7 @@
 [![PHP](https://img.shields.io/badge/PHP-%3E%3D8.4-777BB4)](composer.json)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
-[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](docs/security/SECURITY.md)
+[![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
 
 Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
@@ -527,7 +527,7 @@ docs/quality/QD-V433-COMPLIANCE.md the current gate status.
 
 ## Security
 
-Report a vulnerability privately, as [SECURITY.md](docs/security/SECURITY.md)
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md)
 describes; please do not open a public issue.
 
 ## Contributing

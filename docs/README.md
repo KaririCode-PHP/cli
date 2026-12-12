@@ -25,5 +25,5 @@
 ## Quality and security
 
 - [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): gate status and conformance evidence
-- [SECURITY](security/SECURITY.md): reporting, threat model, ASVS 5.0 level 1 scope
+- [SECURITY](../SECURITY.md): reporting, threat model, ASVS 5.0 level 1 scope
 - [CONTRIBUTING](../CONTRIBUTING.md): workflow and code rules
