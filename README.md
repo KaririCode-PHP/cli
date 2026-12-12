@@ -25,6 +25,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 - [Inspection](#inspection)
 - [Compliance checking](#compliance-checking)
 - [Architecture](#architecture)
+- [Limits](#limits)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -471,6 +472,12 @@ cli/
 ├── CONTRIBUTING.md
 └── README.md
 ```
+
+## Limits
+
+- Field inference has opinionated defaults that may not match every project's validation library, and its name table follows kariricode/validator ([ADR-002](docs/adr/ADR-002-field-inference-engine.md)).
+- Generator plugins must register before the first `get()`: the registry seals itself then ([ADR-003](docs/adr/ADR-003-generator-registry-auto-seal.md)).
+- `kcli` is a local developer tool: it runs with the permissions of whoever starts it and is not meant for untrusted input ([SECURITY.md](SECURITY.md)).
 
 ## Errors
 
