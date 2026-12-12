@@ -164,7 +164,7 @@ final class SpecConformanceTest extends TestCase
 
     public function testDocumentationFollowsTheCanonicalLayout(): void
     {
-        foreach (['docs/spec/SPEC-001-cli.md', 'docs/quality/QD-V433-COMPLIANCE.md', 'docs/security/SECURITY.md', 'CHANGELOG.md', 'README.md'] as $document) {
+        foreach (['docs/spec/SPEC-001-cli.md', 'docs/quality/QD-V433-COMPLIANCE.md', 'SECURITY.md', 'CHANGELOG.md', 'README.md'] as $document) {
             self::assertFileExists(self::ROOT . '/' . $document);
         }
 
