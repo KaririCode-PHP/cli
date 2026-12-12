@@ -143,7 +143,7 @@ final class SpecConformanceTest extends TestCase
 
         self::assertSame(['version' => '1.3', 'level' => 1], $kariricode['arfa'] ?? null);
         self::assertSame(['version' => '5.0', 'level' => 1], $kariricode['asvs'] ?? null);
-        self::assertSame('4.3.3', $kariricode['spec'] ?? null);
+        self::assertSame('4.6.0', $kariricode['spec'] ?? null);
         self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 extra.arfa block is superseded');
         self::assertSame('>=8.4', $composer['require']['php'] ?? null);
         self::assertArrayHasKey('kariricode/contract', $composer['require']);
