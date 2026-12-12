@@ -38,6 +38,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-002, ADR-012.
  * @see https://www.php.net/manual/en/language.oop5.decon.php#language.oop5.decon.constructor.promotion
+ *
+ * @api
  */
 final class DpoGenerator implements Generator
 {

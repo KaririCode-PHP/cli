@@ -34,6 +34,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-011.
  * @see https://www.php.net/manual/en/function.token-get-all.php
+ *
+ * @api
  */
 #[AsCommand(name: 'inspect:diagnostics', description: 'Run source diagnostics through a DiagnosticsSource adapter')]
 final class InspectDiagnosticsCommand implements Command

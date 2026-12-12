@@ -30,6 +30,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-012.
  * @see https://www.php.net/manual/en/language.oop5.visibility.php#language.oop5.visibility-members-aviz
+ *
+ * @api
  */
 final class EntityGenerator implements Generator
 {

@@ -19,6 +19,8 @@ namespace KaririCode\Cli\Contract;
  *
  * References: ADR-011 (component boundaries).
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php
+ *
+ * @api
  */
 interface SyntaxTreeDumper
 {

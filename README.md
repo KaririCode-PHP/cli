@@ -27,6 +27,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 - [Architecture](#architecture)
 - [Errors](#errors)
 - [Conformance](#conformance)
+- [Compatibility](#compatibility)
 - [Development](#development)
 - [Documentation](#documentation)
 - [Security](#security)
@@ -496,6 +497,10 @@ and its message starts with `[CLI_89xx]` (ADR-009).
 
 The quality gates and their latest results:
 [QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
+
+## Compatibility
+
+The 55 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

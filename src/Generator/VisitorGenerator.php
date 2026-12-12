@@ -28,6 +28,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * References: ADR-011 (kariricode/parser stays optional), ADR-012.
  * @see https://en.wikipedia.org/wiki/Visitor_pattern
+ *
+ * @api
  */
 final class VisitorGenerator implements Generator
 {

@@ -22,6 +22,8 @@ use KaririCode\Contract\Exception\NotFound;
  *
  * References: ADR-003, ADR-009.
  * @see https://www.php.net/manual/en/language.exceptions.extending.php
+ *
+ * @api
  */
 final class GeneratorNotFoundException extends \RuntimeException implements NotFound
 {

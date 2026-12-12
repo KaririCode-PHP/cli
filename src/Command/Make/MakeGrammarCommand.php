@@ -36,6 +36,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/
+ *
+ * @api
  */
 #[AsCommand(name: 'make:grammar', description: 'Scaffold a Parser Grammar extension')]
 final class MakeGrammarCommand implements Command

@@ -18,6 +18,8 @@ namespace KaririCode\Cli\Enum;
  *
  * References: ADR-003.
  * @see https://www.php.net/manual/en/language.enumerations.php
+ *
+ * @api
  */
 enum GeneratorTarget
 {

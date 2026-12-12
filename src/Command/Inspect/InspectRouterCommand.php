@@ -31,6 +31,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-15/
+ *
+ * @api
  */
 #[AsCommand(name: 'inspect:router', description: 'List all registered routes')]
 final class InspectRouterCommand implements Command

@@ -36,6 +36,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/
+ *
+ * @api
  */
 #[AsCommand(name: 'make:repository', description: 'Generate a Repository interface + DB implementation skeleton')]
 final class MakeRepositoryCommand implements Command

@@ -37,6 +37,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/
+ *
+ * @api
  */
 #[AsCommand(name: 'make:value-object', description: 'Generate a final readonly Value Object with self-validation factory')]
 final class MakeValueObjectCommand implements Command

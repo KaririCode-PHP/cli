@@ -32,6 +32,8 @@ use KaririCode\Cli\Exception\ScaffoldFailureException;
  *
  * References: ADR-003.
  * @see https://www.php.net/manual/en/language.enumerations.php
+ *
+ * @api
  */
 final class GeneratorRegistry
 {

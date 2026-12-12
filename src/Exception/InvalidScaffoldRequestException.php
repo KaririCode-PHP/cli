@@ -21,6 +21,8 @@ use KaririCode\Contract\Exception\Validation;
  *
  * References: ADR-009 (error model).
  * @see https://www.php.net/manual/en/language.exceptions.extending.php
+ *
+ * @api
  */
 final class InvalidScaffoldRequestException extends \InvalidArgumentException implements Validation
 {

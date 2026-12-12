@@ -36,6 +36,8 @@ use KaririCode\Cli\ValueObject\FieldDescriptor;
  *
  * References: ADR-002.
  * @see https://www.php.net/manual/en/language.attributes.php
+ *
+ * @api
  */
 final class FieldInferenceEngine
 {

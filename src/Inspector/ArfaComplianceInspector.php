@@ -24,6 +24,8 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  *
  * References: ADR-004.
  * @see https://www.pcre.org/current/doc/html/pcre2pattern.html
+ *
+ * @api
  */
 final class ArfaComplianceInspector implements Inspector
 {

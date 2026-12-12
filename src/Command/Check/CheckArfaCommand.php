@@ -44,6 +44,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *
  * References: ADR-004.
  * @see https://www.pcre.org/current/doc/html/pcre2pattern.html
+ *
+ * @api
  */
 #[AsCommand(name: 'check:arfa', description: 'Scan source tree for ARFA 1.3 / Spec V4.3.3 violations')]
 final class CheckArfaCommand implements Command

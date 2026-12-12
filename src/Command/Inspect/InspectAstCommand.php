@@ -31,6 +31,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-011.
  * @see https://www.php.net/manual/en/function.token-get-all.php
+ *
+ * @api
  */
 #[AsCommand(name: 'inspect:ast', description: 'Dump the syntax tree of a PHP file through a SyntaxTreeDumper adapter')]
 final class InspectAstCommand implements Command

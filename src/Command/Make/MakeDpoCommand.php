@@ -43,6 +43,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/
+ *
+ * @api
  */
 #[AsCommand(name: 'make:dpo', description: 'Generate a Data Preparation Object (DPO) with inferred validators and sanitizers')]
 final class MakeDpoCommand implements Command

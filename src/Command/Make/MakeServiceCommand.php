@@ -39,6 +39,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/
+ *
+ * @api
  */
 #[AsCommand(name: 'make:service', description: 'Generate an application service class')]
 final class MakeServiceCommand implements Command

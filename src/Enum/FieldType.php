@@ -20,6 +20,8 @@ namespace KaririCode\Cli\Enum;
  *
  * References: ADR-002.
  * @see https://www.php.net/manual/en/language.enumerations.php
+ *
+ * @api
  */
 enum FieldType
 {
