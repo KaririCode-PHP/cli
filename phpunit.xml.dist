@@ -6,6 +6,8 @@
          colors="true"
          failOnWarning="true"
          failOnRisky="true"
+         failOnNotice="true"
+         failOnDeprecation="true"
          beStrictAboutOutputDuringTests="true">
     <testsuites>
         <testsuite name="Unit">
