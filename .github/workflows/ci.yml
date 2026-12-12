@@ -1,6 +1,6 @@
 # Spec V4.3.3 §29.1 quality gate. Actions are pinned by full commit SHA (§32):
 # a moving tag can be repointed, as in CVE-2025-30066 (tj-actions/changed-files).
-# Linux runs every gate through kcode 1.3.1, pinned by version and SHA-256,
+# Linux runs every gate through kcode 1.8.0, pinned by version and SHA-256,
 # with the configs committed here (ADR-013). Windows runs the Unit suite, which
 # covers the path handling of the scaffold pipeline, with the PHPUnit that
 # devkit.php pins.
@@ -15,14 +15,15 @@ permissions:
   contents: read
 
 env:
-  KCODE_VERSION: 1.3.1
-  KCODE_SHA256: 1833ad0491ad8cf1e8746bdff7413339cd235a35eb3f7307de3737bce004988f
+  KCODE_VERSION: 1.8.0
+  KCODE_SHA256: ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d
   PHPUNIT_VERSION: 11.5.56
 
 jobs:
   gate:
     name: Linux / PHP 8.4
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +37,7 @@ jobs:
           tools: composer:v2
 
       - run: composer validate --strict
-      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
 
       - name: Install kcode ${{ env.KCODE_VERSION }}, checksum verified
         run: |
@@ -45,6 +46,10 @@ jobs:
           sudo install -m 0755 kcode.phar /usr/local/bin/kcode
           rm kcode.phar
       - run: kcode init
+      - name: The configuration the KaririCode Specification asks for (§29.1)
+        run: kcode --no-docker spec:check
+      - name: Algorithmic cost, the KC-PERF rules (Spec §13.3)
+        run: kcode --no-docker perf:audit
 
       - run: composer check
 
@@ -60,6 +65,7 @@ jobs:
   windows:
     name: Windows / PHP 8.4 (Unit suite)
     runs-on: windows-2022
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,7 +78,7 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
       - run: composer global require "phpunit/phpunit:${{ env.PHPUNIT_VERSION }}" --no-interaction --no-progress
       # Conformance reads the code, not the platform: Linux runs it.
       - name: Unit suite
