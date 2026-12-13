@@ -111,60 +111,42 @@ kcli check:ecosystem
 
 ### `make:dpo` — Data Preparation Object
 
-A DPO (Data Preparation Object) is a `final readonly` class whose fields carry the validation and sanitization rules they need. The rules are inferred from the field names: `email` gets `NotBlank` + `Email` and `Trim` + `Lowercase`. When the name has no rule, the type's rules apply: `document:cpf` gets `Cpf` and `Digits`.
+A DPO is a readonly input object. The generator translates field hints into variadic rule aliases and parameter maps for validator 3.2 and sanitizer 2.2. Install property-inspector 3.0 to process attributes. Passwords retain surrounding whitespace. Review inferred format checks for phone, currency, timezone, color and locale against your domain. They check syntax only.
 
 ```bash
-kcli make:dpo UserRegistration \
-    --fields=email:string,password:string,name:string,cpf:cpf,phone:phone \
-    --namespace=App\\Domain\\Auth
+kcli make:dpo UserRegistration --fields=email:string,password:string,name:string,cpf:cpf,phone:phone
 ```
 
-**Generated output:**
+Add `--standalone` to omit the Console MapInput attribute and import. Use `--dry-run` to preview. Existing generated classes are not migrated automatically.
 
 ```php
 #[MapInput]
 final readonly class UserRegistrationDpo
 {
     public function __construct(
-        #[Validate(['NotBlank', 'Email'])]
-        #[Sanitize(['Trim', 'Lowercase'])]
+        #[Validate('required', 'email')]
+        #[Sanitize('trim', 'lower_case')]
         public string $email,
 
-        #[Validate(['NotBlank', 'Length(min:8)'])]
-        #[Sanitize(['Trim'])]
+        #[Validate('required', ['length', ['min' => 8]])]
         public string $password,
 
-        #[Validate(['NotBlank', 'Length(max:255)'])]
-        #[Sanitize(['Trim', 'Capitalize'])]
+        #[Validate('required', ['length', ['max' => 255]])]
+        #[Sanitize('trim', 'capitalize')]
         public string $name,
 
-        #[Validate(['NotBlank', 'Cpf'])]
-        #[Sanitize(['Trim', 'Digits'])]
+        #[Validate('required', 'cpf')]
+        #[Sanitize('trim', 'digits_only')]
         public string $cpf,
 
-        #[Validate(['NotBlank', 'Phone'])]
-        #[Sanitize(['Trim', 'Digits'])]
+        #[Validate('required', ['pattern', ['pattern' => '/\\A[0-9]{7,15}\\z/']])]
+        #[Sanitize('trim', 'digits_only')]
         public string $phone,
     ) {}
 }
 ```
 
-**Auto-inferred types:**
-
-| Field name | Validators | Sanitizers |
-|---|---|---|
-| `email` | NotBlank, Email | Trim, Lowercase |
-| `password` | NotBlank, Length(min:8) | Trim |
-| `name` | NotBlank, Length(max:255) | Trim, Capitalize |
-| `cpf` | NotBlank, Cpf | Trim, Digits |
-| `cnpj` | NotBlank, Cnpj | Trim, Digits |
-| `phone` | NotBlank, Phone | Trim, Digits |
-| `slug` | NotBlank, Slug | Trim, Lowercase, Slugify |
-| `url` | NotBlank, Url | Trim |
-| `website` | Url | Trim |
-| `zip_code` | NotBlank, ZipCode | Trim, Digits |
-| `price` / `amount` | NotBlank, Positive | (none) |
-| `uuid` | NotBlank, Uuid | Trim, Lowercase |
+Run the generated object against released components in isolation with `composer install -d integration/dpo` followed by `composer -d integration/dpo test`.
 
 ### `make:command` — Console 4.6 Command
 

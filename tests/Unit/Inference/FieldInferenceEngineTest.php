@@ -40,7 +40,7 @@ final class FieldInferenceEngineTest extends TestCase
         $field = $this->engine->parseAndEnrich('password:string');
 
         self::assertContains('Length(min:8)', $field->validators);
-        self::assertContains('Trim', $field->sanitizers);
+        self::assertSame([], $field->sanitizers);
     }
 
     public function testCpfFieldInfersCpfValidatorAndDigitsSanitizer(): void

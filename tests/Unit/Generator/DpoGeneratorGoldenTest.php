@@ -99,8 +99,8 @@ final class DpoGeneratorGoldenTest extends TestCase
             final readonly class SignUpDpo
             {
                 public function __construct(
-                    #[Validate(['Required', 'Email'])]
-                    #[Sanitize(['Trim'])]
+                    #[Validate('required', 'email')]
+                    #[Sanitize('trim')]
                     public string $email,
 
                     public string $nickName = 'anon',
@@ -123,7 +123,23 @@ final class DpoGeneratorGoldenTest extends TestCase
 
         self::assertStringContainsString("use KaririCode\\Console\\Attribute\\MapInput;\nuse KaririCode\\Sanitizer\\Attribute\\Sanitize;\nuse KaririCode\\Validator\\Attribute\\Validate;\n", $content);
         self::assertStringNotContainsString('#[Validate([', $content);
-        self::assertStringContainsString("        #[Sanitize(['Trim'])]\n" . '        public string $code,', $content);
+        self::assertStringContainsString("        #[Sanitize('trim')]\n" . '        public string $code,', $content);
+    }
+
+    public function testStandaloneDpoKeepsCustomAliasAndRendersNumericParameters(): void
+    {
+        $context = new GeneratorContext(
+            className: 'UserDpo',
+            namespace: 'App\\Dpo',
+            target: GeneratorTarget::Dpo,
+            outputPath: '/tmp/out',
+            fields: [new FieldDescriptor(name: 'username', type: FieldType::String, validators: ['local.user', 'Length(min:3,max:30)'])],
+            mapInput: false,
+        );
+
+        $content = (new DpoGenerator())->generate($context)[0]->content;
+        self::assertStringNotContainsString('MapInput', $content);
+        self::assertStringContainsString("#[Validate('local.user', ['length', ['min' => 3, 'max' => 30]])]", $content);
     }
 
     /** @param list<FieldDescriptor> $fields */

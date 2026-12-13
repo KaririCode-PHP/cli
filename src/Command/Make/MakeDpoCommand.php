@@ -94,6 +94,13 @@ final class MakeDpoCommand implements Command
         ));
 
         $definition->addOption(new OptionDescriptor(
+            name: 'standalone',
+            description: 'Omit the Console MapInput attribute and import',
+            acceptsValue: false,
+            default: false,
+        ));
+
+        $definition->addOption(new OptionDescriptor(
             name: 'dry-run',
             description: 'Print the generated file without writing to disk',
             acceptsValue: false,
@@ -121,6 +128,7 @@ final class MakeDpoCommand implements Command
                 fields: $this->inference->parseAll(InputValue::text($input, 'fields', '')),
                 dryRun: InputValue::flag($input, 'dry-run'),
                 force: InputValue::flag($input, 'force'),
+                mapInput: !InputValue::flag($input, 'standalone'),
             );
 
             (new ScaffoldRunner($this->generators))->run($context, $output);
