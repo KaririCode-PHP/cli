@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Add make:operation for the local orders starter.
+
 - Add the strict `orders-v1` profile to `check:ecosystem`. The default check now returns failure for unknown KaririCode packages and identifies them in both output formats.
 
 - Fix generated DPO attributes for validator 3.2 and sanitizer 2.2. Keep inferred password values intact. Add `make:dpo --standalone` for classes without Console metadata.

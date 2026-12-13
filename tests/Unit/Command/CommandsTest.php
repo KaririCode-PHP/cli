@@ -221,6 +221,36 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::Success, $this->runCommand('inspect:container', ['format' => 'plain'])->exitCode, 'no BindingSource: an empty report');
     }
 
+    public function testOperationSelectionPreviewAndConflict(): void
+    {
+        $cwd = (string) getcwd();
+        chdir($this->dir);
+        $path = 'operation-CotarPedido';
+        $args = ['name' => 'CotarPedido'];
+        $all  = ['http' => true, 'console' => true, 'test' => true];
+        try {
+            foreach (['../Bad', 'bad', 'A-', 'X' . str_repeat('x', 64)] as $invalid) {
+                self::assertSame(ExitCode::Invalid, $this->runCommand('make:operation', [], ['name' => $invalid])->exitCode);
+            }
+            self::assertSame(ExitCode::Success, $this->runCommand('make:operation', ['dry-run' => true], $args)->exitCode);
+            self::assertSame([$path . '/action.php'], $this->output->lines);
+            self::assertDirectoryDoesNotExist($path);
+            self::assertSame(ExitCode::Success, $this->runCommand('make:operation', $all, $args)->exitCode);
+            self::assertSame('/v1/CotarPedido', require $this->dir . '/' . $path . '/http.php');
+            self::assertSame('CotarPedido', require $this->dir . '/' . $path . '/console.php');
+            require $this->dir . '/' . $path . '/test.php';
+            file_put_contents($path . '/action.php', 'edited');
+            self::assertSame(ExitCode::Failure, $this->runCommand('make:operation', $all, $args)->exitCode);
+            self::assertSame('edited', file_get_contents($path . '/action.php'));
+        } finally {
+            array_map(unlink(...), glob($path . '/*') ?: []);
+            if (is_dir($path)) {
+                rmdir($path);
+            }
+            chdir($cwd);
+        }
+    }
+
     private RecordingOutput $output;
 
     /**

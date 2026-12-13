@@ -14,6 +14,7 @@ use KaririCode\Cli\Command\Make\MakeCommandCommand;
 use KaririCode\Cli\Command\Make\MakeDpoCommand;
 use KaririCode\Cli\Command\Make\MakeEntityCommand;
 use KaririCode\Cli\Command\Make\MakeGrammarCommand;
+use KaririCode\Cli\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Command\Make\MakeRepositoryCommand;
 use KaririCode\Cli\Command\Make\MakeServiceCommand;
 use KaririCode\Cli\Command\Make\MakeValueObjectCommand;
@@ -36,7 +37,7 @@ use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 
 /**
- * Registers the CLI services and its fourteen commands.
+ * Registers the CLI services and its fifteen commands.
  *
  * ARFA 1.3: P4. Spec V4.3.3: implements kariricode/contract's
  * DI\ServiceProvider (§31). Optional adapters — BindingSource, RouteSource,
@@ -101,6 +102,7 @@ final class CliServiceProvider implements ServiceProvider
         $commands = [
             new MakeDpoCommand($registry, $inference),
             new MakeCommandCommand($registry),
+            new MakeOperationCommand(),
             new MakeEntityCommand($registry, $inference),
             new MakeValueObjectCommand($registry, $inference),
             new MakeRepositoryCommand($registry),
