@@ -46,7 +46,7 @@ final class FieldInferenceEngine
     /** @var array<string, array{validators: list<string>, sanitizers: list<string>}> */
     private const array NAME_RULES = [
         'email'       => ['validators' => ['NotBlank', 'Email'], 'sanitizers' => ['Trim', 'Lowercase']],
-        'password'    => ['validators' => ['NotBlank', 'Length(min:8)'], 'sanitizers' => ['Trim']],
+        'password'    => ['validators' => ['NotBlank', 'Length(min:8)'], 'sanitizers' => []],
         'name'        => ['validators' => ['NotBlank', 'Length(max:255)'], 'sanitizers' => ['Trim', 'Capitalize']],
         'first_name'  => ['validators' => ['NotBlank', 'Length(max:100)'], 'sanitizers' => ['Trim', 'Capitalize']],
         'last_name'   => ['validators' => ['NotBlank', 'Length(max:100)'], 'sanitizers' => ['Trim', 'Capitalize']],

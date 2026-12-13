@@ -1,0 +1,384 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "b75c96fe97bc479efcd40a040b728334",
+    "packages": [
+        {
+            "name": "kariricode/contract",
+            "version": "v2.16.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/contract.git",
+                "reference": "b6bd6005790a77a810baa8f2f5fef16e311803ea"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/contract/zipball/b6bd6005790a77a810baa8f2f5fef16e311803ea",
+                "reference": "b6bd6005790a77a810baa8f2f5fef16e311803ea",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.6.0"
+                },
+                "branch-alias": {
+                    "dev-main": "2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Contract\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org"
+                }
+            ],
+            "description": "Interfaces shared by KaririCode Framework components, so that components depend on contracts instead of on each other. Interfaces only; no runtime dependency beyond PHP.",
+            "homepage": "https://kariricode.org/",
+            "keywords": [
+                "KaririCode",
+                "PSRs",
+                "arfa",
+                "contract",
+                "framework",
+                "interface",
+                "kariri",
+                "php"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/contract/issues",
+                "source": "https://github.com/KaririCode-PHP/contract"
+            },
+            "time": "2026-12-13T11:47:47+00:00",
+            "published-time": "2026-12-13T11:48:23+00:00"
+        },
+        {
+            "name": "kariricode/exception",
+            "version": "v2.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/exception.git",
+                "reference": "d1bf667c242352235b1378d443dcf2bff66a464a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/exception/zipball/d1bf667c242352235b1378d443dcf2bff66a464a",
+                "reference": "d1bf667c242352235b1378d443dcf2bff66a464a",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.14.1",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "psr/container": "^2.0"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.6.0",
+                    "error-code-range": "EX 1500–1599"
+                },
+                "branch-alias": {
+                    "dev-main": "2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Exception\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org"
+                }
+            ],
+            "description": "Optional base classes for the exception families of kariricode/contract: one abstract base per family, error codes as int-backed enums inside registered blocks, and messages that are safe to log.",
+            "homepage": "https://kariricode.org/",
+            "keywords": [
+                "KaririCode",
+                "arfa",
+                "contract",
+                "error-codes",
+                "exception",
+                "php84"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/exception/issues",
+                "source": "https://github.com/KaririCode-PHP/exception"
+            },
+            "time": "2026-12-12T23:14:15+00:00",
+            "published-time": "2026-12-12T23:21:58+00:00"
+        },
+        {
+            "name": "kariricode/property-inspector",
+            "version": "v3.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/property-inspector.git",
+                "reference": "cbecec4e63c6cd851da28a7c91dd503beed7f8fe"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/property-inspector/zipball/cbecec4e63c6cd851da28a7c91dd503beed7f8fe",
+                "reference": "cbecec4e63c6cd851da28a7c91dd503beed7f8fe",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.12",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 1,
+                        "version": "5.0"
+                    },
+                    "spec": "4.3.3",
+                    "error-code-range": "PI-2500–2599"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\PropertyInspector\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "community@kariricode.org"
+                }
+            ],
+            "description": "Reflection-based implementation of the kariricode/contract property inspection contracts: finds the properties of an object that carry an attribute, hands them to a processor's handler, and writes processed values back to a copy, so readonly DPOs work. PHP 8.4+.",
+            "homepage": "https://kariricode.org",
+            "keywords": [
+                "attribute",
+                "copy-on-write",
+                "dpo",
+                "dynamic-analysis",
+                "framework",
+                "inspection",
+                "kariri-code",
+                "metadata",
+                "object-properties",
+                "php84",
+                "property-inspector",
+                "readonly",
+                "reflection"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/property-inspector/issues",
+                "source": "https://github.com/KaririCode-PHP/property-inspector"
+            },
+            "time": "2026-11-27T09:49:42+00:00",
+            "published-time": "2026-11-27T09:52:52+00:00"
+        },
+        {
+            "name": "kariricode/sanitizer",
+            "version": "v2.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/sanitizer.git",
+                "reference": "942382129886d99c6d19dec02ac357952f6fb76a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/sanitizer/zipball/942382129886d99c6d19dec02ac357952f6fb76a",
+                "reference": "942382129886d99c6d19dec02ac357952f6fb76a",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.13",
+                "kariricode/exception": "^2.0.3",
+                "php": "^8.4"
+            },
+            "suggest": {
+                "kariricode/property-inspector": "Implements the kariricode/contract PropertyInspector and PropertyChangeApplier that AttributeSanitizer reads #[Sanitize] attributes and writes sanitized copies with (^3.0)"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 2,
+                        "version": "5.0"
+                    },
+                    "spec": "4.6.0",
+                    "error-code-range": "SAN 3300–3399"
+                },
+                "branch-alias": {
+                    "dev-main": "2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Sanitizer\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "Rule-based data sanitization for PHP 8.4: 33 built-in rules (strings, HTML, numbers, types, dates, filters and Brazilian document formats, the alphanumeric CNPJ included), nested field paths, a record of every change, attribute-driven sanitization of readonly DTOs through the kariricode/contract Inspection ports, and a Processor for kariricode/processor-pipeline.",
+            "homepage": "https://github.com/KaririCode-PHP/sanitizer",
+            "keywords": [
+                "KaririCode",
+                "attributes",
+                "dto",
+                "filter",
+                "normalization",
+                "sanitization",
+                "sanitizer",
+                "xss"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/sanitizer/issues",
+                "security": "https://github.com/KaririCode-PHP/sanitizer/security/policy",
+                "source": "https://github.com/KaririCode-PHP/sanitizer"
+            },
+            "time": "2026-12-12T21:16:49+00:00",
+            "published-time": "2026-12-12T21:23:49+00:00"
+        },
+        {
+            "name": "kariricode/validator",
+            "version": "v3.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/validator.git",
+                "reference": "36db63066b7ffeecf60419da4ad0a178767be0e6"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/validator/zipball/36db63066b7ffeecf60419da4ad0a178767be0e6",
+                "reference": "36db63066b7ffeecf60419da4ad0a178767be0e6",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.13",
+                "kariricode/exception": "^2.0.3",
+                "php": "^8.4"
+            },
+            "suggest": {
+                "kariricode/property-inspector": "Implements the kariricode/contract PropertyInspector that AttributeValidator reads #[Validate] attributes with (^3.0)"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 2,
+                        "version": "5.0"
+                    },
+                    "spec": "4.6.0",
+                    "error-code-range": "VAL 3200–3299"
+                },
+                "branch-alias": {
+                    "dev-main": "3.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Validator\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org",
+                    "homepage": "https://kariricode.org",
+                    "role": "Lead Architect"
+                }
+            ],
+            "description": "Rule-based data validation for PHP 8.4: 57 built-in rules (strings, numbers, dates, collections, cross-field, financial and Brazilian documents, including the alphanumeric CNPJ), collect-all results, localized messages, attribute-driven validation through the kariricode/contract Inspection ports, and a Processor for kariricode/processor-pipeline.",
+            "homepage": "https://github.com/KaririCode-PHP/validator",
+            "keywords": [
+                "KaririCode",
+                "attributes",
+                "cnpj",
+                "cpf",
+                "dto",
+                "rules",
+                "validation",
+                "validator"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/validator/issues",
+                "security": "https://github.com/KaririCode-PHP/validator/security/policy",
+                "source": "https://github.com/KaririCode-PHP/validator"
+            },
+            "time": "2026-12-12T21:16:43+00:00",
+            "published-time": "2026-12-12T21:23:33+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}

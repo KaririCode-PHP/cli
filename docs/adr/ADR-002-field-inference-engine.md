@@ -21,7 +21,7 @@ Name rules take precedence. Explicit validators/sanitizers provided by the calle
 
 ```
 email:string → NotBlank, Email / Trim, Lowercase
-password:string → NotBlank, Length(min:8) / Trim
+password:string → NotBlank, Length(min:8) / (none)
 cpf:cpf → NotBlank, Cpf / Trim, Digits
 price:money → NotBlank, Positive / (none)
 ```

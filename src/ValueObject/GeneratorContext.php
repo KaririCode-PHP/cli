@@ -61,6 +61,7 @@ final readonly class GeneratorContext
         public array $fields = [],
         public bool $dryRun = false,
         public bool $force = false,
+        public bool $mapInput = true,
     ) {
         if (
             preg_match('/^[A-Z][A-Za-z0-9]*\z/', $className) !== 1

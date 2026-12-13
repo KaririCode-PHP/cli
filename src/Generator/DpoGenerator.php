@@ -46,6 +46,26 @@ final class DpoGenerator implements Generator
     /** Indentation of a constructor-promoted parameter (class 0 → method 4 → param 8). */
     private const string PARAM_INDENT = '        ';
 
+    private const array ALIASES = [
+        'Required'     => 'required', 'NotBlank' => 'required',
+        'Email'        => 'email', 'Trim' => 'trim', 'Capitalize' => 'capitalize',
+        'Cpf'          => 'cpf', 'Cnpj' => 'cnpj', 'Url' => 'url', 'Slug' => 'slug',
+        'Positive'     => 'positive', 'Uuid' => 'uuid', 'Ip' => 'ip',
+        'AlphaNumeric' => 'alphanumeric', 'Lowercase' => 'lower_case',
+        'Uppercase'    => 'upper_case', 'Digits' => 'digits_only',
+        'StripTags'    => 'strip_tags', 'Slugify' => 'slug', 'ZipCode' => 'cep',
+        'Date'         => 'date_format',
+    ];
+
+    // These descriptors have no built-in alias. Check shape only.
+    private const array FORMATS = [
+        'Phone'    => '/\A[0-9]{7,15}\z/',
+        'Currency' => '/\A[A-Z]{3}\z/',
+        'HexColor' => '/\A#?(?:[a-f0-9]{3}|[a-f0-9]{6})\z/i',
+        'Locale'   => '/\A[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*\z/i',
+        'Timezone' => '/\A[A-Za-z0-9_+-]+(?:\/[A-Za-z0-9_+-]+)*\z/',
+    ];
+
     public string $type {
         get => 'DPO';
     }
@@ -70,6 +90,7 @@ final class DpoGenerator implements Generator
 
     private function renderDpo(GeneratorContext $context): string
     {
+        $mapInput   = $context->mapInput ? "#[MapInput]\n" : '';
         $namespace  = $context->namespace;
         $className  = $context->className;
         $useBlock   = $this->buildUseBlock($context);
@@ -103,8 +124,7 @@ final class DpoGenerator implements Generator
          * References:
          * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties
          */
-        #[MapInput]
-        final readonly class {$className}
+        {$mapInput}final readonly class {$className}
         {
             public function __construct(
         {$properties}
@@ -115,9 +135,9 @@ final class DpoGenerator implements Generator
 
     private function buildUseBlock(GeneratorContext $context): string
     {
-        $uses = [
+        $uses = $context->mapInput ? [
             'KaririCode\\Console\\Attribute\\MapInput',
-        ];
+        ] : [];
 
         $hasProcessors = false;
 
@@ -160,13 +180,13 @@ final class DpoGenerator implements Generator
         $lines  = [];
 
         if ($field->validators !== []) {
-            $rules   = implode(', ', array_map(fn($v) => "'{$v}'", $field->validators));
-            $lines[] = "{$indent}#[Validate([{$rules}])]";
+            $rules   = self::arguments($field->validators);
+            $lines[] = "{$indent}#[Validate({$rules})]";
         }
 
         if ($field->sanitizers !== []) {
-            $rules   = implode(', ', array_map(fn($s) => "'{$s}'", $field->sanitizers));
-            $lines[] = "{$indent}#[Sanitize([{$rules}])]";
+            $rules   = self::arguments($field->sanitizers);
+            $lines[] = "{$indent}#[Sanitize({$rules})]";
         }
 
         $type     = $field->phpType();
@@ -182,6 +202,35 @@ final class DpoGenerator implements Generator
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * FieldDescriptor also feeds other generators. Translate its legacy names
+     * only at the attribute boundary and preserve custom registry aliases.
+     *
+     * @param list<string> $rules
+     */
+    private static function arguments(array $rules): string
+    {
+        return implode(', ', array_map(self::argument(...), $rules));
+    }
+
+    private static function argument(string $name): string
+    {
+        if (preg_match('/\A(Length|Range)\((min|max):(\d+)(?:,max:(\d+))?\)\z/', $name, $parts) === 1) {
+            $params = "'{$parts[2]}' => " . (int) $parts[3];
+            if (isset($parts[4])) {
+                $params .= ", 'max' => " . (int) $parts[4];
+            }
+
+            return "['" . strtolower($parts[1]) . "', [{$params}]]";
+        }
+
+        if (isset(self::FORMATS[$name])) {
+            return "['pattern', ['pattern' => " . var_export(self::FORMATS[$name], true) . ']]';
+        }
+
+        return var_export(self::ALIASES[$name] ?? $name, true);
     }
 
     private function renderDefault(mixed $default): string

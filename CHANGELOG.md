@@ -2,6 +2,10 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Fix generated DPO attributes for validator 3.2 and sanitizer 2.2. Keep inferred password values intact. Add `make:dpo --standalone` for classes without Console metadata.
+
 ## [4.1.0] — 2026-11-27
 
 First published release of the V4.1 line. It was reviewed against ARFA 1.3 / Spec V4.0, migrated to Spec V4.3.3, and before publication adapted to kariricode/console 4.6 and to the kcode toolchain. Gates on 2026-11-27: 149 tests, PHPStan max and Psalm level 1 without errors, MSI 85% (docs/quality/QD-V433-COMPLIANCE.md).

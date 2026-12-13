@@ -1,0 +1,12 @@
+{
+    "name": "kariricode-tests/generated-dpo",
+    "description": "Execute generated PHP with the actual attribute processors",
+    "license": "MIT",
+    "require": {
+        "kariricode/property-inspector": "^3.0",
+        "kariricode/sanitizer": "^2.2",
+        "kariricode/validator": "^3.2"
+    },
+    "autoload": {"psr-4": {"KaririCode\\Cli\\": "../../src/"}},
+    "scripts": {"test": "@php generated.php"}
+}
