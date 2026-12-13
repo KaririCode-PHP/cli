@@ -69,6 +69,7 @@
             "kcode complexity src tools/complexity-baseline.json",
             "kcode run phpstan analyse -c phpstan-complexity.neon --no-progress"
         ],
+        "perf-audit": "kcode perf:audit",
         "test": "kcode test",
         "test-conformance": "kcode test --testsuite Conformance",
         "infection": "kcode run infection --threads=max --only-covering-test-cases --no-progress",

@@ -24,8 +24,8 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 - [Code generation](#code-generation)
 - [Inspection](#inspection)
 - [Compliance checking](#compliance-checking)
-- [Architecture](#architecture)
 - [Limits](#limits)
+- [Architecture](#architecture)
 - [Errors](#errors)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
@@ -310,6 +310,12 @@ kcli check:ecosystem
 kcli check:ecosystem --json
 ```
 
+## Limits
+
+- Field inference has opinionated defaults that may not match every project's validation library, and its name table follows kariricode/validator ([ADR-002](docs/adr/ADR-002-field-inference-engine.md)).
+- Generator plugins must register before the first `get()`: the registry seals itself then ([ADR-003](docs/adr/ADR-003-generator-registry-auto-seal.md)).
+- `kcli` is a local developer tool: it runs with the permissions of whoever starts it and is not meant for untrusted input ([SECURITY.md](SECURITY.md)).
+
 ## Architecture
 
 ### ARFA 1.3 Compliance
@@ -473,12 +479,6 @@ cli/
 └── README.md
 ```
 
-## Limits
-
-- Field inference has opinionated defaults that may not match every project's validation library, and its name table follows kariricode/validator ([ADR-002](docs/adr/ADR-002-field-inference-engine.md)).
-- Generator plugins must register before the first `get()`: the registry seals itself then ([ADR-003](docs/adr/ADR-003-generator-registry-auto-seal.md)).
-- `kcli` is a local developer tool: it runs with the permissions of whoever starts it and is not meant for untrusted input ([SECURITY.md](SECURITY.md)).
-
 ## Errors
 
 Block 8900–8999; each exception implements one `kariricode/contract` family
@@ -500,12 +500,9 @@ This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | V4.3.3 |
+| KaririCode Specification | 4.6.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
-
-The quality gates and their latest results:
-[QD-V433-COMPLIANCE](docs/quality/QD-V433-COMPLIANCE.md).
 
 ## Compatibility
 
@@ -530,12 +527,13 @@ composer sbom              # CycloneDX 1.5 SBOM from composer.lock
 `composer.lock` is committed and CI pins every action by commit SHA and kcode
 by version and SHA-256 (§32). kcode's binary is `kcode`, this package's is
 `kcli` (ADR-006). CONTRIBUTING.md lists the code rules and
-docs/quality/QD-V433-COMPLIANCE.md the current gate status.
+docs/quality/QD-V460-COMPLIANCE.md the current gate status.
 
 ## Documentation
 
 - [SPEC-001 — KaririCode\Cli](docs/spec/SPEC-001-cli.md)
 - [Architecture decision records](docs/adr) (13)
+- [QD-V460-COMPLIANCE: kariricode/cli](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE — KaririCode\Cli 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\Cli — Documentation Index](docs/README.md)
 
