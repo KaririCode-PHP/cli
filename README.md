@@ -542,3 +542,7 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 [MIT](LICENSE) © Kariri PHP Framework
+
+### Local orders starter
+
+From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
