@@ -23,8 +23,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * dev dependencies. Branch installs (dev-main, 4.1.x-dev) cannot be
  * compared by version_compare() and are reported as DEV, not OUTDATED.
  *
- * Exit codes: 0 = baseline met, 1 = at least one package OUTDATED or
- * composer.lock missing/invalid.
+ * Exit codes: 0 = baseline met, 1 = unverified graph or lock error,
+ * 2 = unknown profile. Use orders-v1 for exact lock evidence.
  *
  * ARFA 1.3: P4. Spec V4.3.3: Console command, final and stateless.
  *
@@ -73,6 +73,11 @@ final class CheckEcosystemCommand implements Command
     public function configure(InputDefinition $definition): void
     {
         $definition->addOption(new OptionDescriptor(
+            name: 'profile',
+            description: 'Optional exact graph check: orders-v1',
+            default: '',
+        ));
+        $definition->addOption(new OptionDescriptor(
             name: 'json',
             description: 'Output as JSON',
             acceptsValue: false,
@@ -83,6 +88,18 @@ final class CheckEcosystemCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
+        $profile = InputValue::text($input, 'profile', '');
+        if ($profile === OrdersProfile::NAME) {
+            return OrdersProfile::check((string) getcwd() . '/composer.lock', InputValue::flag($input, 'json'), $output);
+        }
+        if ($profile !== '') {
+            $output->writeln(InputValue::flag($input, 'json')
+                ? '{"error":"Unknown profile. Use orders-v1."}'
+                : 'Unknown profile. Use orders-v1.');
+
+            return ExitCode::Invalid;
+        }
+
         $lock = $this->readLock($output);
 
         if ($lock === null) {
@@ -90,7 +107,7 @@ final class CheckEcosystemCommand implements Command
         }
 
         $results = $this->compare(self::installedVersions($lock));
-        $failed  = count(array_filter($results, static fn(array $row): bool => $row['status'] === 'OUTDATED'));
+        $failed  = count(array_filter($results, static fn(array $row): bool => $row['status'] === 'OUTDATED' || $row['status'] === 'UNKNOWN'));
 
         if (InputValue::flag($input, 'json')) {
             $output->writeln(json_encode(
@@ -103,8 +120,8 @@ final class CheckEcosystemCommand implements Command
 
         $this->renderTable($results, $output);
         $output->writeln($failed === 0
-            ? '<info>✓ Every installed KaririCode package meets the minimum version this CLI expects.</info>'
-            : "<error>✗ {$failed} package(s) below the minimum version this CLI expects.</error>");
+            ? '<info>✓ All comparable packages meet their minimum. DEV is not verified.</info>'
+            : "<error>✗ {$failed} package(s) below the minimum or unknown to this CLI.</error>");
 
         return $failed === 0 ? ExitCode::Success : ExitCode::Failure;
     }
@@ -145,7 +162,8 @@ final class CheckEcosystemCommand implements Command
     {
         $results = [];
 
-        foreach (self::MINIMUM_VERSIONS as $package => $minimum) {
+        $known = self::MINIMUM_VERSIONS + array_intersect_key(OrdersProfile::REQUIRED, $installed);
+        foreach ($known as $package => $minimum) {
             $version   = $installed[$package] ?? null;
             $results[] = [
                 'package'   => $package,
@@ -153,6 +171,12 @@ final class CheckEcosystemCommand implements Command
                 'minimum'   => $minimum,
                 'status'    => $this->evaluate($version, $minimum),
             ];
+        }
+
+        foreach (array_diff_key($installed, $known) as $name => $version) {
+            if (str_starts_with($name, 'kariricode/')) {
+                $results[] = ['package' => $name, 'installed' => $version, 'minimum' => '—', 'status' => 'UNKNOWN'];
+            }
         }
 
         return $results;

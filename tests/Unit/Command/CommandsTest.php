@@ -108,7 +108,38 @@ final class CommandsTest extends TestCase
         $text = implode("\n", $this->output->lines);
         self::assertStringContainsString('<info>OK</info>', $text);
         self::assertStringContainsString('<comment>NOT INSTALLED</comment>', $text);
-        self::assertStringContainsString('Every installed KaririCode package meets', $text);
+        self::assertStringContainsString('All comparable packages meet', $text);
+    }
+
+    public function testUnknownPackageCannotPassAsVerified(): void
+    {
+        $this->writeLock([['name' => 'kariricode/framework', 'version' => 'v4.4.0']], []);
+        self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem')->exitCode);
+        self::assertStringContainsString('kariricode/framework', implode("\n", $this->output->lines));
+        $this->writeLock([['name' => 'kariricode/unknown', 'version' => 'v1.0.0']], []);
+        self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
+        self::assertStringContainsString('UNKNOWN', implode("\n", $this->output->lines));
+    }
+
+    public function testProfileRejectsMissingInvalidUnknownAndDevelopmentGraphs(): void
+    {
+        $options = ['profile' => 'orders-v1', 'json' => true];
+        self::assertSame(ExitCode::Invalid, $this->runInDir('check:ecosystem', ['profile' => 'other'])->exitCode);
+        self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', $options)->exitCode);
+        self::assertStringContainsString('MISSING', $this->output->lines[0]);
+        file_put_contents($this->dir . '/composer.lock', '{');
+        self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', $options)->exitCode);
+        self::assertStringContainsString('INVALID', $this->output->lines[0]);
+        $this->writeLock([
+            ['name' => 'kariricode/contract', 'version' => '2.12.0'],
+            ['name' => 'kariricode/http', 'version' => 'dev-main'],
+            ['name' => 'kariricode/unknown', 'version' => '1.0.0'],
+        ], [['name' => 'kariricode/framework', 'version' => '4.4.0']]);
+        self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', ['profile' => 'orders-v1'])->exitCode);
+        $text = implode("\n", $this->output->lines);
+        foreach (['contract OUTDATED', 'http DEV', 'framework MISSING', 'unknown UNKNOWN', 'composer.lock', 'UNVERIFIED'] as $expected) {
+            self::assertStringContainsString($expected, $text);
+        }
     }
 
     public function testCheckEcosystemTableIsPinned(): void
@@ -133,7 +164,7 @@ final class CommandsTest extends TestCase
             '  kariricode/router                        —            4.1.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/database                      —            4.4.0        <comment>NOT INSTALLED</comment>',
             '',
-            '<error>✗ 1 package(s) below the minimum version this CLI expects.</error>',
+            '<error>✗ 1 package(s) below the minimum or unknown to this CLI.</error>',
         ], $this->output->lines);
     }
 

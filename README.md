@@ -285,12 +285,16 @@ V02, V05, V06 and V08 are reserved for AST engines plugged in through the
 
 ### `check:ecosystem`
 
-Reads `composer.lock` (`packages` and `packages-dev`) from the working directory and compares each KaririCode package with the lowest release the Spec V4.3.3 / ARFA 1.3 line works with: contract 2.12.0, exception 2.0.0, class-discovery 2.0.0, property-inspector 3.0.0, processor-pipeline 3.0.0, cache 4.1.0, console 4.6.0, router 4.1.0 and database 4.4.0. A package joins the list when its release for the line is published. Branch installs are reported as `DEV`; exit 1 when a package is below its minimum or the lock is missing or invalid.
+Reads `composer.lock` (`packages` and `packages-dev`) from the working directory and compares each KaririCode package with the lowest release the Spec V4.3.3 / ARFA 1.3 line works with: contract 2.12.0, exception 2.0.0, class-discovery 2.0.0, property-inspector 3.0.0, processor-pipeline 3.0.0, cache 4.1.0, console 4.6.0, router 4.1.0 and database 4.4.0. The default diagnostic also checks installed packages from the orders profile, with the legacy minima above taking precedence. Unlisted KaririCode packages are reported as `UNKNOWN` and cause exit 1. Branch installs are reported as `DEV`; exit 1 when a package is below its minimum or the lock is missing or invalid.
 
 ```bash
 kcli check:ecosystem
 kcli check:ecosystem --json
 ```
+
+For the [orders example](https://github.com/KaririCode-PHP/examples/tree/211fc86f6ee8a8506b9f66bc20f1abf403b34dbf/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the locked and minimum graphs exercised in CI. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
+
+To update the profile, review the lock diff, update the pinned examples revision and expected hashes, and rerun both sets of application tests on both PHP versions. Keep the previous profile and its lock together for rollback.
 
 ## Limits
 
