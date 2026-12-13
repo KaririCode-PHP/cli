@@ -238,6 +238,9 @@ final class CommandsTest extends TestCase
             self::assertSame([$path . '/action.php'], $this->output->lines);
             self::assertDirectoryDoesNotExist($path);
             self::assertSame(ExitCode::Success, $this->runCommand('make:operation', $all, $args)->exitCode);
+            foreach (['action', 'http', 'console', 'test'] as $file) {
+                self::assertStringStartsWith("<?php\n\ndeclare(strict_types=1);\n\n", file_get_contents($path . '/' . $file . '.php') ?: '');
+            }
             self::assertSame('/v1/CotarPedido', require $this->dir . '/' . $path . '/http.php');
             self::assertSame('CotarPedido', require $this->dir . '/' . $path . '/console.php');
             require $this->dir . '/' . $path . '/test.php';
