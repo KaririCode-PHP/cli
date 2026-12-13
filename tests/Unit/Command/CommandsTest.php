@@ -10,6 +10,7 @@ use KaririCode\Cli\Command\Inspect\InspectAstCommand;
 use KaririCode\Cli\Command\Inspect\InspectContainerCommand;
 use KaririCode\Cli\Command\Inspect\InspectDiagnosticsCommand;
 use KaririCode\Cli\Command\Make\MakeEntityCommand;
+use KaririCode\Cli\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Console\Core\Application;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(CheckArfaCommand::class)]
 #[CoversClass(CheckEcosystemCommand::class)]
 #[CoversClass(MakeEntityCommand::class)]
+#[CoversClass(MakeOperationCommand::class)]
 #[CoversClass(InspectAstCommand::class)]
 #[CoversClass(InspectDiagnosticsCommand::class)]
 #[CoversClass(InspectContainerCommand::class)]
