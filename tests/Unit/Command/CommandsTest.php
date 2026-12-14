@@ -293,7 +293,10 @@ final class CommandsTest extends TestCase
         file_put_contents($this->dir . '/composer.lock', json_encode(['packages' => $packages, 'packages-dev' => $devPackages], JSON_THROW_ON_ERROR));
     }
 
-    /** @param array<string, mixed> $options */
+    /**
+     * @param array<string, mixed> $options
+     * @phpstan-impure
+     */
     private function runInDir(string $command, array $options = []): \KaririCode\Console\ValueObject\CommandResult
     {
         $cwd = (string) getcwd();

@@ -49,7 +49,12 @@ final class BuildCacheCommand implements Command
             return ExitCode::Invalid;
         }
 
-        $process = proc_open([PHP_BINARY, 'app.php', 'build'], [0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+        $null    = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+        $process = proc_open([PHP_BINARY, 'app.php', 'build'], [
+            ['file', $null, 'r'],
+            ['pipe', 'w'],
+            ['file', $null, 'w'],
+        ], $pipes);
         if (!is_resource($process)) {
             return ExitCode::Failure;
         }
