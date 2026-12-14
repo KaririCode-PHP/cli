@@ -24,6 +24,7 @@ use KaririCode\Console\Enum\ExitCode;
  *
  * References: KC-28B, orders starter.
  *
+ * @see https://www.php.net/manual/en/function.proc-open.php
  * @internal
  */
 #[AsCommand(name: 'cache:build', description: 'Compile application routes, services and settings')]
