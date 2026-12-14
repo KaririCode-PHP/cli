@@ -546,3 +546,12 @@ See [CHANGELOG.md](CHANGELOG.md).
 ### Local orders starter
 
 From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
+
+## Compile a trusted application
+
+Run `kcli cache:build` in the trusted project root with APP_BUILD unset.
+This runs `php app.php build` in a separate process with the application
+dependencies. The application must publish its route table, container and
+public configuration atomically and print a single SHA-256 release ID.
+Only set APP_BUILD after checking the exit status. Keep the previous code,
+lock and ID together for rollback. Never run the command on untrusted code.

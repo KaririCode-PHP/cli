@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Tests\Unit\Command;
 
+use KaririCode\Cli\Command\Cache\BuildCacheCommand;
 use KaririCode\Cli\Command\Check\CheckArfaCommand;
 use KaririCode\Cli\Command\Check\CheckEcosystemCommand;
 use KaririCode\Cli\Command\Inspect\InspectAstCommand;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\TestCase;
  * the ExitCode they return, including status 2 (Invalid) where the CLI
  * documents it.
  */
+#[CoversClass(BuildCacheCommand::class)]
 #[CoversClass(CheckArfaCommand::class)]
 #[CoversClass(CheckEcosystemCommand::class)]
 #[CoversClass(MakeEntityCommand::class)]
@@ -223,6 +225,19 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::Success, $this->runCommand('inspect:container', ['format' => 'plain'])->exitCode, 'no BindingSource: an empty report');
     }
 
+    public function testBuildOnlyPublishesAValidDigestFromASuccessfulProcess(): void
+    {
+        self::assertSame(ExitCode::Invalid, $this->runInDir('cache:build')->exitCode);
+        $path = $this->dir . '/app.php';
+        file_put_contents($path, '<?php echo "invalid";');
+        self::assertSame(ExitCode::Failure, $this->runInDir('cache:build')->exitCode);
+        file_put_contents($path, '<?php echo hash("sha256", $argv[1]); exit(1);');
+        self::assertSame(ExitCode::Failure, $this->runInDir('cache:build')->exitCode);
+        file_put_contents($path, '<?php echo hash("sha256", $argv[1]);');
+        self::assertSame(ExitCode::Success, $this->runInDir('cache:build')->exitCode);
+        self::assertSame([hash('sha256', 'build')], $this->output->lines);
+    }
+
     public function testOperationSelectionPreviewAndConflict(): void
     {
         $cwd = (string) getcwd();
@@ -278,7 +293,10 @@ final class CommandsTest extends TestCase
         file_put_contents($this->dir . '/composer.lock', json_encode(['packages' => $packages, 'packages-dev' => $devPackages], JSON_THROW_ON_ERROR));
     }
 
-    /** @param array<string, mixed> $options */
+    /**
+     * @param array<string, mixed> $options
+     * @phpstan-impure
+     */
     private function runInDir(string $command, array $options = []): \KaririCode\Console\ValueObject\CommandResult
     {
         $cwd = (string) getcwd();

@@ -38,7 +38,7 @@ final class ConsoleContractTest extends TestCase
             $names[] = $command->name;
         }
 
-        self::assertCount(15, $names);
+        self::assertCount(16, $names);
         self::assertContains('make:command', $names);
         self::assertContains('make:operation', $names);
         self::assertContains('check:arfa', $names);
