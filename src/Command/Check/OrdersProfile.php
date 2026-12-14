@@ -20,7 +20,7 @@ use KaririCode\Console\Enum\ExitCode;
  *
  * References: integration/orders, Specification 4.6.1, ARFA 1.3 Core.
  *
- * @see https://github.com/KaririCode-PHP/examples/tree/211fc86f6ee8a8506b9f66bc20f1abf403b34dbf/framework-orders
+ * @see https://github.com/KaririCode-PHP/examples/tree/c5b7e0f5fd98e9c4cc102ab8b6fc1a80701f7b44/framework-orders
  * @internal
  */
 final class OrdersProfile
@@ -29,6 +29,7 @@ final class OrdersProfile
     public const string MANIFEST = '890444027af36abafb04abf41b1de923bc711ead1aab9feea9a110ddef2482fd';
 
     private const array LOCKS = [
+        '081cc25e12a97502b6cd5a8e6df2befc7650d80750dfe9230d50ff5d31028400' => 'locked',
         '6fa5e874ce5f10943980e6d32e49eb4895b4d6b5bdd3d719a5d62116ecf25905' => 'locked',
         '0428bf851f03b8e634374d71e791de7092965c0f27a4b9d6e1bddb967dfa85cc' => 'lowest',
     ];

@@ -292,7 +292,7 @@ kcli check:ecosystem
 kcli check:ecosystem --json
 ```
 
-For the [orders example](https://github.com/KaririCode-PHP/examples/tree/211fc86f6ee8a8506b9f66bc20f1abf403b34dbf/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the locked and minimum graphs exercised in CI. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
+For the [orders example](https://github.com/KaririCode-PHP/examples/tree/c5b7e0f5fd98e9c4cc102ab8b6fc1a80701f7b44/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the native HTTP, previous locked and minimum graphs exercised in CI. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
 
 To update the profile, review the lock diff, update the pinned examples revision and expected hashes, and rerun both sets of application tests on both PHP versions. Keep the previous profile and its lock together for rollback.
 
