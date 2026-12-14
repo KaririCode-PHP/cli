@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Integration;
 
+use KaririCode\Cli\Command\Cache\BuildCacheCommand;
 use KaririCode\Cli\Command\Check\CheckArfaCommand;
 use KaririCode\Cli\Command\Check\CheckEcosystemCommand;
 use KaririCode\Cli\Command\Inspect\InspectAstCommand;
@@ -37,7 +38,7 @@ use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 
 /**
- * Registers the CLI services and its fifteen commands.
+ * Registers the CLI services and its sixteen commands.
  *
  * ARFA 1.3: P4. Spec V4.3.3: implements kariricode/contract's
  * DI\ServiceProvider (§31). Optional adapters — BindingSource, RouteSource,
@@ -103,6 +104,7 @@ final class CliServiceProvider implements ServiceProvider
             new MakeDpoCommand($registry, $inference),
             new MakeCommandCommand($registry),
             new MakeOperationCommand(),
+            new BuildCacheCommand(),
             new MakeEntityCommand($registry, $inference),
             new MakeValueObjectCommand($registry, $inference),
             new MakeRepositoryCommand($registry),
