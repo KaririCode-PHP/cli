@@ -1,14 +1,14 @@
 # SPEC-001 — KaririCode\Cli
 
-**Version:** 4.1.0 · **Spec:** V4.3.3 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Status:** Implemented; release gates pending (QD-V433-COMPLIANCE)
+**Version:** 5.0.0-rc.1 · **Spec:** 4.6.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Status:** Implemented; gates pass (QD-V460-COMPLIANCE)
 
 ## 1. Purpose
 
 `kcli` is the developer toolchain of the ecosystem: it scaffolds Spec-conformant
-code (`make:*`), inspects a running application through ports (`inspect:*`) and
-checks source trees and installed versions (`check:*`). It never runs in a
-request path.
+code (`make:*`), inspects a running application through ports (`inspect:*`),
+checks source trees and installed versions (`check:*`) and runs the build of a
+trusted application (`cache:build`). It never runs in a request path.
 
 ## 2. Dependencies and boundaries (§31, ADR-011)
 
@@ -35,14 +35,26 @@ application or an adapter package and bound in its container:
 |---|---|---|
 | `make:dpo`, `make:entity`, `make:value-object` | PHP files (`--fields` inferred) | 0 done or dry run; 1 any contract exception |
 | `make:command`, `make:repository`, `make:service`, `make:grammar`, `make:visitor` | PHP files | 0; 1 |
+| `make:operation` | A new `operation-<Name>/` directory with the files `--http`, `--console` and `--test` select | 0 done or dry run; 1 the directory cannot be created or a write fails; 2 invalid name |
 | `inspect:container`, `inspect:router` | Output only | 0 |
 | `inspect:ast` | Output only | 0; 1 no adapter or parse failure; 2 unreadable file |
 | `inspect:diagnostics` | Output only | 0; 1 error diagnostics, no adapter or adapter failure; 2 bad path or severity |
 | `check:arfa` | Output only | 0 compliant or P1 only; 1 P0 found or bad `--path`; 2 P1 found with `--fail-on-p1` |
-| `check:ecosystem` | Output only | 0 all at minimum; 1 outdated package or unreadable lock |
+| `check:ecosystem` | Output only | 0 every comparable package at its minimum; 1 outdated or unknown KaririCode package, or unreadable lock; 2 unknown `--profile` |
+| `check:ecosystem --profile=orders-v1` | Output only | 0 the lock matches a graph exercised in CI; 1 unverified graph or missing lock |
+| `cache:build` | Nothing itself; the application's `php app.php build` publishes its artifacts | 0 release ID printed; 1 build failed or no release ID; 2 not an application root, or `APP_BUILD` set |
 
-`make:*` run through `ScaffoldRunner`; `FileWriter` checks the whole batch
-before the first write and never overwrites without `--force` (ADR-005, ADR-008).
+`make:*` except `make:operation` run through `ScaffoldRunner`; `FileWriter`
+checks the whole batch before the first write and never overwrites without
+`--force` (ADR-005, ADR-008). `make:operation` creates its directory
+exclusively and never replaces an existing one.
+
+Explicit project mode (experimental): `kcli --project=<path>` followed by
+`inspect:container` or `inspect:router` loads the project's
+`kariri.inspect.php` adapter into the CLI process, which executes that
+project's PHP. `--declared` only reports whether the adapter exists (0 or 2).
+Exit 2 for any other command, a missing adapter or an unavailable capability;
+1 when the adapter fails to boot or prints while booting.
 
 ## 4. Generated artifacts
 
@@ -81,6 +93,7 @@ Messages start with `[CLI_89xx]`; validation messages never contain the input.
 | Services (`final`, stateless) | 8 generators, `FieldInferenceEngine`, `FileWriter`, `ScaffoldRunner`, `OutputRenderer`, inspectors, `RegexComplianceEngine` |
 | Two-phase service | `GeneratorRegistry` (sealed on first `get()`, ADR-003) |
 | Ports | `Generator`, `Inspector` and the five ports of §2 |
+| Internal (`@internal`, outside the §32.3 promise) | `BuildCacheCommand`, `MakeOperationCommand`, `OrdersProfile`, `ProjectInspection` |
 
 ## 7. `check:arfa` rules (regex engine, ADR-004)
 
@@ -109,10 +122,12 @@ V02, V05, V06 and V08 are reserved for AST engines. Rows carry `code`,
 
 `composer check` runs `cs-check`, `phpstan` (max), `psalm` (level 1),
 `complexity` (cyclomatic ≤ 10, nesting ≤ 3, parameters ≤ 4, cognitive ≤ 15),
-`test` and `security`; CI adds `infection` (MSI ≥ 80) and `sbom`
+`test` and `security`; CI adds `kcode spec:check`, `kcode perf:audit`,
+`kcode docs:examples:run`, `infection` (MSI ≥ 80) and `sbom`
 (CycloneDX 1.5). Conformance tests (`tests/Conformance`) check the rules of
-§7 on the CLI itself, the error model, G4 metadata, the supply chain files and
-the documentation layout.
+§7 on the CLI itself, the error model, G4 metadata, the supply chain files,
+the documentation layout and that `kcli --version` reports the latest release
+in CHANGELOG.md.
 
 ## 9. ARFA 1.3 mapping
 

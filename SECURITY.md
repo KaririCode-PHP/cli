@@ -8,6 +8,7 @@ of every supported line, with a CHANGELOG entry once users can update.
 
 | Version | Supported |
 |---|---|
+| 5.0.x | yes; release candidates until 5.0.0 |
 | 4.1.x | yes |
 | 4.0.x | no (pre-release line) |
 

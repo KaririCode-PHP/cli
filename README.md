@@ -24,6 +24,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 - [Code generation](#code-generation)
 - [Inspection](#inspection)
 - [Compliance checking](#compliance-checking)
+- [Compile a trusted application](#compile-a-trusted-application)
 - [Limits](#limits)
 - [Architecture](#architecture)
 - [Errors](#errors)
@@ -40,10 +41,12 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 
 | Area | Commands | Notes |
 |---|---|---|
-| Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on every `make:*`; DPO rules inferred from field names |
-| Inspection | `inspect:container`, `inspect:router`, `inspect:ast`, `inspect:diagnostics` | read the application through adapters you bind (ADR-011) |
+| Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
+| Starter | `make:operation` | operation files for the local orders starter; `--dry-run`, never replaces a directory |
+| Inspection | `inspect:container`, `inspect:router`, `inspect:ast`, `inspect:diagnostics` | read the application through adapters you bind (ADR-011); `--project` loads a trusted project's adapter (experimental) |
 | Compliance | `check:arfa` | regex engine built in; AST engines plug in through `ComplianceEngine` |
-| Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line |
+| Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
+| Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
 Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^4.6
 and `kariricode/contract` ^2.12. Generated DPOs name validation and
@@ -200,6 +203,10 @@ implements `Grammar` with `id()` (`blade`) and `phpVersionRange()`;
 `ImportCollectorVisitor` implements `NodeVisitor`, whose `enterNode()` and
 `leaveNode()` return a replacement node or `null`.
 
+### `make:operation` — Local orders starter
+
+From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
+
 ## Inspection
 
 ### `inspect:container`
@@ -242,6 +249,31 @@ container to `CliServiceProvider::buildApplication($container)`:
 kcli inspect:ast src/User.php --show-positions          # 0 ok, 1 no adapter, 2 unreadable file
 kcli inspect:diagnostics src --severity=warning --format=json
 ```
+
+### Explicit project inspection (experimental)
+
+In a trusted checkout, try:
+
+```sh
+kcli --project=/path/to/app inspect:container --declared
+kcli --project=/path/to/app inspect:container --format=json
+kcli --project=/path/to/app inspect:router --format=json
+```
+
+The first command checks for a local `kariri.inspect.php` without running
+it. It does not establish that PHP dependencies are installed or that the
+bindings are valid. Effective inspection executes that one adapter as PHP
+in the CLI process. Use it only with projects you trust; it is not a
+sandbox. There is no discovery from ancestor directories or implicit
+execution from the current directory. The adapter returns a
+`BindableContainer` holding the existing `BindingSource` and/or
+`RouteSource` ports. It must not print anything while booting.
+The binary resolves only the selected source, once per inspection.
+
+Explicit project mode reports an unavailable capability with exit 2. An
+available capability can legitimately return no rows (exit 0). A boot
+failure exits 1. Standalone mode is unchanged. This experiment does not
+define a new Framework API or a project manifest.
 
 ## Compliance checking
 
@@ -295,6 +327,15 @@ kcli check:ecosystem --json
 For the [orders example](https://github.com/KaririCode-PHP/examples/tree/c5b7e0f5fd98e9c4cc102ab8b6fc1a80701f7b44/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the native HTTP, previous locked and minimum graphs exercised in CI. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
 
 To update the profile, review the lock diff, update the pinned examples revision and expected hashes, and rerun both sets of application tests on both PHP versions. Keep the previous profile and its lock together for rollback.
+
+## Compile a trusted application
+
+Run `kcli cache:build` in the trusted project root with APP_BUILD unset.
+This runs `php app.php build` in a separate process with the application
+dependencies. The application must publish its route table, container and
+public configuration atomically and print a single SHA-256 release ID.
+Only set APP_BUILD after checking the exit status. Keep the previous code,
+lock and ID together for rollback. Never run the command on untrusted code.
 
 ## Limits
 
@@ -542,41 +583,3 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 [MIT](LICENSE) © Kariri PHP Framework
-
-### Local orders starter
-
-From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
-
-## Compile a trusted application
-
-Run `kcli cache:build` in the trusted project root with APP_BUILD unset.
-This runs `php app.php build` in a separate process with the application
-dependencies. The application must publish its route table, container and
-public configuration atomically and print a single SHA-256 release ID.
-Only set APP_BUILD after checking the exit status. Keep the previous code,
-lock and ID together for rollback. Never run the command on untrusted code.
-
-### Explicit project inspection (experimental)
-
-In a trusted checkout, try:
-
-```sh
-kcli --project=/path/to/app inspect:container --declared
-kcli --project=/path/to/app inspect:container --format=json
-kcli --project=/path/to/app inspect:router --format=json
-```
-
-The first command checks for a local `kariri.inspect.php` without running
-it. It does not establish that PHP dependencies are installed or that the
-bindings are valid. Effective inspection executes that one adapter as PHP
-in the CLI process. Use it only with projects you trust; it is not a
-sandbox. There is no discovery from ancestor directories or implicit
-execution from the current directory. The adapter returns a
-`BindableContainer` holding the existing `BindingSource` and/or
-`RouteSource` ports. It must not print anything while booting.
-The binary resolves only the selected source, once per inspection.
-
-Explicit project mode reports an unavailable capability with exit 2. An
-available capability can legitimately return no rows (exit 0). A boot
-failure exits 1. Standalone mode is unchanged. This experiment does not
-define a new Framework API or a project manifest.
