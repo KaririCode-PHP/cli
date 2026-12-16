@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Tests\Conformance;
 
+use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Contract\Exception\Configuration;
 use KaririCode\Contract\Exception\ContainerFailure;
 use KaririCode\Contract\Exception\NotFound;
@@ -177,6 +178,13 @@ final class SpecConformanceTest extends TestCase
 
             self::assertSame(['Context', 'Decision', 'Consequences', 'Alternatives Considered', 'References'], $order, basename($adr));
         }
+    }
+
+    public function testReportedVersionIsTheLatestChangelogRelease(): void
+    {
+        preg_match('/^## \[(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\]/m', (string) file_get_contents(self::ROOT . '/CHANGELOG.md'), $release);
+
+        self::assertSame($release[1] ?? null, CliServiceProvider::buildApplication()->version, 'kcli --version must report the latest release in CHANGELOG.md');
     }
 
     /** @return \ReflectionClass<object> */

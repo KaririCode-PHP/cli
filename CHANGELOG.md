@@ -4,11 +4,32 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-- Add make:operation for the local orders starter.
+## [5.0.0-rc.1] — 2026-12-16
 
-- Add the strict `orders-v1` profile to `check:ecosystem`. The default check now returns failure for unknown KaririCode packages and identifies them in both output formats.
+First release candidate of the 5.0 line. The major version comes from `check:ecosystem`, which now fails on KaririCode packages it does not know; since 4.1.0, the PHP API of the 55 `@api` types only gained additions. Gates on the CI run of `48b8c30` (2026-12-16): 156 tests, PHPStan max and Psalm level 1 without errors, covered-code MSI 86% (docs/quality/QD-V460-COMPLIANCE.md).
 
-- Fix generated DPO attributes for validator 3.2 and sanitizer 2.2. Keep inferred password values intact. Add `make:dpo --standalone` for classes without Console metadata.
+### Added
+
+- `cache:build` (KC-28B): from a trusted application root, with `APP_BUILD` unset, runs `php app.php build` in a separate process and prints the SHA-256 release ID the build reports. Exit 2 outside an application root or with `APP_BUILD` set; 1 when the build fails or prints no release ID.
+- `make:operation` (KC-08) scaffolds an operation of the local orders starter, with optional `--http`, `--console` and `--test` entry points. It never replaces an existing directory.
+- `check:ecosystem --profile=orders-v1` (KC-05) compares the SHA-256 of the whole `composer.lock` with the graphs of the orders example that CI exercises. Exit 0 on an exact match, 1 when the graph is not verified, 2 for an unknown profile.
+- `make:dpo --standalone` (KC-02) omits Console's `#[MapInput]` attribute and its import.
+- Explicit project inspection, experimental: `kcli --project=<path> inspect:container` or `inspect:router` loads the project's `kariri.inspect.php` adapter into the CLI process, and `--declared` only checks that the adapter exists. Exit 2 for an unavailable capability, 1 for a boot failure. It runs the project's PHP: use it only on trusted code.
+- API tiers (Specification 4.6 §32.3): the 55 public types are tagged `@api`, and the README's Compatibility section states the promise. The four types behind the commands above are `@internal`.
+- A conformance test fails when `kcli --version` differs from the latest release in this file.
+
+### Changed
+
+- **Breaking.** `check:ecosystem` reports KaririCode packages it does not know as `UNKNOWN` and exits 1; 4.1.0 ignored them. The default check also covers the installed packages of the orders profile, with the minimums of the Spec V4.3.3 line taking precedence (KC-05).
+- `composer.json` declares KaririCode Specification 4.6.0, with its quality record QD-V460-COMPLIANCE.
+- Toolchain: KaririCode Devkit 1.8.0, pinned by version and SHA-256, with `devkit.lock`. Complexity, SBOM and secret scan run through kcode instead of the scripts in `tools/`; CI adds `spec:check`, `perf:audit` and the README examples; `composer security` also runs `composer validate --strict`.
+- `SECURITY.md` moved to the repository root. The README follows the KaririCode README standard, with Limits and Compatibility sections.
+- `composer.lock` pins kariricode/contract 2.12.2.
+
+### Fixed
+
+- `make:dpo` generated attributes with rule names that kariricode/validator 3.2 and kariricode/sanitizer 2.2 do not register. It now emits their registered names as attribute arguments, and checks phone, currency, hex color, locale and timezone fields with a `pattern` rule (KC-02).
+- Generated DPOs trimmed passwords, changing the value the user typed. Password fields no longer get a sanitizer (KC-02).
 
 ## [4.1.0] — 2026-11-27
 
