@@ -574,6 +574,7 @@ sandbox. There is no discovery from ancestor directories or implicit
 execution from the current directory. The adapter returns a
 `BindableContainer` holding the existing `BindingSource` and/or
 `RouteSource` ports. It must not print anything while booting.
+The binary resolves only the selected source, once per inspection.
 
 Explicit project mode reports an unavailable capability with exit 2. An
 available capability can legitimately return no rows (exit 0). A boot

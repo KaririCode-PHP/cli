@@ -4,10 +4,17 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Integration;
 
+use KaririCode\Cli\Command\Inspect\InspectContainerCommand;
+use KaririCode\Cli\Command\Inspect\InspectRouterCommand;
 use KaririCode\Cli\Contract\BindingSource;
 use KaririCode\Cli\Contract\RouteSource;
+use KaririCode\Cli\Inspector\ContainerInspector;
+use KaririCode\Cli\Inspector\RouterInspector;
+use KaririCode\Cli\Template\OutputRenderer;
+use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Input\ArgvInput;
 use KaririCode\Console\Output\ConsoleOutput;
+use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Contract\DI\BindableContainer;
 
 /**
@@ -74,11 +81,35 @@ final class ProjectInspection
         if ($container === null) {
             return self::fail('The project inspection adapter did not return bindings cleanly.', 1);
         }
-        if (!$container->has($port) || !($container->get($port) instanceof $port)) {
+        $command = self::resolve($container, $port);
+        if ($command === null) {
             return self::fail('This project does not provide the requested inspection capability.', 2);
         }
 
-        return CliServiceProvider::buildApplication($container)->dispatch(new ArgvInput($tokens), new ConsoleOutput());
+        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI');
+        $application->add($command);
+
+        return $application->dispatch(new ArgvInput($tokens), new ConsoleOutput());
+    }
+
+    /** @param class-string<BindingSource|RouteSource> $port */
+    private static function resolve(BindableContainer $container, string $port): ?Command
+    {
+        if (!$container->has($port)) {
+            return null;
+        }
+
+        /** @var mixed $source */
+        $source   = $container->get($port);
+        $renderer = new OutputRenderer();
+
+        return match (true) {
+            $port === BindingSource::class && $source instanceof BindingSource
+                => new InspectContainerCommand(new ContainerInspector($source), $renderer),
+            $port === RouteSource::class && $source instanceof RouteSource
+                    => new InspectRouterCommand(new RouterInspector($source), $renderer),
+            default => null,
+        };
     }
 
     private static function adapter(string $root): ?string
