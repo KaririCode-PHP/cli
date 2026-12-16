@@ -555,3 +555,28 @@ dependencies. The application must publish its route table, container and
 public configuration atomically and print a single SHA-256 release ID.
 Only set APP_BUILD after checking the exit status. Keep the previous code,
 lock and ID together for rollback. Never run the command on untrusted code.
+
+### Explicit project inspection (experimental)
+
+In a trusted checkout, try:
+
+```sh
+kcli --project=/path/to/app inspect:container --declared
+kcli --project=/path/to/app inspect:container --format=json
+kcli --project=/path/to/app inspect:router --format=json
+```
+
+The first command checks for a local `kariri.inspect.php` without running
+it. It does not establish that PHP dependencies are installed or that the
+bindings are valid. Effective inspection executes that one adapter as PHP
+in the CLI process. Use it only with projects you trust; it is not a
+sandbox. There is no discovery from ancestor directories or implicit
+execution from the current directory. The adapter returns a
+`BindableContainer` holding the existing `BindingSource` and/or
+`RouteSource` ports. It must not print anything while booting.
+The binary resolves only the selected source, once per inspection.
+
+Explicit project mode reports an unavailable capability with exit 2. An
+available capability can legitimately return no rows (exit 0). A boot
+failure exits 1. Standalone mode is unchanged. This experiment does not
+define a new Framework API or a project manifest.
