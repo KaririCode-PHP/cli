@@ -22,7 +22,7 @@
         "php": ">=8.4",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "kariricode/console": "^4.6",
+        "kariricode/console": "^5.0",
         "kariricode/contract": "^2.12"
     },
     "suggest": {

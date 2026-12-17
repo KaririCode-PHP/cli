@@ -67,8 +67,8 @@ if (PHP_VERSION_ID < 80400) {
 
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Cli\Integration\ProjectInspection;
-use KaririCode\Console\Input\ArgvInput;
-use KaririCode\Console\Output\ConsoleOutput;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\ConsoleOutput;
 
 $input = new ArgvInput();
 $option = $input->tokens[0] ?? '';
