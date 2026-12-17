@@ -48,7 +48,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 | Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
 | Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
-Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^4.6
+Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^5.0
 and `kariricode/contract` ^2.12. Generated DPOs name validation and
 sanitization rules (`Cpf`, `Cnpj`, `ZipCode`, ...); kariricode/validator and
 kariricode/sanitizer implement them, not this package.
@@ -58,7 +58,7 @@ kariricode/sanitizer implement them, not this package.
 - PHP >=8.4
 - `ext-json`
 - `ext-mbstring`
-- [kariricode/console](https://github.com/KaririCode-PHP/console) ^4.6
+- [kariricode/console](https://github.com/KaririCode-PHP/console) ^5.0
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
 
 ## Installation
@@ -362,29 +362,49 @@ cli/
 ├── bin/
 │   └── kcli
 ├── src/
-│   ├── Application/
-│   │   ├── FileWriter.php
-│   │   ├── InputValue.php
-│   │   ├── ScaffoldRunner.php
-│   │   └── WriteOutcome.php
-│   ├── Command/
-│   │   ├── Check/
-│   │   │   ├── CheckArfaCommand.php
-│   │   │   └── CheckEcosystemCommand.php
-│   │   ├── Inspect/
-│   │   │   ├── InspectAstCommand.php
-│   │   │   ├── InspectContainerCommand.php
-│   │   │   ├── InspectDiagnosticsCommand.php
-│   │   │   └── InspectRouterCommand.php
-│   │   └── Make/
-│   │       ├── MakeCommandCommand.php
-│   │       ├── MakeDpoCommand.php
-│   │       ├── MakeEntityCommand.php
-│   │       ├── MakeGrammarCommand.php
-│   │       ├── MakeRepositoryCommand.php
-│   │       ├── MakeServiceCommand.php
-│   │       ├── MakeValueObjectCommand.php
-│   │       └── MakeVisitorCommand.php
+│   ├── Core/
+│   │   ├── Application/
+│   │   │   ├── FileWriter.php
+│   │   │   ├── InputValue.php
+│   │   │   ├── ScaffoldRunner.php
+│   │   │   └── WriteOutcome.php
+│   │   ├── Command/
+│   │   │   ├── Check/
+│   │   │   │   ├── CheckArfaCommand.php
+│   │   │   │   └── CheckEcosystemCommand.php
+│   │   │   ├── Inspect/
+│   │   │   │   ├── InspectAstCommand.php
+│   │   │   │   ├── InspectContainerCommand.php
+│   │   │   │   ├── InspectDiagnosticsCommand.php
+│   │   │   │   └── InspectRouterCommand.php
+│   │   │   └── Make/
+│   │   │       ├── MakeCommandCommand.php
+│   │   │       ├── MakeDpoCommand.php
+│   │   │       ├── MakeEntityCommand.php
+│   │   │       ├── MakeGrammarCommand.php
+│   │   │       ├── MakeRepositoryCommand.php
+│   │   │       ├── MakeServiceCommand.php
+│   │   │       ├── MakeValueObjectCommand.php
+│   │   │       └── MakeVisitorCommand.php
+│   │   ├── Generator/
+│   │   │   ├── CommandGenerator.php
+│   │   │   ├── DpoGenerator.php
+│   │   │   ├── EntityGenerator.php
+│   │   │   ├── GeneratorRegistry.php
+│   │   │   ├── GrammarGenerator.php
+│   │   │   ├── RepositoryGenerator.php
+│   │   │   ├── ServiceGenerator.php
+│   │   │   ├── ValueObjectGenerator.php
+│   │   │   └── VisitorGenerator.php
+│   │   ├── Inference/
+│   │   │   └── FieldInferenceEngine.php
+│   │   ├── Inspector/
+│   │   │   ├── ArfaComplianceInspector.php
+│   │   │   ├── ContainerInspector.php
+│   │   │   ├── RegexComplianceEngine.php
+│   │   │   └── RouterInspector.php
+│   │   └── Template/
+│   │       └── OutputRenderer.php
 │   ├── Contract/
 │   │   ├── BindingSource.php
 │   │   ├── ComplianceEngine.php
@@ -403,27 +423,8 @@ cli/
 │   │   ├── GeneratorNotFoundException.php
 │   │   ├── InvalidScaffoldRequestException.php
 │   │   └── ScaffoldFailureException.php
-│   ├── Generator/
-│   │   ├── CommandGenerator.php
-│   │   ├── DpoGenerator.php
-│   │   ├── EntityGenerator.php
-│   │   ├── GeneratorRegistry.php
-│   │   ├── GrammarGenerator.php
-│   │   ├── RepositoryGenerator.php
-│   │   ├── ServiceGenerator.php
-│   │   ├── ValueObjectGenerator.php
-│   │   └── VisitorGenerator.php
-│   ├── Inference/
-│   │   └── FieldInferenceEngine.php
-│   ├── Inspector/
-│   │   ├── ArfaComplianceInspector.php
-│   │   ├── ContainerInspector.php
-│   │   ├── RegexComplianceEngine.php
-│   │   └── RouterInspector.php
 │   ├── Integration/
 │   │   └── CliServiceProvider.php
-│   ├── Template/
-│   │   └── OutputRenderer.php
 │   └── ValueObject/
 │       ├── BindingEntry.php
 │       ├── FieldDescriptor.php

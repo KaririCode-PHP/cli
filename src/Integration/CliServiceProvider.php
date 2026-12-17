@@ -4,33 +4,33 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Integration;
 
-use KaririCode\Cli\Command\Cache\BuildCacheCommand;
-use KaririCode\Cli\Command\Check\CheckArfaCommand;
-use KaririCode\Cli\Command\Check\CheckEcosystemCommand;
-use KaririCode\Cli\Command\Inspect\InspectAstCommand;
-use KaririCode\Cli\Command\Inspect\InspectContainerCommand;
-use KaririCode\Cli\Command\Inspect\InspectDiagnosticsCommand;
-use KaririCode\Cli\Command\Inspect\InspectRouterCommand;
-use KaririCode\Cli\Command\Make\MakeCommandCommand;
-use KaririCode\Cli\Command\Make\MakeDpoCommand;
-use KaririCode\Cli\Command\Make\MakeEntityCommand;
-use KaririCode\Cli\Command\Make\MakeGrammarCommand;
-use KaririCode\Cli\Command\Make\MakeOperationCommand;
-use KaririCode\Cli\Command\Make\MakeRepositoryCommand;
-use KaririCode\Cli\Command\Make\MakeServiceCommand;
-use KaririCode\Cli\Command\Make\MakeValueObjectCommand;
-use KaririCode\Cli\Command\Make\MakeVisitorCommand;
 use KaririCode\Cli\Contract\BindingSource;
 use KaririCode\Cli\Contract\ComplianceEngine;
 use KaririCode\Cli\Contract\DiagnosticsSource;
 use KaririCode\Cli\Contract\RouteSource;
 use KaririCode\Cli\Contract\SyntaxTreeDumper;
-use KaririCode\Cli\Generator\GeneratorRegistry;
-use KaririCode\Cli\Inference\FieldInferenceEngine;
-use KaririCode\Cli\Inspector\ContainerInspector;
-use KaririCode\Cli\Inspector\RegexComplianceEngine;
-use KaririCode\Cli\Inspector\RouterInspector;
-use KaririCode\Cli\Template\OutputRenderer;
+use KaririCode\Cli\Core\Command\Cache\BuildCacheCommand;
+use KaririCode\Cli\Core\Command\Check\CheckArfaCommand;
+use KaririCode\Cli\Core\Command\Check\CheckEcosystemCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
+use KaririCode\Cli\Core\Command\Make\MakeCommandCommand;
+use KaririCode\Cli\Core\Command\Make\MakeDpoCommand;
+use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
+use KaririCode\Cli\Core\Command\Make\MakeGrammarCommand;
+use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
+use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
+use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
+use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
+use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
+use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+use KaririCode\Cli\Core\Inspector\ContainerInspector;
+use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
+use KaririCode\Cli\Core\Inspector\RouterInspector;
+use KaririCode\Cli\Core\Template\OutputRenderer;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
@@ -64,14 +64,14 @@ final class CliServiceProvider implements ServiceProvider
     #[\Override]
     public function register(BindableContainer $container): void
     {
-        $container->bind(GeneratorRegistry::class, static fn(): GeneratorRegistry => new GeneratorRegistry(), singleton: true);
-        $container->bind(FieldInferenceEngine::class, static fn(): FieldInferenceEngine => new FieldInferenceEngine(), singleton: true);
-        $container->bind(OutputRenderer::class, static fn(): OutputRenderer => new OutputRenderer(), singleton: true);
+        $container->bind(abstract: GeneratorRegistry::class, concrete: static fn(): GeneratorRegistry => new GeneratorRegistry(), singleton: true);
+        $container->bind(abstract: FieldInferenceEngine::class, concrete: static fn(): FieldInferenceEngine => new FieldInferenceEngine(), singleton: true);
+        $container->bind(abstract: OutputRenderer::class, concrete: static fn(): OutputRenderer => new OutputRenderer(), singleton: true);
 
         foreach (array_keys(self::commands()) as $class) {
             $container->bind(
-                $class,
-                static fn(BindableContainer $resolved): Command => self::commands($resolved)[$class],
+                abstract: $class,
+                concrete: static fn(BindableContainer $resolved): Command => self::commands($resolved)[$class],
                 singleton: true,
             );
         }
@@ -83,7 +83,7 @@ final class CliServiceProvider implements ServiceProvider
     /** Standalone application for bin/kcli; adapters come from $container when given. */
     public static function buildApplication(?BindableContainer $container = null): Application
     {
-        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.0.0-rc.1');
+        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.0.0-rc.2');
 
         foreach (self::commands($container) as $command) {
             $application->add($command);

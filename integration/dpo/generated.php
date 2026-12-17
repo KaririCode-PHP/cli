@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 use KaririCode\Cli\Enum\GeneratorTarget;
-use KaririCode\Cli\Generator\DpoGenerator;
-use KaririCode\Cli\Inference\FieldInferenceEngine;
+use KaririCode\Cli\Core\Generator\DpoGenerator;
+use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
 use KaririCode\PropertyInspector\Core\ReflectionPropertyInspector;

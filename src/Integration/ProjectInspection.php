@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Integration;
 
-use KaririCode\Cli\Command\Inspect\InspectContainerCommand;
-use KaririCode\Cli\Command\Inspect\InspectRouterCommand;
 use KaririCode\Cli\Contract\BindingSource;
 use KaririCode\Cli\Contract\RouteSource;
-use KaririCode\Cli\Inspector\ContainerInspector;
-use KaririCode\Cli\Inspector\RouterInspector;
-use KaririCode\Cli\Template\OutputRenderer;
+use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
+use KaririCode\Cli\Core\Inspector\ContainerInspector;
+use KaririCode\Cli\Core\Inspector\RouterInspector;
+use KaririCode\Cli\Core\Template\OutputRenderer;
 use KaririCode\Console\Contract\Command;
-use KaririCode\Console\Input\ArgvInput;
-use KaririCode\Console\Output\ConsoleOutput;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\ConsoleOutput;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Contract\DI\BindableContainer;
 
@@ -54,7 +54,7 @@ final class ProjectInspection
                 : self::fail('Use --declared by itself after the inspection command.', 2);
         }
 
-        return self::effective($root, $tokens, $port);
+        return self::effective(root: $root, tokens: $tokens, port: $port);
     }
 
     private static function declared(string $root): int

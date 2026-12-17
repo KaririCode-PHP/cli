@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Tests\Conformance;
 
-use KaririCode\Cli\Inspector\ArfaComplianceInspector;
+use KaririCode\Cli\Core\Inspector\ArfaComplianceInspector;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 

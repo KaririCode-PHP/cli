@@ -1,6 +1,6 @@
 # SPEC-001 — KaririCode\Cli
 
-**Version:** 5.0.0-rc.1 · **Spec:** 4.6.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Version:** 5.0.0-rc.2 · **Spec:** 4.6.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
 **Status:** Implemented; gates pass (QD-V460-COMPLIANCE)
 
 ## 1. Purpose
@@ -63,7 +63,7 @@ Exit 2 for any other command, a missing adapter or an unavailable capability;
 | DPO | `final readonly class` | `#[Validate]` / `#[Sanitize]` inferred per field (ADR-002) |
 | Entity | `final class`, `public readonly $id`, `public private(set)` state | named constructor `create()` |
 | Value Object | `final readonly class`, `of()` with guards | guards throw `\InvalidArgumentException` (V16, ADR-012) |
-| Command | `final class` implementing Console 4.6 `Command` | `#[AsCommand]`, `$name`/`$description` properties, `execute()` returns `ExitCode` |
+| Core\Command | `final class` implementing Console 4.6 `Command` | `#[AsCommand]`, `$name`/`$description` properties, `execute()` returns `ExitCode` |
 | Repository | `interface` + `final class` adapter | aggregate-typed parameters; adapter stubs throw until implemented (V16) |
 | Service | `final class` | constructor-injection placeholder |
 | Grammar, Visitor | `final class` implementing kariricode/parser 4.1 `Grammar` / `NodeVisitor` | `id()` and `phpVersionRange()`; `enterNode()`/`leaveNode()` return `?Node` |

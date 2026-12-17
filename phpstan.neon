@@ -3,4 +3,7 @@ parameters:
     paths:
         - src
         - tests
+    # kcode installs the parser the conformance tests read src/ with.
+    scanDirectories:
+        - .kcode/vendor/nikic/php-parser/lib
     tmpDir: build/phpstan

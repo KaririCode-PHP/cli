@@ -4,6 +4,46 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.0.0-rc.2] — 2026-12-17
+
+Second release candidate of the 5.0 line. The folders of `src/` follow
+the project structure of the KaririCode Specification (§31). No behaviour
+changes: the moved classes keep their names and their code, and only
+their namespaces change.
+
+### Changed
+
+- **Breaking:** only the roles of §31 stay at the top of `src/`
+  (`Contract`, `ValueObject`, `Core`, `Configuration`, `Exception`,
+  `Event`, `Integration`, `Provider`, plus `Enum` and `Attribute`); the
+  folders of the domain move under `Core/`. Update the imports:
+
+  | 4.x and 5.0.0-rc.1 | 5.0.0-rc.2 |
+  |---|---|
+  | `KaririCode\Cli\Application\` | `KaririCode\Cli\Core\Application\` |
+  | `KaririCode\Cli\Command\` | `KaririCode\Cli\Core\Command\` |
+  | `KaririCode\Cli\Generator\` | `KaririCode\Cli\Core\Generator\` |
+  | `KaririCode\Cli\Inference\` | `KaririCode\Cli\Core\Inference\` |
+  | `KaririCode\Cli\Inspector\` | `KaririCode\Cli\Core\Inspector\` |
+  | `KaririCode\Cli\Template\` | `KaririCode\Cli\Core\Template\` |
+
+- The tests mirror the new folders.
+- Every method call, static call and `new` with three or more arguments
+  in `src/` names them (§30): 50 calls.
+- Requires kariricode/console ^5.0, which moved its folders the same
+  way.
+- **Breaking for implementations:** a container given to
+  `CliServiceProvider` keeps the parameter names
+  `KaririCode\Contract\DI\BindableContainer::bind()` declares: the
+  provider calls it with named arguments (§30), and PHP binds a named
+  argument by the name the implementation gives.
+
+### Added
+
+- `tests/Conformance/ProjectStructureTest.php` keeps the folders of
+  `src/` and `tests/` to §31, and `NamedArgumentsTest.php` keeps the calls
+  to §30, on every run.
+
 ## [5.0.0-rc.1] — 2026-12-16
 
 First release candidate of the 5.0 line. The major version comes from `check:ecosystem`, which now fails on KaririCode packages it does not know; since 4.1.0, the PHP API of the 55 `@api` types only gained additions. Gates on the CI run of `48b8c30` (2026-12-16): 156 tests, PHPStan max and Psalm level 1 without errors, covered-code MSI 86% (docs/quality/QD-V460-COMPLIANCE.md).
