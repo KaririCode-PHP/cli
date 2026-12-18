@@ -107,7 +107,7 @@ final class RemovePackageCommand implements Command
         }
 
         if ($this->composer->run(['remove', $name, '--no-interaction'], $project) !== 0) {
-            $output->writeln('<error>✗ composer remove did not complete; the recipe is reverted, so run composer remove again.</error>');
+            $output->writeln('<e>✗ composer remove did not complete; the recipe is reverted, so run composer remove again.</e>');
 
             return ExitCode::Failure;
         }

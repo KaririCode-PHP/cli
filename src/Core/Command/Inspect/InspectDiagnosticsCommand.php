@@ -74,7 +74,7 @@ final class InspectDiagnosticsCommand implements Command
     public function execute(Input $input, Output $output): ExitCode
     {
         if ($this->source === null) {
-            $output->writeln('<error>✗ inspect:diagnostics needs a DiagnosticsSource adapter; none is registered (ADR-011).</error>');
+            $output->writeln('<e>✗ inspect:diagnostics needs a DiagnosticsSource adapter; none is registered (ADR-011).</e>');
 
             return ExitCode::Failure;
         }
@@ -83,7 +83,7 @@ final class InspectDiagnosticsCommand implements Command
         $severity = strtolower(InputValue::text(input: $input, option: 'severity', default: 'info'));
 
         if (!file_exists($path) || !in_array($severity, self::SEVERITIES, true)) {
-            $output->writeln('<error>✗ The path does not exist or the severity is not error, warning, info or hint.</error>');
+            $output->writeln('<e>✗ The path does not exist or the severity is not error, warning, info or hint.</e>');
 
             return ExitCode::Invalid;
         }
@@ -95,7 +95,7 @@ final class InspectDiagnosticsCommand implements Command
                 maxFiles: max(0, InputValue::integer(input: $input, option: 'max-files', default: 0)),
             );
         } catch (ExceptionInterface $e) {
-            $output->writeln("<error>✗ {$e->getMessage()}</error>");
+            $output->writeln("<e>✗ {$e->getMessage()}</e>");
 
             return ExitCode::Failure;
         }

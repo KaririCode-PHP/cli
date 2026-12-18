@@ -90,7 +90,7 @@ final class AddPackageCommand implements Command
             $package = PackageReference::fromArgument(InputValue::argument($input, 'package'));
 
             if (! is_file($project . '/composer.json') || $this->composer->run(['require', $package->requirement(), '--no-interaction'], $project) !== 0) {
-                $output->writeln('<error>✗ composer require did not complete in this directory; kcli add changed no file of the application.</error>');
+                $output->writeln('<e>✗ composer require did not complete in this directory; kcli add changed no file of the application.</e>');
 
                 return ExitCode::Failure;
             }

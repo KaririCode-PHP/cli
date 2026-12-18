@@ -102,7 +102,7 @@ final class CheckArfaCommand implements Command
         $failOnP1  = InputValue::flag($input, 'fail-on-p1');
 
         if (!is_dir($path)) {
-            $output->writeln("<error>✗ Directory not found: {$path}</error>");
+            $output->writeln("<e>✗ Directory not found: {$path}</e>");
 
             return ExitCode::Failure;
         }
@@ -141,7 +141,7 @@ final class CheckArfaCommand implements Command
         }
 
         if ($p0 > 0) {
-            $output->writeln("<error>✗ {$p0} P0 violation(s) — build will fail</error>");
+            $output->writeln("<e>✗ {$p0} P0 violation(s) — build will fail</e>");
         } elseif ($p1 > 0) {
             $output->writeln("<comment>⚠ {$p1} P1 violation(s) — review recommended</comment>");
         } else {
