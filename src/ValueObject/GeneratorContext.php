@@ -51,6 +51,7 @@ final readonly class GeneratorContext
 
     /**
      * @param list<FieldDescriptor> $fields
+     * @param array<string, string> $options generator-specific settings, such as the edges of make:flow (since 5.1.0)
      *
      * @throws InvalidClassNameException 8900 when the class name is not PascalCase or is a word PHP reserves
      * @throws InvalidNamespaceException 8901 when the namespace is not backslash-separated identifiers
@@ -64,6 +65,7 @@ final readonly class GeneratorContext
         public bool $dryRun = false,
         public bool $force = false,
         public bool $mapInput = true,
+        public array $options = [],
     ) {
         if (preg_match('/^[A-Z][A-Za-z0-9]*\z/', $className) !== 1) {
             throw InvalidClassNameException::notPascalCase();

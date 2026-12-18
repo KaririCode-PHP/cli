@@ -4,6 +4,31 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `make:flow` writes a framework flow: its input DPO, the flow (preparation
+  with wire-type checks, the input's attributes and one `handle` stage), an
+  optional PSR-15 HTTP edge (`--http=POST:/orders`), an optional console edge
+  (`--console=orders:place`) and a PHPUnit test that runs the flow and both
+  edges against the real packages (ADR-015). `FlowGenerator` is registered
+  for `GeneratorTarget::Flow`.
+- `CLI_8903` `InvalidFlowEdgeException` for an `--http` or `--console` value
+  the edges cannot serve; `InvalidFieldDefinitionException::noFlowInput()`
+  and `::notDecodableByFlow()` under `CLI_8902`.
+- `GeneratorContext::$options`, generator-specific settings.
+
+### Changed
+
+- `make:dpo` output passes the devkit's php-cs-fixer rules: it imports only
+  the attributes it writes, puts no blank line between parameters, types an
+  `array` parameter with `@var array<array-key, mixed>`, writes the empty
+  constructor body on two lines and ends the file with a newline.
+
+### Deprecated
+
+- `make:operation`, whose files belong to the orders-v1 example and use no
+  KaririCode package; use `make:flow`.
+
 ## [5.0.0] — 2026-12-18
 
 The 5.0 line, released; with 5.0.0-rc.1 and 5.0.0-rc.2 below, the change

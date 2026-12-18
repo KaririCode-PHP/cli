@@ -51,4 +51,16 @@ final class InvalidFieldDefinitionException extends ValidationException implemen
     {
         return new self('A --fields entry is a name, or a name and a type, such as email:string; the name starts with a letter and holds letters, digits and underscores.');
     }
+
+    /** A flow prepares an input, so make:flow needs at least one field. */
+    public static function noFlowInput(): self
+    {
+        return new self('A flow reads at least one field; pass --fields, such as --fields=sku:string,quantity:int.');
+    }
+
+    /** make:flow decodes the input from JSON and console arguments, which carry no dates. */
+    public static function notDecodableByFlow(): self
+    {
+        return new self('A flow field is string, int, float, bool, array or one of their aliases; declare a date as string and parse it in a stage.');
+    }
 }

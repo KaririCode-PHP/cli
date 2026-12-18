@@ -36,7 +36,8 @@ application or an adapter package and bound in its container:
 |---|---|---|
 | `make:dpo`, `make:entity`, `make:value-object` | PHP files (`--fields` inferred) | 0 done or dry run; 1 any contract exception |
 | `make:command`, `make:repository`, `make:service`, `make:grammar`, `make:visitor` | PHP files | 0; 1 |
-| `make:operation` | A new `operation-<Name>/` directory with the files `--http`, `--console` and `--test` select | 0 done or dry run; 1 the directory cannot be created or a write fails; 2 invalid name |
+| `make:flow` | `<path>/<Name>/` with the input, the flow and the edges `--http` and `--console` select, plus `<tests>/<Name>FlowTest.php` | 0; 1 |
+| `make:operation` (deprecated) | A new `operation-<Name>/` directory with the files `--http`, `--console` and `--test` select | 0 done or dry run; 1 the directory cannot be created or a write fails; 2 invalid name |
 | `inspect:container`, `inspect:router` | Output only | 0 |
 | `inspect:ast` | Output only | 0; 1 no adapter or parse failure; 2 unreadable file |
 | `inspect:diagnostics` | Output only | 0; 1 error diagnostics, no adapter or adapter failure; 2 bad path or severity |
@@ -80,7 +81,8 @@ the family says who must act (Specification 4.8.1 §8.4).
 |---|---|---|---|
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
-| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()` |
+| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
+| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCommandName()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
 | 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |

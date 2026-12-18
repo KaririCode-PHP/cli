@@ -38,6 +38,7 @@ final class GeneratorRegistryTest extends TestCase
             GeneratorTarget::Repository,
             GeneratorTarget::Grammar,
             GeneratorTarget::Visitor,
+            GeneratorTarget::Flow,
         ];
 
         foreach ($targets as $target) {

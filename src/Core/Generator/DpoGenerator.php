@@ -128,8 +128,10 @@ final class DpoGenerator implements Generator
         {
             public function __construct(
         {$properties}
-            ) {}
+            ) {
+            }
         }
+
         PHP;
     }
 
@@ -139,19 +141,17 @@ final class DpoGenerator implements Generator
             'KaririCode\\Console\\Attribute\\MapInput',
         ] : [];
 
-        $hasProcessors = false;
-
         foreach ($context->fields as $field) {
-            if ($field->validators !== [] || $field->sanitizers !== []) {
-                $hasProcessors = true;
-                break;
+            if ($field->sanitizers !== []) {
+                $uses[] = 'KaririCode\\Sanitizer\\Attribute\\Sanitize';
+            }
+
+            if ($field->validators !== []) {
+                $uses[] = 'KaririCode\\Validator\\Attribute\\Validate';
             }
         }
 
-        if ($hasProcessors) {
-            $uses[] = 'KaririCode\\Sanitizer\\Attribute\\Sanitize';
-            $uses[] = 'KaririCode\\Validator\\Attribute\\Validate';
-        }
+        $uses = array_values(array_unique($uses));
 
         sort($uses);
 
@@ -171,13 +171,13 @@ final class DpoGenerator implements Generator
             $lines[] = $this->renderProperty($field);
         }
 
-        return implode("\n\n", $lines);
+        return implode("\n", $lines);
     }
 
     private function renderProperty(FieldDescriptor $field): string
     {
         $indent = self::PARAM_INDENT;
-        $lines  = [];
+        $lines  = $field->phpType() === 'array' ? ["{$indent}/** @var array<array-key, mixed> */"] : [];
 
         if ($field->validators !== []) {
             $rules   = self::arguments($field->validators);

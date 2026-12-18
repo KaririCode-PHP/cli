@@ -26,9 +26,12 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  *
  * References: orders starter README.
  * @see https://www.php.net/manual/en/function.mkdir.php
+ * Deprecated since 5.1.0: the files belong to the orders-v1 example and use
+ * no KaririCode package; make:flow replaces it (ADR-015).
+ *
  * @internal
  */
-#[AsCommand(name: 'make:operation', description: 'Create a starter operation with optional entry points')]
+#[AsCommand(name: 'make:operation', description: 'Deprecated since 5.1.0, use make:flow: create a starter operation')]
 final class MakeOperationCommand implements Command
 {
     public string $name {
@@ -36,7 +39,7 @@ final class MakeOperationCommand implements Command
     }
 
     public string $description {
-        get => 'Create a starter operation with optional entry points';
+        get => 'Deprecated since 5.1.0, use make:flow: create a starter operation';
     }
 
     #[\Override]

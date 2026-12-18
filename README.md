@@ -44,7 +44,8 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 | Area | Commands | Notes |
 |---|---|---|
 | Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
-| Starter | `make:operation` | operation files for the local orders starter; `--dry-run`, never replaces a directory |
+| Flows | `make:flow` | input, flow, optional HTTP and console edges, and a test on the real packages; `--dry-run` and `--force` |
+| Starter (deprecated) | `make:operation` | files for the orders-v1 example; use `make:flow` (ADR-015) |
 | Inspection | `inspect:container`, `inspect:router`, `inspect:ast`, `inspect:diagnostics` | read the application through adapters you bind (ADR-011); `--project` loads a trusted project's adapter (experimental) |
 | Compliance | `check:arfa` | regex engine built in; AST engines plug in through `ComplianceEngine` |
 | Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
@@ -206,9 +207,33 @@ implements `Grammar` with `id()` (`blade`) and `phpVersionRange()`;
 `ImportCollectorVisitor` implements `NodeVisitor`, whose `enterNode()` and
 `leaveNode()` return a replacement node or `null`.
 
-### `make:operation` — Local orders starter
+### `make:flow` — Flow with its edges
 
-From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
+```bash
+kcli make:flow PlaceOrder --fields=sku:string,quantity:int --http=POST:/orders --console=orders:place
+```
+
+Writes five files, checked together before any is written:
+
+```text
+src/Flow/PlaceOrder/PlaceOrderInput.php     DPO with the sanitizer and validator attributes of each field
+src/Flow/PlaceOrder/PlaceOrderFlow.php      Flow: preparation (wire types, then the attributes) and the handle stage
+src/Flow/PlaceOrder/PlaceOrderHttp.php      PSR-15 handler: JSON in, 200 JSON or 422 RFC 9457 Problem Details out
+src/Flow/PlaceOrder/PlaceOrderConsole.php   orders:place, one argument per field, exit 65 on invalid input
+tests/Flow/PlaceOrderFlowTest.php           runs the flow and both edges against the real packages
+```
+
+Both edges call the same flow, so the business rule lives once, in
+`PlaceOrderFlow::handle()`. Field types are those of `make:dpo`, except
+`datetime`: JSON and console arguments carry text, so declare a date as
+`string` and parse it in a stage. `--http` takes `POST`, `PUT` or `PATCH`,
+because the edge decodes the JSON body. The application needs
+kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1,
+kariricode/validator 4.2 and kariricode/sanitizer 3.2.
+
+### `make:operation` — Local orders starter (deprecated)
+
+Deprecated since 5.1.0; use `make:flow`. From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
 
 ## Inspection
 
@@ -548,7 +573,8 @@ generator registry for `Configuration`.
 |---|---|---|---|
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
-| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()` |
+| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
+| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCommandName()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
 | 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
@@ -565,7 +591,7 @@ after the message:
 ```
 
 `CliException` takes every failure of the package, and its `$errorCode` is a
-`CliCode`. `InvalidScaffoldRequestException` (8900–8902) and
+`CliCode`. `InvalidScaffoldRequestException` (8900–8903) and
 `ScaffoldFailureException` (8940–8942) are interfaces of their codes.
 
 ## Upgrading from 5.0.0-rc.2 and 4.x

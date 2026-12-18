@@ -19,6 +19,7 @@ use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
 use KaririCode\Cli\Core\Command\Make\MakeCommandCommand;
 use KaririCode\Cli\Core\Command\Make\MakeDpoCommand;
 use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
+use KaririCode\Cli\Core\Command\Make\MakeFlowCommand;
 use KaririCode\Cli\Core\Command\Make\MakeGrammarCommand;
 use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
@@ -102,6 +103,7 @@ final class CliServiceProvider implements ServiceProvider
 
         $commands = [
             new MakeDpoCommand($registry, $inference),
+            new MakeFlowCommand($registry, $inference),
             new MakeCommandCommand($registry),
             new MakeOperationCommand(),
             new BuildCacheCommand(),

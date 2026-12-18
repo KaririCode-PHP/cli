@@ -95,5 +95,6 @@ final class GeneratorRegistry
         $this->register(GeneratorTarget::Repository, new RepositoryGenerator());
         $this->register(GeneratorTarget::Grammar, new GrammarGenerator());
         $this->register(GeneratorTarget::Visitor, new VisitorGenerator());
+        $this->register(GeneratorTarget::Flow, new FlowGenerator());
     }
 }

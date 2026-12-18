@@ -37,6 +37,7 @@ enum GeneratorTarget
     case Transformer;
     case Grammar;
     case Visitor;
+    case Flow;
 
     public function label(): string
     {
@@ -55,6 +56,7 @@ enum GeneratorTarget
             self::Transformer => 'Transformer',
             self::Grammar     => 'Grammar',
             self::Visitor     => 'Visitor',
+            self::Flow        => 'Flow',
         };
     }
 
@@ -75,6 +77,7 @@ enum GeneratorTarget
             self::Transformer => 'Transformer',
             self::Grammar     => 'Parser/Grammar',
             self::Visitor     => 'Parser/Visitor',
+            self::Flow        => 'Flow',
         };
     }
 }

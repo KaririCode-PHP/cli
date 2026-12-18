@@ -136,7 +136,7 @@ final class SpecConformanceTest extends TestCase
             static fn(\ReflectionClass $reflection): bool => $reflection->implementsInterface(InvalidScaffoldRequestException::class),
         );
 
-        self::assertCount(3, $classes);
+        self::assertCount(4, $classes);
 
         foreach ($classes as $reflection) {
             foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $factory) {
@@ -242,7 +242,7 @@ final class SpecConformanceTest extends TestCase
             }
         }
 
-        self::assertCount(7, $classes);
+        self::assertCount(8, $classes);
 
         return $classes;
     }

@@ -40,6 +40,7 @@ enum CliCode: int implements ErrorCode
     case InvalidClassName       = 8900;
     case InvalidNamespace       = 8901;
     case InvalidFieldDefinition = 8902;
+    case InvalidFlowEdge        = 8903;
     case GeneratorNotFound      = 8920;
     case TargetFileExists       = 8940;
     case WriteFailed            = 8941;
