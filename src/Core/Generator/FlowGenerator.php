@@ -87,16 +87,10 @@ final class FlowGenerator implements Generator
     #[\Override]
     public function generate(GeneratorContext $context): array
     {
-        if ($context->fields === []) {
-            throw InvalidFieldDefinitionException::noFlowInput();
-        }
+        self::assertDecodable($context->fields);
 
-        foreach ($context->fields as $field) {
-            if ($field->type === FieldType::DateTimeImmutable) {
-                throw InvalidFieldDefinitionException::notDecodableByFlow();
-            }
-        }
-
+        $http      = self::route($context->options['http'] ?? null);
+        $console   = self::command($context->options['console'] ?? null);
         $name      = $context->className;
         $namespace = $context->namespace . '\\' . $name;
         $directory = $context->outputPath . \DIRECTORY_SEPARATOR . $name;
@@ -116,13 +110,6 @@ final class FlowGenerator implements Generator
             new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'Flow.php', content: $this->flow(name: $name, namespace: $namespace, fields: $context->fields), label: 'Flow'),
         ];
 
-        $http    = self::route($context->options['http'] ?? null);
-        $console = $context->options['console'] ?? null;
-
-        if ($console !== null && preg_match('/\A[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)*\z/', $console) !== 1) {
-            throw InvalidFlowEdgeException::notCommandName();
-        }
-
         if ($http !== null) {
             $files[] = new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'Http.php', content: $this->http(name: $name, namespace: $namespace, route: $http), label: 'HTTP edge');
         }
@@ -134,7 +121,7 @@ final class FlowGenerator implements Generator
         $tests   = rtrim($context->options['tests'] ?? 'tests/Flow', '/\\');
         $files[] = new GeneratedFile(
             path: $tests . \DIRECTORY_SEPARATOR . $name . 'FlowTest.php',
-            content: $this->test(name: $name, namespace: $namespace, testNamespace: $context->options['tests-namespace'] ?? 'App\\Tests\\Flow', fields: $context->fields, http: $http, console: $console),
+            content: $this->test(context: $context, testNamespace: $context->options['tests-namespace'] ?? 'App\\Tests\\Flow', http: $http, console: $console),
             label: 'Flow test',
         );
 
@@ -257,6 +244,29 @@ final class FlowGenerator implements Generator
             {$helper}}
 
             PHP;
+    }
+
+    /** @param list<FieldDescriptor> $fields */
+    private static function assertDecodable(array $fields): void
+    {
+        if ($fields === []) {
+            throw InvalidFieldDefinitionException::noFlowInput();
+        }
+
+        foreach ($fields as $field) {
+            if ($field->type === FieldType::DateTimeImmutable) {
+                throw InvalidFieldDefinitionException::notDecodableByFlow();
+            }
+        }
+    }
+
+    private static function command(?string $console): ?string
+    {
+        if ($console !== null && preg_match('/\A[a-z][a-z0-9_-]*(?::[a-z0-9_-]+)*\z/', $console) !== 1) {
+            throw InvalidFlowEdgeException::notCommandName();
+        }
+
+        return $console;
     }
 
     /**
@@ -431,9 +441,11 @@ final class FlowGenerator implements Generator
             PHP;
     }
 
-    /** @param list<FieldDescriptor> $fields */
-    private function test(string $name, string $namespace, string $testNamespace, array $fields, ?string $http, ?string $console): string
+    private function test(GeneratorContext $context, string $testNamespace, ?string $http, ?string $console): string
     {
+        $name         = $context->className;
+        $namespace    = $context->namespace . '\\' . $name;
+        $fields       = $context->fields;
         $valid        = [];
         $wrong        = [];
         $names        = [];

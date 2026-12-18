@@ -26,7 +26,7 @@ final class FlowGeneratorTest extends TestCase
 
         self::assertSame(
             ['/app/src/Flow/PlaceOrder/PlaceOrderInput.php', '/app/src/Flow/PlaceOrder/PlaceOrderFlow.php', '/app/src/Flow/PlaceOrder/PlaceOrderHttp.php', '/app/src/Flow/PlaceOrder/PlaceOrderConsole.php', '/app/tests/Flow/PlaceOrderFlowTest.php'],
-            array_map(static fn(GeneratedFile $file): string => $file->path, $files),
+            array_map(static fn(GeneratedFile $file): string => str_replace('\\', '/', $file->path), $files),
         );
 
         foreach ($files as $file) {
