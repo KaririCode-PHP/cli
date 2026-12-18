@@ -14,7 +14,7 @@ use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
 use KaririCode\Cli\Core\Template\OutputRenderer;
-use KaririCode\Cli\Exception\ScaffoldFailureException;
+use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Cli\ValueObject\BindingEntry;
 use KaririCode\Cli\ValueObject\InspectionResult;
@@ -24,6 +24,7 @@ use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /** The inspect commands with their adapters in place, and the input the inference engine accepts. */
@@ -36,7 +37,8 @@ final class AdapterCommandsTest extends TestCase
 {
     private RecordingOutput $output;
 
-    public function testInspectAstDumpsThroughTheAdapter(): void
+    #[Test]
+    public function inspectAstDumpsThroughTheAdapter(): void
     {
         $dumper = new class implements SyntaxTreeDumper {
             /** @var list<array{string, string, bool}> */
@@ -59,12 +61,13 @@ final class AdapterCommandsTest extends TestCase
         self::assertSame(['<error>✗ The file does not exist or is not readable.</error>'], $this->output->lines);
     }
 
-    public function testInspectAstReportsAnAdapterFailure(): void
+    #[Test]
+    public function inspectAstReportsAnAdapterFailure(): void
     {
         $dumper = new class implements SyntaxTreeDumper {
             public function dump(string $file, string $format, bool $withPositions): string
             {
-                throw ScaffoldFailureException::writeFailed('x', 'adapter');
+                throw WriteFailedException::fileNotWritten('x');
             }
         };
 
@@ -72,7 +75,8 @@ final class AdapterCommandsTest extends TestCase
         self::assertStringContainsString('[CLI_8941]', $this->output->lines[0]);
     }
 
-    public function testInspectDiagnosticsValidatesAndFollowsTheErrorCount(): void
+    #[Test]
+    public function inspectDiagnosticsValidatesAndFollowsTheErrorCount(): void
     {
         $source = new class implements DiagnosticsSource {
             public int $errors = 0;
@@ -97,7 +101,8 @@ final class AdapterCommandsTest extends TestCase
         self::assertSame([['warning', 3], ['info', 0]], $source->calls, 'severity lower-cased, max-files never negative');
     }
 
-    public function testInspectContainerFiltersCaseInsensitively(): void
+    #[Test]
+    public function inspectContainerFiltersCaseInsensitively(): void
     {
         $source = new class implements BindingSource {
             public function bindings(): iterable
@@ -114,7 +119,8 @@ final class AdapterCommandsTest extends TestCase
         self::assertSame(['abstract=App\\Clock | concrete=App\\SystemClock | singleton=no', 'abstract=Psr\\Log\\LoggerInterface | concrete=App\\Log | singleton=yes'], $this->output->lines, 'sorted by abstract');
     }
 
-    public function testCheckArfaListsOnlyTheThresholdAndWarnsOnP1(): void
+    #[Test]
+    public function checkArfaListsOnlyTheThresholdAndWarnsOnP1(): void
     {
         $dir = sys_get_temp_dir() . '/kcli-arfa-' . bin2hex(random_bytes(6));
         mkdir($dir);
@@ -140,7 +146,8 @@ final class AdapterCommandsTest extends TestCase
         }
     }
 
-    public function testFieldTokensAreTrimmedAndNamesMatchRulesInAnyCase(): void
+    #[Test]
+    public function fieldTokensAreTrimmedAndNamesMatchRulesInAnyCase(): void
     {
         $engine = new FieldInferenceEngine();
 

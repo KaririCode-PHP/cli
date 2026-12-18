@@ -10,6 +10,7 @@ use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ValueObjectGenerator::class)]
@@ -22,12 +23,14 @@ final class ValueObjectGeneratorTest extends TestCase
         $this->generator = new ValueObjectGenerator();
     }
 
-    public function testGetTypeReturnsValueObject(): void
+    #[Test]
+    public function getTypeReturnsValueObject(): void
     {
         self::assertSame('ValueObject', $this->generator->type);
     }
 
-    public function testGeneratesFinalReadonlyClassWithFactory(): void
+    #[Test]
+    public function generatesFinalReadonlyClassWithFactory(): void
     {
         $content = $this->generate([]);
 
@@ -36,7 +39,8 @@ final class ValueObjectGeneratorTest extends TestCase
         self::assertStringContainsString('public function equals(self $other): bool', $content);
     }
 
-    public function testPropertiesAreAlignedAtEightSpaces(): void
+    #[Test]
+    public function propertiesAreAlignedAtEightSpaces(): void
     {
         // Regression: promoted properties must sit at 8 spaces, not 12.
         $content = $this->generate([
@@ -49,7 +53,8 @@ final class ValueObjectGeneratorTest extends TestCase
         self::assertStringNotContainsString("\n            public float \$amount,", $content);
     }
 
-    public function testNotBlankGuardIsEmittedAtBodyIndent(): void
+    #[Test]
+    public function notBlankGuardIsEmittedAtBodyIndent(): void
     {
         // Regression: guard statements live in the factory body at 8 spaces.
         $content = $this->generate([
@@ -61,7 +66,8 @@ final class ValueObjectGeneratorTest extends TestCase
         self::assertStringNotContainsString("\n            if (trim(\$slug)", $content);
     }
 
-    public function testNoValidatorsProducesGuardPlaceholder(): void
+    #[Test]
+    public function noValidatorsProducesGuardPlaceholder(): void
     {
         $content = $this->generate([
             new FieldDescriptor(name: 'code', type: FieldType::String),
@@ -84,7 +90,8 @@ final class ValueObjectGeneratorTest extends TestCase
         return $this->generator->generate($context)[0]->content;
     }
 
-    public function testSectionMarkersAreSeventyTwoColumns(): void
+    #[Test]
+    public function sectionMarkersAreSeventyTwoColumns(): void
     {
         preg_match_all('/^\s*(\/\/ ──.*)$/mu', $this->generate([]), $matches);
 

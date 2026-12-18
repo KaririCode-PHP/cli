@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Inference;
 
 use KaririCode\Cli\Enum\FieldType;
-use KaririCode\Cli\Exception\InvalidScaffoldRequestException;
+use KaririCode\Cli\Exception\InvalidFieldDefinitionException;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 
 /**
@@ -133,7 +133,7 @@ final class FieldInferenceEngine
     /**
      * Parses a "name:type" token and returns an enriched FieldDescriptor.
      *
-     * @throws InvalidScaffoldRequestException on malformed input
+     * @throws InvalidFieldDefinitionException 8902 when the entry is not a name, or a name and a type
      */
     public function parseAndEnrich(string $fieldToken): FieldDescriptor
     {
@@ -142,7 +142,7 @@ final class FieldInferenceEngine
         $type  = trim($parts[1] ?? 'string');
 
         if ($name === '' || !preg_match('/^[a-z][a-z0-9_]*\z/i', $name)) {
-            throw InvalidScaffoldRequestException::invalidFieldDefinition();
+            throw InvalidFieldDefinitionException::notNameAndType();
         }
 
         $descriptor = FieldDescriptor::fromParsedString($name, $type);

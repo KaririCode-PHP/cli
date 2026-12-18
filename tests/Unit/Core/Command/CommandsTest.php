@@ -18,6 +18,7 @@ use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -54,7 +55,8 @@ final class CommandsTest extends TestCase
         rmdir($this->dir);
     }
 
-    public function testCheckArfaFailsOnP0AndPassesWithOnlyP1(): void
+    #[Test]
+    public function checkArfaFailsOnP0AndPassesWithOnlyP1(): void
     {
         file_put_contents($this->dir . '/A.php', "<?php\n\n" . self::DOC . "final class A {}\n");
         self::assertSame(ExitCode::Failure, $this->runCommand('check:arfa', ['path' => $this->dir])->exitCode);
@@ -70,7 +72,8 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('Fully compliant', implode("\n", $this->output->lines));
     }
 
-    public function testCheckArfaKeepsMachineFormatsParseable(): void
+    #[Test]
+    public function checkArfaKeepsMachineFormatsParseable(): void
     {
         file_put_contents($this->dir . '/A.php', "<?php\n\n" . self::DOC . "final class A {}\n");
 
@@ -81,13 +84,15 @@ final class CommandsTest extends TestCase
         self::assertTrue(json_validate($this->output->lines[0]));
     }
 
-    public function testCheckArfaRejectsAMissingDirectory(): void
+    #[Test]
+    public function checkArfaRejectsAMissingDirectory(): void
     {
         self::assertSame(ExitCode::Failure, $this->runCommand('check:arfa', ['path' => $this->dir . '/missing'])->exitCode);
         self::assertStringContainsString('Directory not found', implode("\n", $this->output->lines));
     }
 
-    public function testCheckEcosystemJudgesTheLockAgainstTheLine(): void
+    #[Test]
+    public function checkEcosystemJudgesTheLockAgainstTheLine(): void
     {
         $this->writeLock(
             [['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => 'dev-main'], ['version' => '1.0.0'], 'not a package'],
@@ -115,7 +120,8 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('All comparable packages meet', $text);
     }
 
-    public function testUnknownPackageCannotPassAsVerified(): void
+    #[Test]
+    public function unknownPackageCannotPassAsVerified(): void
     {
         $this->writeLock([['name' => 'kariricode/framework', 'version' => 'v4.4.0']], []);
         self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem')->exitCode);
@@ -125,7 +131,8 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('UNKNOWN', implode("\n", $this->output->lines));
     }
 
-    public function testProfileRejectsMissingInvalidUnknownAndDevelopmentGraphs(): void
+    #[Test]
+    public function profileRejectsMissingInvalidUnknownAndDevelopmentGraphs(): void
     {
         $options = ['profile' => 'orders-v1', 'json' => true];
         self::assertSame(ExitCode::Invalid, $this->runInDir('check:ecosystem', ['profile' => 'other'])->exitCode);
@@ -146,7 +153,8 @@ final class CommandsTest extends TestCase
         }
     }
 
-    public function testCheckEcosystemTableIsPinned(): void
+    #[Test]
+    public function checkEcosystemTableIsPinned(): void
     {
         $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => '4.1.x-dev']], []);
 
@@ -172,7 +180,8 @@ final class CommandsTest extends TestCase
         ], $this->output->lines);
     }
 
-    public function testCheckEcosystemJsonIsPrettyAndUnescaped(): void
+    #[Test]
+    public function checkEcosystemJsonIsPrettyAndUnescaped(): void
     {
         $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.12.0']], []);
 
@@ -182,7 +191,8 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('"installed": "—"', $this->output->lines[0]);
     }
 
-    public function testCheckEcosystemReportsAMissingOrBrokenLock(): void
+    #[Test]
+    public function checkEcosystemReportsAMissingOrBrokenLock(): void
     {
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
         self::assertSame(['<error>composer.lock not found — run from the project root after composer install.</error>'], $this->output->lines);
@@ -200,7 +210,8 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('1 package(s) below the minimum', implode("\n", $this->output->lines));
     }
 
-    public function testMakeEntityDryRunPrintsWithoutWriting(): void
+    #[Test]
+    public function makeEntityDryRunPrintsWithoutWriting(): void
     {
         $result = $this->runCommand('make:entity', ['path' => $this->dir, 'fields' => 'email:email', 'dry-run' => true], ['name' => 'customer']);
 
@@ -209,7 +220,8 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('final class Customer', implode("\n", $this->output->lines));
     }
 
-    public function testMakeEntityReportsAnInvalidName(): void
+    #[Test]
+    public function makeEntityReportsAnInvalidName(): void
     {
         $result = $this->runCommand('make:entity', ['path' => $this->dir], ['name' => 'class']);
 
@@ -217,7 +229,20 @@ final class CommandsTest extends TestCase
         self::assertStringContainsString('[CLI_8900]', implode("\n", $this->output->lines));
     }
 
-    public function testInspectCommandsWithoutAdaptersFail(): void
+    #[Test]
+    public function makeEntityPrintsThePathOfAnExistingFileOnTheNextLine(): void
+    {
+        self::assertSame(ExitCode::Success, $this->runCommand('make:entity', ['path' => $this->dir], ['name' => 'Customer'])->exitCode);
+        self::assertSame(ExitCode::Failure, $this->runCommand('make:entity', ['path' => $this->dir], ['name' => 'Customer'])->exitCode);
+
+        self::assertSame([
+            '<error>✗ [CLI_8940] A file already exists at the target path; pass --force to replace it.</error>',
+            '  ' . $this->dir . '/Customer.php',
+        ], $this->output->lines);
+    }
+
+    #[Test]
+    public function inspectCommandsWithoutAdaptersFail(): void
     {
         self::assertSame(ExitCode::Failure, $this->runCommand('inspect:ast', [], ['file' => __FILE__])->exitCode);
         self::assertStringContainsString('SyntaxTreeDumper', implode("\n", $this->output->lines));
@@ -225,7 +250,8 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::Success, $this->runCommand('inspect:container', ['format' => 'plain'])->exitCode, 'no BindingSource: an empty report');
     }
 
-    public function testBuildOnlyPublishesAValidDigestFromASuccessfulProcess(): void
+    #[Test]
+    public function buildOnlyPublishesAValidDigestFromASuccessfulProcess(): void
     {
         self::assertSame(ExitCode::Invalid, $this->runInDir('cache:build')->exitCode);
         $path = $this->dir . '/app.php';
@@ -238,7 +264,8 @@ final class CommandsTest extends TestCase
         self::assertSame([hash('sha256', 'build')], $this->output->lines);
     }
 
-    public function testOperationSelectionPreviewAndConflict(): void
+    #[Test]
+    public function operationSelectionPreviewAndConflict(): void
     {
         $cwd = (string) getcwd();
         chdir($this->dir);

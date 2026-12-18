@@ -9,6 +9,7 @@ use KaririCode\Cli\Enum\FieldType;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(FieldInferenceEngine::class)]
@@ -23,7 +24,8 @@ final class FieldInferenceEngineTest extends TestCase
 
     // ── parseAndEnrich ───────────────────────────────────────────────────
 
-    public function testEmailFieldInfersEmailTypeAndValidators(): void
+    #[Test]
+    public function emailFieldInfersEmailTypeAndValidators(): void
     {
         $field = $this->engine->parseAndEnrich('email:string');
 
@@ -35,7 +37,8 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertContains('Lowercase', $field->sanitizers);
     }
 
-    public function testPasswordFieldInfersLengthValidator(): void
+    #[Test]
+    public function passwordFieldInfersLengthValidator(): void
     {
         $field = $this->engine->parseAndEnrich('password:string');
 
@@ -43,7 +46,8 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertSame([], $field->sanitizers);
     }
 
-    public function testCpfFieldInfersCpfValidatorAndDigitsSanitizer(): void
+    #[Test]
+    public function cpfFieldInfersCpfValidatorAndDigitsSanitizer(): void
     {
         $field = $this->engine->parseAndEnrich('cpf:cpf');
 
@@ -51,7 +55,8 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertContains('Digits', $field->sanitizers);
     }
 
-    public function testTypeWithoutNameRuleFallsBackToTypeRule(): void
+    #[Test]
+    public function typeWithoutNameRuleFallsBackToTypeRule(): void
     {
         // Field name 'document' has no name rule, but type 'email' has a type rule
         $descriptor = new FieldDescriptor(name: 'document', type: FieldType::Email);
@@ -61,7 +66,8 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertContains('Lowercase', $enriched->sanitizers);
     }
 
-    public function testPlainStringTypeProducesNoInferredProcessors(): void
+    #[Test]
+    public function plainStringTypeProducesNoInferredProcessors(): void
     {
         $field = $this->engine->parseAndEnrich('notes:string');
 
@@ -69,7 +75,8 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertSame([], $field->sanitizers);
     }
 
-    public function testExplicitValidatorsArePreservedAndMerged(): void
+    #[Test]
+    public function explicitValidatorsArePreservedAndMerged(): void
     {
         $base = new FieldDescriptor(
             name: 'email',
@@ -87,7 +94,8 @@ final class FieldInferenceEngineTest extends TestCase
 
     // ── parseAll ─────────────────────────────────────────────────────────
 
-    public function testParseAllReturnsMultipleDescriptors(): void
+    #[Test]
+    public function parseAllReturnsMultipleDescriptors(): void
     {
         $fields = $this->engine->parseAll('email:string,name:string,age:int');
 
@@ -98,19 +106,22 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertSame(FieldType::Int, $fields[2]->type);
     }
 
-    public function testParseAllWithEmptyStringReturnsEmptyArray(): void
+    #[Test]
+    public function parseAllWithEmptyStringReturnsEmptyArray(): void
     {
         self::assertSame([], $this->engine->parseAll(''));
         self::assertSame([], $this->engine->parseAll('   '));
     }
 
-    public function testInvalidFieldNameThrowsContractException(): void
+    #[Test]
+    public function invalidFieldNameThrowsContractException(): void
     {
         $this->expectException(ExceptionInterface::class);
         $this->engine->parseAndEnrich('123invalid:string');
     }
 
-    public function testTypeDefaultsToStringWhenOmitted(): void
+    #[Test]
+    public function typeDefaultsToStringWhenOmitted(): void
     {
         $field = $this->engine->parseAndEnrich('username');
 
@@ -119,14 +130,16 @@ final class FieldInferenceEngineTest extends TestCase
 
     // ── Type resolution ──────────────────────────────────────────────────
 
-    public function testDatetimeTypeResolved(): void
+    #[Test]
+    public function datetimeTypeResolved(): void
     {
         $field = $this->engine->parseAndEnrich('birth_date:datetime');
         self::assertSame(FieldType::DateTimeImmutable, $field->type);
         self::assertSame('\DateTimeImmutable', $field->phpType());
     }
 
-    public function testMoneyTypePhpTypeIsFloat(): void
+    #[Test]
+    public function moneyTypePhpTypeIsFloat(): void
     {
         $field = $this->engine->parseAndEnrich('price:money');
         self::assertSame(FieldType::Money, $field->type);

@@ -4,45 +4,34 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Exception;
 
-use KaririCode\Contract\Exception\Validation;
+// ── Exception: InvalidScaffoldRequestException ───────────────────────
+// Scaffolding input a make: command cannot take (codes 8900–8902).
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * Rejected scaffolding input: class name, namespace or a --fields entry.
+ * A class name, a namespace or a --fields entry that a scaffold cannot
+ * take. The person who runs the command corrects these.
  *
- * ARFA 1.3: P1 (raised before any state exists). Spec V4.3.3: exception
- * of the Validation family, codes 8900–8919 of the CLI block.
+ * Implemented by the final failures InvalidClassNameException (CLI_8900),
+ * InvalidFieldDefinitionException (CLI_8902), InvalidNamespaceException
+ * (CLI_8901). Since 5.0.0 it is an interface: each failure is its own
+ * final class (ADR-014), and a catch of this name keeps working.
  *
- * Preconditions: none.
- * Thread-safety: immutable after construction.
- * Side effects: none. Messages never repeat the rejected value (E-047).
+ * Preconditions: implemented only by the final exceptions of this
+ * namespace.
+ *
+ * Thread-safety: an interface.
+ *
+ * Side effects: none.
  *
  * Example:
- *   throw InvalidScaffoldRequestException::invalidClassName();
  *
- * References: ADR-009 (error model).
- * @see https://www.php.net/manual/en/language.exceptions.extending.php
+ *     try { $context = new GeneratorContext(...); } catch (InvalidScaffoldRequestException $e) { return ExitCode::Failure; }
+ *
+ * References: KaririCode Specification 4.8.1 §8.4; ADR-009, ADR-014.
+ *
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class InvalidScaffoldRequestException extends \InvalidArgumentException implements Validation
-{
-    private function __construct(string $message, int $code)
-    {
-        parent::__construct($message, $code);
-    }
-
-    public static function invalidClassName(): self
-    {
-        return new self('[CLI_8900] Invalid class name: use PascalCase letters and digits and avoid PHP reserved words.', 8900);
-    }
-
-    public static function invalidNamespace(): self
-    {
-        return new self('[CLI_8901] Invalid namespace: use backslash-separated PHP identifiers, such as App\\Domain\\User.', 8901);
-    }
-
-    public static function invalidFieldDefinition(): self
-    {
-        return new self('[CLI_8902] Invalid --fields entry: expected name or name:type, such as email:string.', 8902);
-    }
-}
+interface InvalidScaffoldRequestException extends CliException {}

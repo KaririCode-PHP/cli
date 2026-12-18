@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Inspector;
 
 use KaririCode\Cli\Core\Inspector\ArfaComplianceInspector;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ArfaComplianceInspector::class)]
@@ -24,13 +25,15 @@ final class ArfaComplianceInspectorTest extends TestCase
         $this->deleteDirectory($this->tmpDir);
     }
 
-    public function testGetComponentName(): void
+    #[Test]
+    public function getComponentName(): void
     {
         $inspector = new ArfaComplianceInspector($this->tmpDir);
         self::assertSame('ARFA 1.3 / Spec V4.3.3 compliance', $inspector->componentName);
     }
 
-    public function testCleanFileProducesNoViolations(): void
+    #[Test]
+    public function cleanFileProducesNoViolations(): void
     {
         $this->writeFile('Clean.php', <<<'PHP'
             <?php
@@ -59,7 +62,8 @@ final class ArfaComplianceInspectorTest extends TestCase
         self::assertSame('COMPLIANT', $result->summary['status']);
     }
 
-    public function testMissingStrictTypesIsP0Violation(): void
+    #[Test]
+    public function missingStrictTypesIsP0Violation(): void
     {
         $this->writeFile('NoStrict.php', <<<'PHP'
             <?php
@@ -73,7 +77,8 @@ final class ArfaComplianceInspectorTest extends TestCase
         self::assertContains('V01', $codes);
     }
 
-    public function testBackedEnumIsP1Violation(): void
+    #[Test]
+    public function backedEnumIsP1Violation(): void
     {
         // Per E-003, backed enums are permitted for external
         // contracts but require justification — flagged as P1 (review), not P0.
@@ -92,7 +97,8 @@ final class ArfaComplianceInspectorTest extends TestCase
         self::assertSame('P1', $row['severity']);
     }
 
-    public function testToArrayAntipatternIsP0Violation(): void
+    #[Test]
+    public function toArrayAntipatternIsP0Violation(): void
     {
         $this->writeFile('HasToArray.php', <<<'PHP'
             <?php
@@ -108,7 +114,8 @@ final class ArfaComplianceInspectorTest extends TestCase
         self::assertContains('V04a', $codes);
     }
 
-    public function testJsonSerializeIsP1Violation(): void
+    #[Test]
+    public function jsonSerializeIsP1Violation(): void
     {
         $this->writeFile('HasJsonSerialize.php', <<<'PHP'
             <?php
@@ -126,14 +133,16 @@ final class ArfaComplianceInspectorTest extends TestCase
         self::assertSame('P1', $row['severity']);
     }
 
-    public function testNonExistentDirectoryReturnsErrorSummary(): void
+    #[Test]
+    public function nonExistentDirectoryReturnsErrorSummary(): void
     {
         $result = (new ArfaComplianceInspector('/non/existent/path'))->inspect();
 
         self::assertArrayHasKey('error', $result->summary);
     }
 
-    public function testFilesScannedCountIsAccurate(): void
+    #[Test]
+    public function filesScannedCountIsAccurate(): void
     {
         $this->writeFile('File1.php', "<?php\ndeclare(strict_types=1);\nfinal class File1 {}");
         $this->writeFile('File2.php', "<?php\ndeclare(strict_types=1);\nfinal class File2 {}");
@@ -167,7 +176,8 @@ final class ArfaComplianceInspectorTest extends TestCase
         rmdir($dir);
     }
 
-    public function testDeclareAfterBlankLinesOrHeaderCommentIsNotFlagged(): void
+    #[Test]
+    public function declareAfterBlankLinesOrHeaderCommentIsNotFlagged(): void
     {
         // Regression: '\s*(?!declare…)' backtracked one whitespace character
         // and reported V01 on every compliant file.

@@ -4,6 +4,65 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.0.0] — 2026-12-18
+
+The 5.0 line, released; with 5.0.0-rc.1 and 5.0.0-rc.2 below, the change
+from 4.1.0. Since 5.0.0-rc.2 the package conforms to KaririCode
+Specification 4.8.1: each failure has its own final class (ADR-014), its
+family says who must act (ADR-009, amendment), and a path is typed data,
+which the commands print on the line after the message. The commands, their
+options and their output otherwise behave as in 5.0.0-rc.2. The README's
+"Upgrading from 5.0.0-rc.2 and 4.x" maps every factory.
+
+### Changed
+
+- **Breaking:** one final class per code (§8.4, E-073, E-074; ADR-014):
+  `InvalidClassNameException` (8900), `InvalidNamespaceException` (8901),
+  `InvalidFieldDefinitionException` (8902), `GeneratorNotFoundException`
+  (8920), `TargetFileExistsException` (8940), `WriteFailedException` (8941)
+  and `RegistrySealedException` (8942), on the bases of kariricode/exception
+  and built by nine named constructors, one per rule.
+  `InvalidScaffoldRequestException` and `ScaffoldFailureException` become
+  interfaces of their codes, so a `catch` of them keeps working;
+  `CliException` takes every failure, and `CliCode` lists the codes.
+- **Breaking:** the family follows who must act (E-075, E-076): 8920 and
+  8942, a generator registry the application set up wrong, are
+  `Configuration` (were `NotFound` and `Runtime`); 8940, a target file that
+  already exists, is `Conflict`, a subfamily of `Runtime` in
+  kariricode/contract.
+- **Breaking:** `ScaffoldFailureException::writeFailed($path, $reason)`, which
+  took the reason as text, gives way to
+  `WriteFailedException::directoryNotCreated($path, $directory)` and
+  `WriteFailedException::fileNotWritten($path)`; `forTarget()` and the
+  sealed registry's failure take the `GeneratorTarget`, not its label.
+- **Breaking:** messages no longer carry a path (E-047):
+  `TargetFileExistsException` and `WriteFailedException` carry it as `$path`
+  (and `$directory`), and the make: commands print it on the next line
+  (`ScaffoldRunner::report()`).
+- A class name that is a word PHP reserves has its own message, apart from
+  one that is not PascalCase; both stay 8900.
+- The paths and messages the scaffold pipeline prints are escaped for the
+  console's markup (`AnsiFormatter::escape()`), so a `<` in `--path` cannot
+  open a style.
+- **Breaking:** requires kariricode/console ^6.1 and kariricode/exception
+  ^2.2.1.
+- Tests carry `#[Test]` and no `test` prefix (§19.8).
+- Declares KaririCode Specification 4.8.1; the toolchain is kcode 1.9.0.
+- The lock moves to kariricode/console 6.1.0, kariricode/contract 2.17.1,
+  kariricode/exception 2.2.1 and kariricode/router 6.0.1.
+
+### Added
+
+- `CliServiceProvider` is declared under `extra.kariricode.providers` of
+  composer.json, so kariricode/framework 6.1 boots it when the package is
+  installed.
+- `ScaffoldRunner::report()`: the message of a failure, then the path a
+  failure of the file system carries.
+- `tests/Conformance/ExceptionShapeTest.php` and `TestNamesTest.php` keep the
+  exceptions to §8.4 and the test names to §19.8 on every run;
+  `tests/Unit/Exception/NamedConstructorsTest.php` checks the code, the
+  family, the message and the data of every named constructor.
+
 ## [5.0.0-rc.2] — 2026-12-17
 
 Second release candidate of the 5.0 line. The folders of `src/` follow

@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Application;
 
 use KaririCode\Cli\Integration\ProjectInspection;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(ProjectInspection::class)]
@@ -27,7 +28,8 @@ final class ProjectInspectionTest extends TestCase
         rmdir($this->directory);
     }
 
-    public function testDeclaredDoesNotEvaluateAdapter(): void
+    #[Test]
+    public function declaredDoesNotEvaluateAdapter(): void
     {
         file_put_contents(
             $this->directory . '/kariri.inspect.php',
@@ -39,7 +41,8 @@ final class ProjectInspectionTest extends TestCase
         self::assertFileDoesNotExist($this->directory . '/booted');
     }
 
-    public function testMissingAdapterIsNotSuccessfulInspection(): void
+    #[Test]
+    public function missingAdapterIsNotSuccessfulInspection(): void
     {
         $this->expectOutputString('{"ok":false,"mode":"declared","boot":"not-run","adapter":"kariri.inspect.php"}' . PHP_EOL);
 

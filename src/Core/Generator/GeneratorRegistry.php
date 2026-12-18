@@ -7,7 +7,7 @@ namespace KaririCode\Cli\Core\Generator;
 use KaririCode\Cli\Contract\Generator;
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\Exception\GeneratorNotFoundException;
-use KaririCode\Cli\Exception\ScaffoldFailureException;
+use KaririCode\Cli\Exception\RegistrySealedException;
 
 // Concrete generators resolved from same namespace — no explicit use needed
 
@@ -52,12 +52,12 @@ final class GeneratorRegistry
     /**
      * Registers a generator for a target.
      *
-     * Must be called before seal(). Calling after seal() throws ScaffoldFailureException 8942.
+     * Must be called before seal(). Calling after seal() throws RegistrySealedException 8942.
      */
     public function register(GeneratorTarget $target, Generator $generator): void
     {
         if ($this->sealed) {
-            throw ScaffoldFailureException::registrySealed($target->label());
+            throw RegistrySealedException::afterFirstRead($target);
         }
 
         $this->generators[$target->name] = $generator;
@@ -80,7 +80,7 @@ final class GeneratorRegistry
         $this->seal(); // auto-seal on first read
 
         return $this->generators[$target->name]
-            ?? throw GeneratorNotFoundException::forTarget($target->label());
+            ?? throw GeneratorNotFoundException::forTarget($target);
     }
 
     // ── Defaults ─────────────────────────────────────────────────────────

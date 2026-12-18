@@ -6,6 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
+[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
 
 Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
@@ -28,6 +29,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 - [Limits](#limits)
 - [Architecture](#architecture)
 - [Errors](#errors)
+- [Upgrading from 5.0.0-rc.2 and 4.x](#upgrading-from-500-rc2-and-4x)
 - [Conformance](#conformance)
 - [Compatibility](#compatibility)
 - [Development](#development)
@@ -48,8 +50,8 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 | Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
 | Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
-Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^5.0
-and `kariricode/contract` ^2.12. Generated DPOs name validation and
+Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1,
+`kariricode/contract` ^2.12 and `kariricode/exception` ^2.2.1. Generated DPOs name validation and
 sanitization rules (`Cpf`, `Cnpj`, `ZipCode`, ...); kariricode/validator and
 kariricode/sanitizer implement them, not this package.
 
@@ -58,8 +60,9 @@ kariricode/sanitizer implement them, not this package.
 - PHP >=8.4
 - `ext-json`
 - `ext-mbstring`
-- [kariricode/console](https://github.com/KaririCode-PHP/console) ^5.0
+- [kariricode/console](https://github.com/KaririCode-PHP/console) ^6.1
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.2.1
 
 ## Installation
 
@@ -362,6 +365,14 @@ cli/
 ├── bin/
 │   └── kcli
 ├── src/
+│   ├── Contract/
+│   │   ├── BindingSource.php
+│   │   ├── ComplianceEngine.php
+│   │   ├── DiagnosticsSource.php
+│   │   ├── Generator.php
+│   │   ├── Inspector.php
+│   │   ├── RouteSource.php
+│   │   └── SyntaxTreeDumper.php
 │   ├── Core/
 │   │   ├── Application/
 │   │   │   ├── FileWriter.php
@@ -369,9 +380,12 @@ cli/
 │   │   │   ├── ScaffoldRunner.php
 │   │   │   └── WriteOutcome.php
 │   │   ├── Command/
+│   │   │   ├── Cache/
+│   │   │   │   └── BuildCacheCommand.php
 │   │   │   ├── Check/
 │   │   │   │   ├── CheckArfaCommand.php
-│   │   │   │   └── CheckEcosystemCommand.php
+│   │   │   │   ├── CheckEcosystemCommand.php
+│   │   │   │   └── OrdersProfile.php
 │   │   │   ├── Inspect/
 │   │   │   │   ├── InspectAstCommand.php
 │   │   │   │   ├── InspectContainerCommand.php
@@ -382,6 +396,7 @@ cli/
 │   │   │       ├── MakeDpoCommand.php
 │   │   │       ├── MakeEntityCommand.php
 │   │   │       ├── MakeGrammarCommand.php
+│   │   │       ├── MakeOperationCommand.php
 │   │   │       ├── MakeRepositoryCommand.php
 │   │   │       ├── MakeServiceCommand.php
 │   │   │       ├── MakeValueObjectCommand.php
@@ -405,14 +420,6 @@ cli/
 │   │   │   └── RouterInspector.php
 │   │   └── Template/
 │   │       └── OutputRenderer.php
-│   ├── Contract/
-│   │   ├── BindingSource.php
-│   │   ├── ComplianceEngine.php
-│   │   ├── DiagnosticsSource.php
-│   │   ├── Generator.php
-│   │   ├── Inspector.php
-│   │   ├── RouteSource.php
-│   │   └── SyntaxTreeDumper.php
 │   ├── Enum/
 │   │   ├── FieldType.php
 │   │   ├── GeneratorTarget.php
@@ -420,11 +427,20 @@ cli/
 │   │   ├── ViolationSeverity.php
 │   │   └── WriteStatus.php
 │   ├── Exception/
+│   │   ├── CliCode.php
+│   │   ├── CliException.php
 │   │   ├── GeneratorNotFoundException.php
+│   │   ├── InvalidClassNameException.php
+│   │   ├── InvalidFieldDefinitionException.php
+│   │   ├── InvalidNamespaceException.php
 │   │   ├── InvalidScaffoldRequestException.php
-│   │   └── ScaffoldFailureException.php
+│   │   ├── RegistrySealedException.php
+│   │   ├── ScaffoldFailureException.php
+│   │   ├── TargetFileExistsException.php
+│   │   └── WriteFailedException.php
 │   ├── Integration/
-│   │   └── CliServiceProvider.php
+│   │   ├── CliServiceProvider.php
+│   │   └── ProjectInspection.php
 │   └── ValueObject/
 │       ├── BindingEntry.php
 │       ├── FieldDescriptor.php
@@ -433,37 +449,45 @@ cli/
 │       ├── InspectionResult.php
 │       └── RouteEntry.php
 ├── tests/
+│   ├── Conformance/
+│   │   ├── ExceptionShapeTest.php
+│   │   ├── NamedArgumentsTest.php
+│   │   ├── ProjectStructureTest.php
+│   │   ├── SelfComplianceTest.php
+│   │   ├── SpecConformanceTest.php
+│   │   └── TestNamesTest.php
 │   ├── Support/
 │   │   └── RecordingOutput.php
-│   ├── Conformance/
-│   │   ├── SelfComplianceTest.php
-│   │   └── SpecConformanceTest.php
 │   └── Unit/
-│       ├── Application/
-│       │   ├── FileWriterTest.php
-│       │   └── ScaffoldRunnerTest.php
-│       ├── Command/
-│       │   ├── AdapterCommandsTest.php
-│       │   ├── CommandsTest.php
-│       │   └── ConsoleContractTest.php
+│       ├── Core/
+│       │   ├── Application/
+│       │   │   ├── FileWriterTest.php
+│       │   │   ├── ProjectInspectionTest.php
+│       │   │   └── ScaffoldRunnerTest.php
+│       │   ├── Command/
+│       │   │   ├── AdapterCommandsTest.php
+│       │   │   ├── CommandsTest.php
+│       │   │   └── ConsoleContractTest.php
+│       │   ├── Generator/
+│       │   │   ├── DpoGeneratorGoldenTest.php
+│       │   │   ├── DpoGeneratorTest.php
+│       │   │   ├── EntityGeneratorTest.php
+│       │   │   ├── GeneratorRegistryTest.php
+│       │   │   ├── ParserGeneratorsTest.php
+│       │   │   └── ValueObjectGeneratorTest.php
+│       │   ├── Inference/
+│       │   │   └── FieldInferenceEngineTest.php
+│       │   ├── Inspector/
+│       │   │   ├── ArfaComplianceInspectorTest.php
+│       │   │   ├── RegexComplianceEngineGoldenTest.php
+│       │   │   └── RegexComplianceEngineTest.php
+│       │   └── Template/
+│       │       ├── OutputRendererGoldenTest.php
+│       │       └── OutputRendererTest.php
 │       ├── Enum/
 │       │   └── ViolationSeverityTest.php
-│       ├── Generator/
-│       │   ├── DpoGeneratorGoldenTest.php
-│       │   ├── DpoGeneratorTest.php
-│       │   ├── EntityGeneratorTest.php
-│       │   ├── GeneratorRegistryTest.php
-│       │   ├── ParserGeneratorsTest.php
-│       │   └── ValueObjectGeneratorTest.php
-│       ├── Inference/
-│       │   └── FieldInferenceEngineTest.php
-│       ├── Inspector/
-│       │   ├── ArfaComplianceInspectorTest.php
-│       │   ├── RegexComplianceEngineGoldenTest.php
-│       │   └── RegexComplianceEngineTest.php
-│       ├── Template/
-│       │   ├── OutputRendererGoldenTest.php
-│       │   └── OutputRendererTest.php
+│       ├── Exception/
+│       │   └── NamedConstructorsTest.php
 │       └── ValueObject/
 │           └── GeneratorContextTest.php
 ├── tools/
@@ -482,9 +506,12 @@ cli/
 │   │   ├── ADR-010-spec-tooling-and-supply-chain.md
 │   │   ├── ADR-011-component-boundaries.md
 │   │   ├── ADR-012-documentation-and-generated-code.md
-│   │   └── ADR-013-toolchain-through-kcode.md
+│   │   ├── ADR-013-toolchain-through-kcode.md
+│   │   └── ADR-014-one-class-per-failure.md
 │   ├── quality/
-│   │   └── QD-V433-COMPLIANCE.md
+│   │   ├── QD-V433-COMPLIANCE.md
+│   │   ├── QD-V460-COMPLIANCE.md
+│   │   └── QD-V480-COMPLIANCE.md
 │   ├── security/
 │   │   └── SECURITY.md
 │   ├── spec/
@@ -509,32 +536,74 @@ cli/
 
 ## Errors
 
-Block 8900–8999; each exception implements one `kariricode/contract` family
-and its message starts with `[CLI_89xx]` (ADR-009).
+Block 8900–8999 of the registry of codes. Each failure is a final class on
+the base of its family in kariricode/exception, built only by its named
+constructors, one per rule, and its message starts with `[CLI_89xx]`
+(ADR-009, ADR-014). The family says who must act (KaririCode Specification
+4.8.1 §8.4): the person who runs the command for `Validation` and
+`Conflict`, the file system for `Runtime`, the application that set up the
+generator registry for `Configuration`.
 
-| Code | Family | Factory |
-|---|---|---|
-| 8900 | Validation | `InvalidScaffoldRequestException::invalidClassName()` |
-| 8901 | Validation | `InvalidScaffoldRequestException::invalidNamespace()` |
-| 8902 | Validation | `InvalidScaffoldRequestException::invalidFieldDefinition()` |
-| 8920 | NotFound | `GeneratorNotFoundException::forTarget(string $target)` |
-| 8940 | Runtime | `ScaffoldFailureException::fileExists(string $path)` |
-| 8941 | Runtime | `ScaffoldFailureException::writeFailed(string $path, string $reason)` |
-| 8942 | Runtime | `ScaffoldFailureException::registrySealed(string $target)` |
+| Code | Class | Family | Named constructors |
+|---|---|---|---|
+| 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
+| 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
+| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()` |
+| 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
+| 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
+| 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
+| 8942 | `RegistrySealedException` | Configuration | `afterFirstRead(GeneratorTarget $target)` |
+
+A message never repeats what the person typed, nor a path (E-047): the
+target and the paths are typed data (`$target`, `$path`, `$directory`), and
+the make: commands print the path of a file system failure on the line
+after the message:
+
+```text
+✗ [CLI_8940] A file already exists at the target path; pass --force to replace it.
+  /app/src/Domain/Entity/Customer.php
+```
+
+`CliException` takes every failure of the package, and its `$errorCode` is a
+`CliCode`. `InvalidScaffoldRequestException` (8900–8902) and
+`ScaffoldFailureException` (8940–8942) are interfaces of their codes.
+
+## Upgrading from 5.0.0-rc.2 and 4.x
+
+The codes keep their numbers; the classes, the factories and some families
+change. A `catch` of `InvalidScaffoldRequestException`,
+`ScaffoldFailureException`, `GeneratorNotFoundException` or a
+kariricode/contract family keeps working, except for the families that
+moved (below).
+
+| 5.0.0-rc.2 and 4.x | 5.0.0 |
+|---|---|
+| `InvalidScaffoldRequestException::invalidClassName()` | `InvalidClassNameException::notPascalCase()` or `::reservedWord()` |
+| `InvalidScaffoldRequestException::invalidNamespace()` | `InvalidNamespaceException::notIdentifiers()` |
+| `InvalidScaffoldRequestException::invalidFieldDefinition()` | `InvalidFieldDefinitionException::notNameAndType()` |
+| `GeneratorNotFoundException::forTarget(string $target)`, NotFound | `GeneratorNotFoundException::forTarget(GeneratorTarget $target)`, Configuration |
+| `ScaffoldFailureException::fileExists(string $path)`, Runtime | `TargetFileExistsException::withoutForce(string $path)`, Conflict (a subfamily of Runtime) |
+| `ScaffoldFailureException::writeFailed(string $path, string $reason)` | `WriteFailedException::directoryNotCreated(string $path, string $directory)` or `::fileNotWritten(string $path)` |
+| `ScaffoldFailureException::registrySealed(string $target)`, Runtime | `RegistrySealedException::afterFirstRead(GeneratorTarget $target)`, Configuration |
+
+The classes no longer extend `\InvalidArgumentException` or
+`\RuntimeException` directly: catch the package's interfaces or the
+kariricode/contract families instead. Code that read the path out of a
+message reads `$path`.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.6.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V460-COMPLIANCE](docs/quality/QD-V460-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.6.0 |
+| KaririCode Specification | 4.8.1 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 
 ## Compatibility
 
-The 55 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 63 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -547,20 +616,21 @@ once, then:
 composer install
 kcode init                 # installs the pinned tools into .kcode/
 composer check             # cs-check, phpstan (max), psalm (level 1), complexity, test, security
-composer test-conformance  # Spec V4.3.3 conformance tests only
-composer infection         # mutation testing, MSI >= 80
+composer test-conformance  # the Specification's conformance tests only
+composer mutation          # mutation testing, MSI >= 80
 composer sbom              # CycloneDX 1.5 SBOM from composer.lock
 ```
 
 `composer.lock` is committed and CI pins every action by commit SHA and kcode
 by version and SHA-256 (§32). kcode's binary is `kcode`, this package's is
 `kcli` (ADR-006). CONTRIBUTING.md lists the code rules and
-docs/quality/QD-V460-COMPLIANCE.md the current gate status.
+docs/quality/QD-V480-COMPLIANCE.md the current gate status.
 
 ## Documentation
 
 - [SPEC-001 — KaririCode\Cli](docs/spec/SPEC-001-cli.md)
-- [Architecture decision records](docs/adr) (13)
+- [Architecture decision records](docs/adr) (14)
+- [QD-V480-COMPLIANCE: kariricode/cli](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/cli](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE — KaririCode\Cli 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
 - [KaririCode\Cli — Documentation Index](docs/README.md)

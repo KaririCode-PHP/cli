@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Cli\ValueObject;
 
 use KaririCode\Cli\Enum\GeneratorTarget;
-use KaririCode\Cli\Exception\InvalidScaffoldRequestException;
+use KaririCode\Cli\Exception\InvalidClassNameException;
+use KaririCode\Cli\Exception\InvalidNamespaceException;
 
 /**
  * Immutable snapshot of a code generation request.
@@ -51,7 +52,8 @@ final readonly class GeneratorContext
     /**
      * @param list<FieldDescriptor> $fields
      *
-     * @throws InvalidScaffoldRequestException 8900 (class name) or 8901 (namespace)
+     * @throws InvalidClassNameException 8900 when the class name is not PascalCase or is a word PHP reserves
+     * @throws InvalidNamespaceException 8901 when the namespace is not backslash-separated identifiers
      */
     public function __construct(
         public string $className,
@@ -63,15 +65,16 @@ final readonly class GeneratorContext
         public bool $force = false,
         public bool $mapInput = true,
     ) {
-        if (
-            preg_match('/^[A-Z][A-Za-z0-9]*\z/', $className) !== 1
-            || in_array(strtolower($className), self::RESERVED_WORDS, true)
-        ) {
-            throw InvalidScaffoldRequestException::invalidClassName();
+        if (preg_match('/^[A-Z][A-Za-z0-9]*\z/', $className) !== 1) {
+            throw InvalidClassNameException::notPascalCase();
+        }
+
+        if (in_array(strtolower($className), self::RESERVED_WORDS, true)) {
+            throw InvalidClassNameException::reservedWord();
         }
 
         if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(?:\\\\[A-Za-z_][A-Za-z0-9_]*)*\z/', $namespace) !== 1) {
-            throw InvalidScaffoldRequestException::invalidNamespace();
+            throw InvalidNamespaceException::notIdentifiers();
         }
     }
 

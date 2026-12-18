@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Tests\Unit\ValueObject;
 
 use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\Exception\InvalidClassNameException;
+use KaririCode\Cli\Exception\InvalidNamespaceException;
 use KaririCode\Cli\ValueObject\GeneratorContext;
-use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(GeneratorContext::class)]
 final class GeneratorContextTest extends TestCase
 {
-    public function testDerivedPathsAndDate(): void
+    #[Test]
+    public function derivedPathsAndDate(): void
     {
         $context = $this->context('UserProfile', 'App\\Domain');
 
@@ -22,23 +25,27 @@ final class GeneratorContextTest extends TestCase
         self::assertSame('/tmp/out/UserProfile.php', $context->targetFilePath());
     }
 
-    /** @return iterable<string, array{string}> */
+    /** @return iterable<string, array{string, string}> the name and the rule it breaks */
     public static function invalidClassNames(): iterable
     {
-        yield 'kebab case' => ['user-profile'];
-        yield 'lower camel' => ['userProfile'];
-        yield 'leading digit' => ['9Lives'];
-        yield 'empty' => [''];
-        yield 'reserved list' => ['List'];
-        yield 'reserved type' => ['String'];
-        yield 'reserved keyword' => ['Readonly'];
+        yield 'kebab case' => ['user-profile', 'PascalCase'];
+        yield 'lower camel' => ['userProfile', 'PascalCase'];
+        yield 'leading digit' => ['9Lives', 'PascalCase'];
+        yield 'empty' => ['', 'PascalCase'];
+        yield 'reserved list' => ['List', 'reserves'];
+        yield 'reserved type' => ['String', 'reserves'];
+        yield 'reserved keyword' => ['Readonly', 'reserves'];
     }
 
     #[DataProvider('invalidClassNames')]
-    public function testRejectsInvalidClassNames(string $name): void
+    #[Test]
+    public function rejectsInvalidClassNames(string $name, string $rule): void
     {
-        $this->expectException(ExceptionInterface::class);
+        $this->expectException(InvalidClassNameException::class);
         $this->expectExceptionCode(8900);
+        $this->expectExceptionMessage($rule === 'PascalCase'
+            ? InvalidClassNameException::notPascalCase()->getMessage()
+            : InvalidClassNameException::reservedWord()->getMessage());
 
         $this->context($name, 'App');
     }
@@ -54,9 +61,10 @@ final class GeneratorContextTest extends TestCase
     }
 
     #[DataProvider('invalidNamespaces')]
-    public function testRejectsInvalidNamespaces(string $namespace): void
+    #[Test]
+    public function rejectsInvalidNamespaces(string $namespace): void
     {
-        $this->expectException(ExceptionInterface::class);
+        $this->expectException(InvalidNamespaceException::class);
         $this->expectExceptionCode(8901);
 
         $this->context('User', $namespace);

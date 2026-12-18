@@ -1,6 +1,6 @@
 # Spec V4.3.3 §29.1 quality gate. Actions are pinned by full commit SHA (§32):
 # a moving tag can be repointed, as in CVE-2025-30066 (tj-actions/changed-files).
-# Linux runs every gate through kcode 1.8.0, pinned by version and SHA-256,
+# Linux runs every gate through kcode 1.9.0, pinned by version and SHA-256,
 # with the configs committed here (ADR-013). Windows runs the Unit suite, which
 # covers the path handling of the scaffold pipeline, with the PHPUnit that
 # devkit.php pins.
@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  KCODE_VERSION: 1.8.0
-  KCODE_SHA256: ceb1ad0875cf3ddeea85d073d5339d8b768903a0b3b40a8b9b3ce059338d025d
+  KCODE_VERSION: 1.9.0
+  KCODE_SHA256: a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b
   PHPUNIT_VERSION: 11.5.56
 
 jobs:
@@ -56,7 +56,7 @@ jobs:
       - run: composer check
 
       - name: Mutation testing (MSI >= 80%)
-        run: composer infection
+        run: composer mutation
 
       - run: composer sbom
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

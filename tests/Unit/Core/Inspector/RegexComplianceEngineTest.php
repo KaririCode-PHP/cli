@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Inspector;
 use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(RegexComplianceEngine::class)]
@@ -42,7 +43,8 @@ final class RegexComplianceEngineTest extends TestCase
     }
 
     #[DataProvider('violations')]
-    public function testDetectsSpecV433Violation(string $code, string $body): void
+    #[Test]
+    public function detectsSpecV433Violation(string $code, string $body): void
     {
         file_put_contents($this->dir . '/A.php', "<?php\n\ndeclare(strict_types=1);\n\n" . self::DOC . $body . "\n");
 
@@ -51,7 +53,8 @@ final class RegexComplianceEngineTest extends TestCase
         self::assertContains($code, $codes);
     }
 
-    public function testMissingDocumentationElementsAreReported(): void
+    #[Test]
+    public function missingDocumentationElementsAreReported(): void
     {
         file_put_contents($this->dir . '/A.php', "<?php\n\ndeclare(strict_types=1);\n\n/** Role only. */\nfinal class A {}\n");
 
@@ -61,7 +64,8 @@ final class RegexComplianceEngineTest extends TestCase
         self::assertStringContainsString('Preconditions:', (string) $rows[0]['message']);
     }
 
-    public function testCompliantFileProducesNoRows(): void
+    #[Test]
+    public function compliantFileProducesNoRows(): void
     {
         file_put_contents(
             $this->dir . '/A.php',

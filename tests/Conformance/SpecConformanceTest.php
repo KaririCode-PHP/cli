@@ -4,15 +4,24 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Tests\Conformance;
 
+use KaririCode\Cli\Exception\CliCode;
+use KaririCode\Cli\Exception\CliException;
+use KaririCode\Cli\Exception\InvalidScaffoldRequestException;
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Contract\Exception\Configuration;
+use KaririCode\Contract\Exception\Conflict;
 use KaririCode\Contract\Exception\ContainerFailure;
+use KaririCode\Contract\Exception\DeadlineExceeded;
 use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Contract\Exception\PermissionDenied;
 use KaririCode\Contract\Exception\Protocol;
+use KaririCode\Contract\Exception\ResourceExhausted;
 use KaririCode\Contract\Exception\Runtime;
+use KaririCode\Contract\Exception\Unauthenticated;
 use KaririCode\Contract\Exception\Validation;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,9 +37,13 @@ final class SpecConformanceTest extends TestCase
     private const array REVIEWED_CATCHES = ['ExceptionInterface', '\JsonException'];
 
     /** @var list<class-string> */
-    private const array FAMILIES = [Validation::class, NotFound::class, Configuration::class, Protocol::class, ContainerFailure::class, Runtime::class];
+    private const array FAMILIES = [
+        Validation::class, Protocol::class, NotFound::class, Unauthenticated::class, PermissionDenied::class, Conflict::class,
+        ResourceExhausted::class, Runtime::class, DeadlineExceeded::class, Configuration::class, ContainerFailure::class,
+    ];
 
-    public function testEverySourceFileIsStrictAndDeclaresExactlyOneType(): void
+    #[Test]
+    public function everySourceFileIsStrictAndDeclaresExactlyOneType(): void
     {
         foreach ($this->sources() as $file => $code) {
             self::assertStringContainsString('declare(strict_types=1);', $code, $file);
@@ -38,7 +51,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testDocblocksCarryTheFiveElementsAndNoBoilerplateTags(): void
+    #[Test]
+    public function docblocksCarryTheFiveElementsAndNoBoilerplateTags(): void
     {
         foreach ($this->sources() as $file => $code) {
             self::assertSame(0, preg_match('/^\s*\*\s*@(?:package|author|license|since|copyright)\b/m', $code), $file);
@@ -53,7 +67,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testSectionMarkersAreSeventyTwoColumns(): void
+    #[Test]
+    public function sectionMarkersAreSeventyTwoColumns(): void
     {
         foreach ($this->sources() as $file => $code) {
             preg_match_all('/^\s*(\/\/ ──.*)$/mu', $code, $matches);
@@ -64,7 +79,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testConcreteClassesAreFinalAndConstantsTyped(): void
+    #[Test]
+    public function concreteClassesAreFinalAndConstantsTyped(): void
     {
         foreach ($this->sources() as $file => $code) {
             self::assertSame(0, preg_match('/^(?!final\b)(?:readonly\s+)?class\s+\w+/m', $code), "{$file}: concrete class not final");
@@ -72,7 +88,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testRegexesAnchorWithBackslashZAndNoGettersOrObjectParameters(): void
+    #[Test]
+    public function regexesAnchorWithBackslashZAndNoGettersOrObjectParameters(): void
     {
         foreach ($this->sources() as $file => $code) {
             self::assertSame(0, preg_match("/preg_[a-z_]+\\(\\s*'[^']*\\\$\\/(?![a-zA-Z]*m)[a-zA-Z]*'/", $code), "{$file}: \$ end anchor");
@@ -81,54 +98,61 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testEachExceptionImplementsExactlyOneContractFamily(): void
+    #[Test]
+    public function eachExceptionImplementsExactlyOneContractFamily(): void
     {
-        foreach (glob(self::ROOT . '/src/Exception/*.php') ?: [] as $path) {
-            $class = 'KaririCode\\Cli\\Exception\\' . basename($path, '.php');
-            self::assertTrue(class_exists($class), $class);
-            $reflection = new \ReflectionClass($class);
-            $families   = array_filter(self::FAMILIES, static fn(string $family): bool => $reflection->implementsInterface($family));
+        foreach ($this->exceptionClasses() as $reflection) {
+            $families = array_filter(self::FAMILIES, static fn(string $family): bool => $reflection->implementsInterface($family));
+            // A subfamily implies its parent (Conflict extends Runtime): count the most specific ones.
+            $specific = array_filter(
+                $families,
+                static fn(string $family): bool => array_filter($families, static fn(string $other): bool => is_subclass_of($other, $family)) === [],
+            );
 
-            self::assertCount(1, $families, $class);
-            self::assertTrue($reflection->isFinal(), $class);
-            self::assertTrue($reflection->getConstructor()?->isPrivate() ?? false, $class);
+            self::assertCount(1, $specific, $reflection->getName());
+            self::assertTrue($reflection->implementsInterface(CliException::class), $reflection->getName());
+            self::assertTrue($reflection->isFinal(), $reflection->getName());
+            self::assertTrue($reflection->getConstructor()?->isPrivate() ?? false, $reflection->getName());
         }
     }
 
-    public function testErrorCodesAreUniqueAndInsideTheCliBlock(): void
+    #[Test]
+    public function errorCodesAreInsideTheCliBlock(): void
     {
-        $codes = [];
+        foreach (CliCode::cases() as $code) {
+            self::assertGreaterThanOrEqual(CliCode::block()->first, $code->value, $code->name);
+            self::assertLessThanOrEqual(CliCode::block()->last, $code->value, $code->name);
+        }
 
-        foreach (glob(self::ROOT . '/src/Exception/*.php') ?: [] as $path) {
-            preg_match_all('/\[CLI_(\d{4})\][^\n]*?,\s*(\d{4})\)/', (string) file_get_contents($path), $matches, PREG_SET_ORDER);
+        self::assertSame([8900, 8999], [CliCode::block()->first, CliCode::block()->last]);
+    }
 
-            foreach ($matches as [, $prefix, $code]) {
-                self::assertSame($prefix, $code, 'message prefix and code differ');
-                self::assertGreaterThanOrEqual(8900, (int) $code);
-                self::assertLessThanOrEqual(8999, (int) $code);
-                $codes[] = $code;
+    #[Group('security')]
+    #[Test]
+    public function validationMessagesNeverEchoTheRejectedValue(): void
+    {
+        $classes = array_filter(
+            $this->exceptionClasses(),
+            static fn(\ReflectionClass $reflection): bool => $reflection->implementsInterface(InvalidScaffoldRequestException::class),
+        );
+
+        self::assertCount(3, $classes);
+
+        foreach ($classes as $reflection) {
+            foreach ($reflection->getMethods(\ReflectionMethod::IS_PUBLIC) as $factory) {
+                if ($factory->isStatic() && $factory->getDeclaringClass()->getName() === $reflection->getName()) {
+                    self::assertSame(0, $factory->getNumberOfParameters(), "{$reflection->getShortName()}::{$factory->getName()} must not receive the rejected value (E-047)");
+                }
             }
         }
-
-        self::assertNotEmpty($codes);
-        self::assertSame($codes, array_values(array_unique($codes)));
     }
 
     #[Group('security')]
-    public function testValidationMessagesNeverEchoTheRejectedValue(): void
-    {
-        $reflection = new \ReflectionClass(\KaririCode\Cli\Exception\InvalidScaffoldRequestException::class);
-
-        foreach ($reflection->getMethods(\ReflectionMethod::IS_STATIC) as $factory) {
-            self::assertSame(0, $factory->getNumberOfParameters(), "{$factory->getName()} must not receive the rejected value (E-047)");
-        }
-    }
-
-    #[Group('security')]
-    public function testEveryCatchInSourceIsReviewed(): void
+    #[Test]
+    public function everyCatchInSourceIsReviewed(): void
     {
         foreach ($this->sources() as $file => $code) {
-            preg_match_all('/catch\s*\(\s*([\\\\\w]+)/', $code, $matches);
+            preg_match_all('/catch\s*\(\s*([\\\\\w]+)/', self::withoutComments($code), $matches);
 
             foreach ($matches[1] as $type) {
                 self::assertContains($type, self::REVIEWED_CATCHES, "{$file} catches {$type}");
@@ -136,7 +160,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testComposerMetadataFollowsGateG4(): void
+    #[Test]
+    public function composerMetadataFollowsGateG4(): void
     {
         /** @var array{extra: array{kariricode?: array<string, mixed>, arfa?: mixed}, require: array<string, string>} $composer the manifest of this repository */
         $composer   = json_decode((string) file_get_contents(self::ROOT . '/composer.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -144,13 +169,14 @@ final class SpecConformanceTest extends TestCase
 
         self::assertSame(['version' => '1.3', 'level' => 1], $kariricode['arfa'] ?? null);
         self::assertSame(['version' => '5.0', 'level' => 1], $kariricode['asvs'] ?? null);
-        self::assertSame('4.6.0', $kariricode['spec'] ?? null);
+        self::assertSame('4.8.1', $kariricode['spec'] ?? null);
         self::assertArrayNotHasKey('arfa', $composer['extra'], 'the V4.0 extra.arfa block is superseded');
         self::assertSame('>=8.4', $composer['require']['php'] ?? null);
         self::assertArrayHasKey('kariricode/contract', $composer['require']);
     }
 
-    public function testSupplyChainFollowsSection32(): void
+    #[Test]
+    public function supplyChainFollowsSection32(): void
     {
         self::assertStringContainsString('kcode sbom', (string) file_get_contents(self::ROOT . '/composer.json'));
         self::assertStringNotContainsString('composer.lock', (string) file_get_contents(self::ROOT . '/.gitignore'));
@@ -163,7 +189,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testDocumentationFollowsTheCanonicalLayout(): void
+    #[Test]
+    public function documentationFollowsTheCanonicalLayout(): void
     {
         foreach (['docs/spec/SPEC-001-cli.md', 'docs/quality/QD-V433-COMPLIANCE.md', 'SECURITY.md', 'CHANGELOG.md', 'README.md'] as $document) {
             self::assertFileExists(self::ROOT . '/' . $document);
@@ -180,7 +207,8 @@ final class SpecConformanceTest extends TestCase
         }
     }
 
-    public function testReportedVersionIsTheLatestChangelogRelease(): void
+    #[Test]
+    public function reportedVersionIsTheLatestChangelogRelease(): void
     {
         preg_match('/^## \[(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\]/m', (string) file_get_contents(self::ROOT . '/CHANGELOG.md'), $release);
 
@@ -199,6 +227,40 @@ final class SpecConformanceTest extends TestCase
         }
 
         return new \ReflectionClass($name);
+    }
+
+    /** @return list<\ReflectionClass<object>> the final exceptions of src/Exception */
+    private function exceptionClasses(): array
+    {
+        $classes = [];
+
+        foreach (glob(self::ROOT . '/src/Exception/*.php') ?: [] as $path) {
+            $class = 'KaririCode\\Cli\\Exception\\' . basename($path, '.php');
+
+            if (class_exists($class) && !enum_exists($class)) {
+                $classes[] = new \ReflectionClass($class);
+            }
+        }
+
+        self::assertCount(7, $classes);
+
+        return $classes;
+    }
+
+    /** The code without its comments, so an example in a docblock is not taken for code. */
+    private static function withoutComments(string $code): string
+    {
+        $kept = '';
+
+        foreach (token_get_all($code) as $token) {
+            if (!is_array($token)) {
+                $kept .= $token;
+            } elseif ($token[0] !== T_COMMENT && $token[0] !== T_DOC_COMMENT) {
+                $kept .= $token[1];
+            }
+        }
+
+        return $kept;
     }
 
     /** @return array<string, string> */

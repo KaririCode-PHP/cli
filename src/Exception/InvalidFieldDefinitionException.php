@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Cli\Exception;
+
+use KaririCode\Exception\ValidationException;
+
+// ── Exception: InvalidFieldDefinitionException ───────────────────────
+// A --fields entry a scaffold cannot read (code 8902).
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * An entry of --fields is not a name, or a name and a type, such as
+ * email:string. The entry is the caller's, so the message states the rule
+ * and does not repeat it (E-047).
+ *
+ * One final class per failure (KaririCode Specification 4.8.1 §8.4,
+ * ADR-014): a kariricode/contract Validation failure, code CLI_8902
+ * (CliCode::InvalidFieldDefinition). Its private constructor fixes the
+ * code; each named constructor states one rule. It implements
+ * InvalidScaffoldRequestException, so a catch of that name takes it with
+ * the other failures of its block.
+ *
+ * Preconditions: built only by its named constructors; a message states
+ * the rule and never repeats a value a client supplied (E-047).
+ *
+ * Thread-safety: an exception, created per failure.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $inference->parseAll('email:string,2fa:bool');   // InvalidFieldDefinitionException CLI_8902
+ *
+ * References: ADR-002 (the field inference engine); KaririCode
+ * Specification 4.8.1 §8.4; ADR-009, ADR-014.
+ *
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
+ *
+ * @api
+ */
+final class InvalidFieldDefinitionException extends ValidationException implements InvalidScaffoldRequestException
+{
+    private function __construct(string $message)
+    {
+        parent::__construct(errorCode: CliCode::InvalidFieldDefinition, message: $message);
+    }
+
+    public static function notNameAndType(): self
+    {
+        return new self('A --fields entry is a name, or a name and a type, such as email:string; the name starts with a letter and holds letters, digits and underscores.');
+    }
+}

@@ -15,6 +15,7 @@ use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Enum\ExitCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -28,7 +29,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(InputValue::class)]
 final class ConsoleContractTest extends TestCase
 {
-    public function testEveryCommandLoadsAndCarriesItsAttributeName(): void
+    #[Test]
+    public function everyCommandLoadsAndCarriesItsAttributeName(): void
     {
         $names = [];
         foreach (CliServiceProvider::commands() as $command) {
@@ -44,7 +46,8 @@ final class ConsoleContractTest extends TestCase
         self::assertContains('check:arfa', $names);
     }
 
-    public function testTheApplicationListsTheCommands(): void
+    #[Test]
+    public function theApplicationListsTheCommands(): void
     {
         $application = CliServiceProvider::buildApplication();
 
@@ -53,7 +56,8 @@ final class ConsoleContractTest extends TestCase
         self::assertNull($application->buildDefinitionFor('make:nothing'));
     }
 
-    public function testMakeCommandWritesACommandForTheConsoleContract(): void
+    #[Test]
+    public function makeCommandWritesACommandForTheConsoleContract(): void
     {
         $class   = 'Generated' . bin2hex(random_bytes(4)) . 'Command';
         $context = new GeneratorContext(className: $class, namespace: 'KaririCode\\Cli\\Tests\\Generated', target: GeneratorTarget::Command, outputPath: sys_get_temp_dir());
@@ -87,7 +91,8 @@ final class ConsoleContractTest extends TestCase
     }
 
     #[DataProvider('inputs')]
-    public function testInputValuesFallBackInsteadOfCasting(mixed $raw, string $text, bool $flag, int $integer): void
+    #[Test]
+    public function inputValuesFallBackInsteadOfCasting(mixed $raw, string $text, bool $flag, int $integer): void
     {
         $input = $this->createStub(Input::class);
         $input->method('getOption')->willReturn($raw);

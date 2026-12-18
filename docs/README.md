@@ -16,14 +16,17 @@
 | [ADR-006](adr/ADR-006-binary-name-kcli.md) | Binary Name `kcli`: Coexistence with KaririCode\Devkit | Accepted |
 | [ADR-007](adr/ADR-007-devkit-tooling.md) | Quality Tooling Delegated to KaririCode\Devkit | Superseded by ADR-010 (4.1.0) |
 | [ADR-008](adr/ADR-008-scaffold-pipeline.md) | Shared Scaffold Pipeline and Self-Validating Context | Accepted |
-| [ADR-009](adr/ADR-009-error-model.md) | Error Model: Contract Exception Families in Block 8900–8999 | Accepted |
+| [ADR-009](adr/ADR-009-error-model.md) | Error Model: Contract Exception Families in Block 8900–8999 | Accepted; amended 2026-12-18 (the family says who must act) |
 | [ADR-010](adr/ADR-010-spec-tooling-and-supply-chain.md) | Spec Quality Gates and Supply Chain in the Repository | Accepted; amended by ADR-013 |
 | [ADR-011](adr/ADR-011-component-boundaries.md) | Component Boundaries: Contract, Console Host and CLI-Owned Ports | Accepted |
 | [ADR-012](adr/ADR-012-documentation-and-generated-code.md) | Documentation Elements, Generated Code and No Ambient Time | Accepted |
 | [ADR-013](adr/ADR-013-toolchain-through-kcode.md) | Quality Gate through KaririCode Devkit, with the Root Configs | Accepted |
+| [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
 
 ## Quality and security
 
-- [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): gate status and conformance evidence
+- [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): gate status of 5.0.0, against Specification 4.8.1
+- [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md): gate status of 5.0.0-rc.2, against Specification 4.6.0
+- [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): gate status and conformance evidence of 4.1.0
 - [SECURITY](../SECURITY.md): reporting, threat model, ASVS 5.0 level 1 scope
 - [CONTRIBUTING](../CONTRIBUTING.md): workflow and code rules

@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Application;
 
 use KaririCode\Cli\Enum\WriteStatus;
-use KaririCode\Cli\Exception\ScaffoldFailureException;
+use KaririCode\Cli\Exception\TargetFileExistsException;
+use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 
 /**
@@ -45,8 +46,8 @@ final class FileWriter
     /**
      * Writes $file to disk (or returns a dry-run report).
      *
-     * @throws ScaffoldFailureException 8940 when the file exists and force is off,
-     *                                  8941 when the directory or file cannot be written
+     * @throws TargetFileExistsException 8940 when the file exists and force is off
+     * @throws WriteFailedException      8941 when the directory or the file cannot be written
      */
     public function write(GeneratedFile $file): WriteOutcome
     {
@@ -62,17 +63,17 @@ final class FileWriter
         $existed = file_exists($file->path);
 
         if ($existed && !$this->force) {
-            throw ScaffoldFailureException::fileExists($file->path);
+            throw TargetFileExistsException::withoutForce($file->path);
         }
 
         $directory = $file->directory();
 
         if (!is_dir($directory) && !mkdir($directory, 0755, recursive: true) && !is_dir($directory)) {
-            throw ScaffoldFailureException::writeFailed($file->path, "cannot create directory '{$directory}'");
+            throw WriteFailedException::directoryNotCreated($file->path, $directory);
         }
 
         if (file_put_contents($file->path, $file->content, LOCK_EX) === false) {
-            throw ScaffoldFailureException::writeFailed($file->path, 'file_put_contents returned false');
+            throw WriteFailedException::fileNotWritten($file->path);
         }
 
         return new WriteOutcome(
@@ -89,14 +90,15 @@ final class FileWriter
      * @param  list<GeneratedFile> $files
      * @return list<WriteOutcome>
      *
-     * @throws ScaffoldFailureException 8940 before any write when one target already exists
+     * @throws TargetFileExistsException 8940 before any write when one target already exists
+     * @throws WriteFailedException      8941 when a directory or a file cannot be written
      */
     public function writeAll(array $files): array
     {
         if (!$this->dryRun && !$this->force) {
             foreach ($files as $file) {
                 if (file_exists($file->path)) {
-                    throw ScaffoldFailureException::fileExists($file->path);
+                    throw TargetFileExistsException::withoutForce($file->path);
                 }
             }
         }

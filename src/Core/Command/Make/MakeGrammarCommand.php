@@ -108,9 +108,7 @@ final class MakeGrammarCommand implements Command
 
             (new ScaffoldRunner($this->registry))->run($context, $output);
         } catch (ExceptionInterface $e) {
-            $output->writeln("<error>✗ {$e->getMessage()}</error>");
-
-            return ExitCode::Failure;
+            return ScaffoldRunner::report($e, $output);
         }
 
         return ExitCode::Success;
