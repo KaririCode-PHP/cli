@@ -77,7 +77,7 @@ final class PackageCommandsTest extends TestCase
 
         self::assertSame(ExitCode::Success, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode);
         self::assertSame(['remove', 'kariricode/orm', '--no-interaction'], $composer->calls[1]);
-        self::assertFileDoesNotExist($this->dir . '/config/packages/orm.php');
+        self::assertDirectoryDoesNotExist($this->dir . '/config');
         self::assertDirectoryDoesNotExist($this->dir . '/database/migrations');
         self::assertSame("APP_ENV=local\n", file_get_contents($this->dir . '/.env.example'));
         self::assertSame([], RecipeLock::read($this->dir));

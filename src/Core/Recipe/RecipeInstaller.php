@@ -92,6 +92,7 @@ final readonly class RecipeInstaller
             }
 
             unlink($path);
+            self::pruneEmptyParents(path: \dirname($path), project: $project);
         }
 
         foreach (array_reverse($installed->directories) as $directory) {
@@ -158,6 +159,15 @@ final readonly class RecipeInstaller
 
         $names = implode('|', array_map(static fn(string $name): string => preg_quote($name, '/'), $installed->env));
         file_put_contents($path, (string) preg_replace('/^(?:' . $names . ')=.*\R?/m', '', (string) file_get_contents($path)));
+    }
+
+    /** Removes the directories that a removed file leaves empty, up to the application root. */
+    private static function pruneEmptyParents(string $path, string $project): void
+    {
+        while (str_starts_with($path, $project . '/') && is_dir($path) && scandir($path) === ['.', '..']) {
+            rmdir($path);
+            $path = \dirname($path);
+        }
     }
 
     private static function removeIfEmpty(string $path): void
