@@ -138,9 +138,12 @@ final readonly class ProjectGenerator
         use KaririCode\Console\Core\Input\ArgvInput;
         use KaririCode\Console\Core\Output\ConsoleOutput;
         use KaririCode\Console\Provider\ConsoleServiceProvider;
+        use KaririCode\DependencyInjection\Core\Container;
 
         require dirname(__DIR__) . '/vendor/autoload.php';
 
+        /** @var array{container: Container, commands: list<string>} $services */
+        $services = require dirname(__DIR__) . '/config/container.php';
         /** @var list<Command> $commands */
         $commands = require dirname(__DIR__) . '/config/commands.php';
         $application = ConsoleServiceProvider::buildApplication(name: '{{name}}', version: '0.1.0');
@@ -149,7 +152,61 @@ final readonly class ProjectGenerator
             $application->add($command);
         }
 
+        // The commands of the packages that kcli add installed (config/packages/).
+        foreach ($services['commands'] as $id) {
+            $command = $services['container']->get($id);
+            assert($command instanceof Command, $id . ' is not a console command.');
+            $application->add($command);
+        }
+
         exit($application->dispatch(new ArgvInput(), new ConsoleOutput()));
+
+        PHP;
+
+    private const string CONTAINER = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use KaririCode\Contract\DI\ServiceProvider;
+        use KaririCode\Contract\Environment\EnvironmentResolver;
+        use KaririCode\DependencyInjection\Core\Container;
+        use KaririCode\Dotenv\Dotenv;
+        use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
+        use KaririCode\Framework\Core\Application\Application;
+        use KaririCode\Framework\Core\Discovery\PackageManifest;
+        use KaririCode\Framework\Enum\Environment;
+
+        // The services of the application: .env first, then one file per package
+        // in config/packages/ (kcli add writes it, kcli remove deletes it), each
+        // returning its providers and its commands, then the providers that the
+        // installed packages declare in their composer.json.
+        $root = dirname(__DIR__);
+        $dotenv = new Dotenv($root);
+        $dotenv->safeLoad();
+        $environment = new DotenvEnvironmentResolver($dotenv);
+
+        $providers = [];
+        $commands = [];
+        $packages = glob(__DIR__ . '/packages/*.php');
+
+        foreach ($packages === false ? [] : $packages as $file) {
+            /** @var Closure(EnvironmentResolver): array{providers?: list<ServiceProvider>, commands?: list<string>} $package */
+            $package = require $file;
+            $declared = $package($environment);
+            array_push($providers, ...$declared['providers'] ?? []);
+            array_push($commands, ...$declared['commands'] ?? []);
+        }
+
+        $container = new Container();
+        Application::create(
+            basePath: $root,
+            environment: Environment::fromResolver($environment),
+            container: $container,
+            providers: PackageManifest::fromComposer($root)->providers(...$providers),
+        )->boot();
+
+        return ['container' => $container, 'commands' => $commands];
 
         PHP;
 
@@ -259,8 +316,22 @@ final readonly class ProjectGenerator
         | `config/routes.php`, `config/commands.php` | Which edges the application serves |
         | `config/http.php` | The HTTP pipeline: Problem Details, then the router |
         | `public/index.php`, `bin/console` | The HTTP and console entries |
+        | `config/container.php`, `config/packages/` | The services: `.env`, then one file per package that kcli add installed |
         | `tests/Flow/SubscribeFlowTest.php` | The flow and both edges, on the real packages |
         | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and 404 |
+
+        ## Add a package
+
+        ```bash
+        kcli add orm
+        php bin/console make:migration "Create the users table"
+        php bin/console migrate
+        ```
+
+        `kcli add` installs the package with Composer and applies its recipe: here
+        `config/packages/orm.php`, the `database/migrations` and `var` directories,
+        and the database variables in `.env.example`. `kariricode.lock` records
+        what it wrote; `kcli remove orm` takes it back out.
 
         ## Add a flow
 
@@ -274,14 +345,16 @@ final readonly class ProjectGenerator
         MD;
 
     private const array REQUIRE = [
-        'php'                           => '^8.4',
-        'kariricode/console'            => '^6.1',
-        'kariricode/framework'          => '^6.3',
-        'kariricode/http'               => '^6.1',
-        'kariricode/property-inspector' => '^4.1',
-        'kariricode/router'             => '^6.0',
-        'kariricode/sanitizer'          => '^3.2',
-        'kariricode/validator'          => '^4.2',
+        'php'                             => '^8.4',
+        'kariricode/console'              => '^6.1',
+        'kariricode/dependency-injection' => '^5.1',
+        'kariricode/dotenv'               => '^5.1',
+        'kariricode/framework'            => '^6.3',
+        'kariricode/http'                 => '^6.1',
+        'kariricode/property-inspector'   => '^4.1',
+        'kariricode/router'               => '^6.0',
+        'kariricode/sanitizer'            => '^3.2',
+        'kariricode/validator'            => '^4.2',
     ];
 
     public function __construct(
@@ -306,13 +379,16 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package), label: 'Composer manifest'),
             new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
             new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
+            new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::CONTAINER, label: 'Container'),
+            new GeneratedFile(path: self::path($directory, 'config/packages/.gitkeep'), content: '', label: 'Package files'),
             new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
             new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::ROUTES, label: 'Routes'),
             new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: self::COMMANDS, label: 'Commands'),
             ...$flow,
             new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
-            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
+            new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
+            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/var/\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
             new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, self::README), label: 'Read me'),
         ];
     }
