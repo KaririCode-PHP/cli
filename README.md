@@ -43,6 +43,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 
 | Area | Commands | Notes |
 |---|---|---|
+| Application | `new` | a KaririCode application with a first flow served over HTTP and the console; `--dry-run` and `--force` |
 | Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
 | Flows | `make:flow` | input, flow, optional HTTP and console edges, and a test on the real packages; `--dry-run` and `--force` |
 | Starter (deprecated) | `make:operation` | files for the orders-v1 example; use `make:flow` (ADR-015) |
@@ -80,6 +81,9 @@ composer global require kariricode/cli
 ## Usage
 
 ```bash
+# Create an application: HTTP and console entries and a first flow
+kcli new hello-api
+
 # Generate a DPO with field inference
 kcli make:dpo UserRegistration --fields=email:string,password:string,name:string,cpf:cpf
 
@@ -115,6 +119,31 @@ kcli check:ecosystem
 ```
 
 ## Code generation
+
+### `new` — Application
+
+```bash
+kcli new hello-api
+cd hello-api && composer install && composer serve
+```
+
+Writes, in `hello-api/`, an application that runs as soon as Composer
+installs it:
+
+| Path | What it holds |
+|---|---|
+| `composer.json` | `app/hello-api`, kariricode/framework 6.3 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
+| `public/index.php` | HTTP entry: framework `HttpKernel`, `ProblemDetailsMiddleware` as the error boundary, `RouterRequestHandler` |
+| `bin/console` | Console entry: the commands of `config/commands.php` |
+| `config/routes.php`, `config/commands.php` | One line per edge the application serves |
+| `src/Flow/Subscribe/`, `tests/Flow/SubscribeFlowTest.php` | A first flow from `make:flow`: email and name in, trimmed and validated, `POST /subscriptions` and `subscribe` |
+| `phpunit.xml.dist`, `.gitignore`, `README.md` | Test configuration and the application's own guide |
+
+Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
+router, 422 from the flow, 500 for the rest, which is also logged. The
+Composer name is `app/` and the directory's name in lower case; `.` creates
+the application in the current directory. Existing files are not replaced
+without `--force`.
 
 ### `make:dpo` — Data Preparation Object
 

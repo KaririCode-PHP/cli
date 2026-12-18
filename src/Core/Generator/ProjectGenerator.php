@@ -1,0 +1,281 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Cli\Core\Generator;
+
+use KaririCode\Cli\Contract\Generator;
+use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\ValueObject\GeneratedFile;
+use KaririCode\Cli\ValueObject\GeneratorContext;
+
+/**
+ * Writes the files of a new KaririCode application: the Composer manifest,
+ * the HTTP entry (framework HttpKernel, RFC 9457 error boundary, router),
+ * the console entry, the route and command lists, and a first flow,
+ * Subscribe, that both entries serve (ADR-016).
+ *
+ * The flow comes from the generator registered for GeneratorTarget::Flow,
+ * so a project that replaces FlowGenerator gets its own flow here too.
+ *
+ * Preconditions: $directory is absolute; $package is a Composer name.
+ *
+ * Thread-safety: stateless.
+ *
+ * Side effects: none; ScaffoldRunner::write() writes the files.
+ *
+ * Example:
+ *
+ *     $files = (new ProjectGenerator(new FlowGenerator()))->generate('/srv/hello-api', 'app/hello-api');
+ *
+ * References: ADR-015 (flows), ADR-016 (kcli new).
+ *
+ * @see https://getcomposer.org/doc/04-schema.md
+ *
+ * @api
+ */
+final readonly class ProjectGenerator
+{
+    private const string HTTP_ENTRY = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use KaririCode\Framework\Core\Http\HttpKernel;
+        use KaririCode\Http\Core\Emitter\SapiEmitter;
+        use KaririCode\Http\Core\Message\ServerRequest;
+        use KaririCode\Http\Core\Middleware\ProblemDetailsMiddleware;
+        use KaririCode\Http\Integration\RouterRequestHandler;
+        use KaririCode\Router\Core\RouteRegistry;
+
+        require dirname(__DIR__) . '/vendor/autoload.php';
+
+        /** @var RouteRegistry $routes */
+        $routes = require dirname(__DIR__) . '/config/routes.php';
+
+        // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
+        // router, 422 from a flow, 500 for the rest, which is also logged.
+        $kernel = new HttpKernel(
+            handler: new RouterRequestHandler(
+                router: $routes,
+                resolver: static fn (mixed $handler): mixed => is_string($handler) && method_exists($handler, 'create') ? $handler::create() : $handler,
+            ),
+            middleware: [
+                new ProblemDetailsMiddleware(report: static function (Throwable $error): void {
+                    error_log((string) $error);
+                }),
+            ],
+        );
+
+        new SapiEmitter()->emit($kernel->handle(ServerRequest::fromGlobals()));
+
+        PHP;
+
+    private const string CONSOLE_ENTRY = <<<'PHP'
+        #!/usr/bin/env php
+        <?php
+
+        declare(strict_types=1);
+
+        use KaririCode\Console\Contract\Command;
+        use KaririCode\Console\Core\Input\ArgvInput;
+        use KaririCode\Console\Core\Output\ConsoleOutput;
+        use KaririCode\Console\Provider\ConsoleServiceProvider;
+
+        require dirname(__DIR__) . '/vendor/autoload.php';
+
+        /** @var list<Command> $commands */
+        $commands = require dirname(__DIR__) . '/config/commands.php';
+        $application = ConsoleServiceProvider::buildApplication(name: '{{name}}', version: '0.1.0');
+
+        foreach ($commands as $command) {
+            $application->add($command);
+        }
+
+        exit($application->dispatch(new ArgvInput(), new ConsoleOutput()));
+
+        PHP;
+
+    private const string ROUTES = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use App\Flow\Subscribe\SubscribeHttp;
+        use KaririCode\Router\Core\RouteRegistry;
+
+        // One line per HTTP edge. kcli make:flow <Name> --http=POST:/path writes
+        // the edge; add its line here.
+        return new RouteRegistry()
+            ->post('/subscriptions', SubscribeHttp::class);
+
+        PHP;
+
+    private const string COMMANDS = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use App\Flow\Subscribe\SubscribeConsole;
+
+        // One line per console edge. kcli make:flow <Name> --console=name writes
+        // the edge; add its line here.
+        return [
+            SubscribeConsole::create(),
+        ];
+
+        PHP;
+
+    private const string PHPUNIT = <<<'XML'
+        <?xml version="1.0" encoding="UTF-8"?>
+        <phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+                 bootstrap="vendor/autoload.php"
+                 cacheDirectory=".phpunit.cache"
+                 colors="true"
+                 failOnRisky="true"
+                 failOnWarning="true">
+            <testsuites>
+                <testsuite name="application">
+                    <directory>tests</directory>
+                </testsuite>
+            </testsuites>
+            <source>
+                <include>
+                    <directory>src</directory>
+                </include>
+            </source>
+        </phpunit>
+
+        XML;
+
+    private const string README = <<<'MD'
+        # {{name}}
+
+        A KaririCode application. Its first flow, `Subscribe`, takes an email and
+        a name, trims them, validates them and returns them; the HTTP route and the
+        console command both run it.
+
+        ## Run
+
+        ```bash
+        composer install
+        composer serve
+        ```
+
+        In another terminal:
+
+        ```bash
+        curl -i -X POST http://127.0.0.1:8000/subscriptions \
+          -H 'Content-Type: application/json' \
+          -d '{"email": "  maria@example.com ", "name": "Maria"}'
+        # 200 {"email":"maria@example.com","name":"Maria"}
+
+        curl -i -X POST http://127.0.0.1:8000/subscriptions \
+          -H 'Content-Type: application/json' \
+          -d '{"email": "not an email", "name": "Maria"}'
+        # 422 application/problem+json, one entry per invalid field
+
+        php bin/console subscribe maria@example.com Maria
+        ```
+
+        ## Test
+
+        ```bash
+        composer test
+        ```
+
+        ## Where things are
+
+        | Path | What it holds |
+        |---|---|
+        | `src/Flow/Subscribe/SubscribeFlow.php` | The flow; the business rule goes in `handle()` |
+        | `src/Flow/Subscribe/SubscribeInput.php` | The input and its sanitizer and validator attributes |
+        | `src/Flow/Subscribe/SubscribeHttp.php` | The HTTP edge: JSON in, JSON or Problem Details out |
+        | `src/Flow/Subscribe/SubscribeConsole.php` | The console edge |
+        | `config/routes.php`, `config/commands.php` | Which edges the application serves |
+        | `public/index.php`, `bin/console` | The HTTP and console entries |
+        | `tests/Flow/SubscribeFlowTest.php` | The flow and both edges, on the real packages |
+
+        ## Add a flow
+
+        ```bash
+        kcli make:flow PlaceOrder --fields=sku:string,quantity:int --http=POST:/orders --console=orders:place
+        ```
+
+        Then add `->post('/orders', PlaceOrderHttp::class)` to `config/routes.php`
+        and `PlaceOrderConsole::create()` to `config/commands.php`.
+
+        MD;
+
+    private const array REQUIRE = [
+        'php'                           => '^8.4',
+        'kariricode/console'            => '^6.1',
+        'kariricode/framework'          => '^6.3',
+        'kariricode/http'               => '^6.1',
+        'kariricode/property-inspector' => '^4.1',
+        'kariricode/router'             => '^6.0',
+        'kariricode/sanitizer'          => '^3.2',
+        'kariricode/validator'          => '^4.2',
+    ];
+
+    public function __construct(
+        private Generator $flows,
+    ) {}
+
+    /** @return list<GeneratedFile> */
+    public function generate(string $directory, string $package): array
+    {
+        $name = substr($package, (int) strpos($package, '/') + 1);
+        $flow = $this->flows->generate(new GeneratorContext(
+            className: 'Subscribe',
+            namespace: 'App\\Flow',
+            target: GeneratorTarget::Flow,
+            outputPath: self::path($directory, 'src/Flow'),
+            fields: (new FieldInferenceEngine())->parseAll('email:email,name:string'),
+            mapInput: false,
+            options: ['http' => 'POST:/subscriptions', 'console' => 'subscribe', 'tests' => self::path($directory, 'tests/Flow'), 'tests-namespace' => 'App\\Tests\\Flow'],
+        ));
+
+        return [
+            new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package), label: 'Composer manifest'),
+            new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
+            new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
+            new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::ROUTES, label: 'Routes'),
+            new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: self::COMMANDS, label: 'Commands'),
+            ...$flow,
+            new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
+            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.phpunit.cache/\n", label: 'Git ignore list'),
+            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, self::README), label: 'Read me'),
+        ];
+    }
+
+    private static function composer(string $package): string
+    {
+        $manifest = [
+            'name'         => $package,
+            'description'  => 'A KaririCode application',
+            'type'         => 'project',
+            'license'      => 'proprietary',
+            'require'      => self::REQUIRE,
+            'require-dev'  => ['phpunit/phpunit' => '^11.5'],
+            'autoload'     => ['psr-4' => ['App\\' => 'src/']],
+            'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
+            'scripts'      => [
+                'serve' => ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public'],
+                'test'  => 'phpunit',
+            ],
+            'config'            => ['sort-packages' => true],
+            'minimum-stability' => 'stable',
+            'prefer-stable'     => true,
+        ];
+
+        return json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+    }
+
+    private static function path(string $directory, string $relative): string
+    {
+        return rtrim($directory, '/\\') . \DIRECTORY_SEPARATOR . str_replace('/', \DIRECTORY_SEPARATOR, $relative);
+    }
+}

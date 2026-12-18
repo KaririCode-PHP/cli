@@ -26,6 +26,7 @@ use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
 use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
 use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
+use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
@@ -102,6 +103,7 @@ final class CliServiceProvider implements ServiceProvider
         $engine    = self::optional($container, ComplianceEngine::class) ?? new RegexComplianceEngine();
 
         $commands = [
+            new NewProjectCommand($registry),
             new MakeDpoCommand($registry, $inference),
             new MakeFlowCommand($registry, $inference),
             new MakeCommandCommand($registry),

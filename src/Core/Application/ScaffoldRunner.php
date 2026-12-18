@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Core\Application;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Exception\TargetFileExistsException;
 use KaririCode\Cli\Exception\WriteFailedException;
+use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
@@ -96,9 +97,33 @@ final class ScaffoldRunner
      */
     public function run(GeneratorContext $context, Output $output): array
     {
-        $files    = $this->registry->get($context->target)->generate($context);
-        $writer   = new FileWriter(dryRun: $context->dryRun, force: $context->force);
-        $outcomes = $writer->writeAll($files);
+        $outcomes = self::write(
+            files: $this->registry->get($context->target)->generate($context),
+            dryRun: $context->dryRun,
+            force: $context->force,
+            output: $output,
+        );
+
+        if (!$context->dryRun) {
+            $output->writeln('');
+            $output->writeln("<info>✓</info> {$context->target->label()}: {$context->fullyQualifiedClassName()}");
+        }
+
+        return $outcomes;
+    }
+
+    /**
+     * Writes the files as one batch, which FileWriter checks before writing
+     * any, and prints each outcome, or each file's content under --dry-run.
+     * kcli new writes through it the files of several generators (5.1.0).
+     *
+     * @param list<GeneratedFile> $files
+     *
+     * @return list<WriteOutcome>
+     */
+    public static function write(array $files, bool $dryRun, bool $force, Output $output): array
+    {
+        $outcomes = (new FileWriter(dryRun: $dryRun, force: $force))->writeAll($files);
 
         foreach ($outcomes as $outcome) {
             if ($outcome->isDryRun()) {
@@ -114,11 +139,6 @@ final class ScaffoldRunner
             $output->writeln(
                 "<info>  {$outcome->status->label()}</info>  " . AnsiFormatter::escape($outcome->path) . " ({$outcome->lineCount} lines)",
             );
-        }
-
-        if (!$context->dryRun) {
-            $output->writeln('');
-            $output->writeln("<info>✓</info> {$context->target->label()}: {$context->fullyQualifiedClassName()}");
         }
 
         return $outcomes;
