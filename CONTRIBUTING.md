@@ -23,9 +23,12 @@
   `Preconditions:`, `Thread-safety:`, `Side effects:`, `Example:`,
   `References:` with an `@see` URL. No `@package`, `@author`, `@license` or
   `@since`. Section markers are 72 columns.
-- Exceptions: one `kariricode/contract` family per class, private constructor,
-  static factories, codes in 8900–8999 with a `[CLI_89xx]` prefix, no rejected
-  value in validation messages (ADR-009). New `catch` types must be added to
+- Exceptions: one final class per code of `CliCode` (8900–8999), on the
+  kariricode/exception base of the family that says who must act; a private
+  constructor, one named constructor per rule, none taking its text from the
+  caller; what a handler needs is typed data, and no message repeats an input
+  or a path (ADR-009, ADR-014). `ExceptionShapeTest` and
+  `NamedConstructorsTest` check them. New `catch` types must be added to
   `REVIEWED_CATCHES` in `tests/Conformance/SpecConformanceTest.php` with a
   reason in the pull request.
 - Coupling to other components goes through `kariricode/contract`, a PSR or a

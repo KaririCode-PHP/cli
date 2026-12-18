@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Application;
 
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+use KaririCode\Cli\Exception\TargetFileExistsException;
+use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use KaririCode\Console\Contract\Output;
+use KaririCode\Console\Core\Formatter\AnsiFormatter;
+use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Contract\Exception\ExceptionInterface;
 
 /**
@@ -70,6 +74,22 @@ final class ScaffoldRunner
     }
 
     /**
+     * Writes a failure for the person who ran the command: its message,
+     * then the path a failure of the file system carries as data, since the
+     * message leaves it out (E-047). Returns the exit code of a failure.
+     */
+    public static function report(ExceptionInterface $failure, Output $output): ExitCode
+    {
+        $output->writeln('<error>✗ ' . AnsiFormatter::escape($failure->getMessage()) . '</error>');
+
+        if ($failure instanceof TargetFileExistsException || $failure instanceof WriteFailedException) {
+            $output->writeln('  ' . AnsiFormatter::escape($failure->path));
+        }
+
+        return ExitCode::Failure;
+    }
+
+    /**
      * @return list<WriteOutcome>
      *
      * @throws ExceptionInterface on unknown target, existing files or write failures
@@ -84,7 +104,7 @@ final class ScaffoldRunner
             if ($outcome->isDryRun()) {
                 $output->writeln('');
                 $output->writeln(
-                    "<comment>── DRY-RUN: {$outcome->path} ({$outcome->lineCount} lines) ──</comment>",
+                    '<comment>── DRY-RUN: ' . AnsiFormatter::escape($outcome->path) . " ({$outcome->lineCount} lines) ──</comment>",
                 );
                 $output->writeln($outcome->content ?? '');
 
@@ -92,7 +112,7 @@ final class ScaffoldRunner
             }
 
             $output->writeln(
-                "<info>  {$outcome->status->label()}</info>  {$outcome->path} ({$outcome->lineCount} lines)",
+                "<info>  {$outcome->status->label()}</info>  " . AnsiFormatter::escape($outcome->path) . " ({$outcome->lineCount} lines)",
             );
         }
 

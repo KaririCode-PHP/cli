@@ -10,6 +10,7 @@ use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(DpoGenerator::class)]
@@ -22,12 +23,14 @@ final class DpoGeneratorTest extends TestCase
         $this->generator = new DpoGenerator();
     }
 
-    public function testGetTypeReturnsDpo(): void
+    #[Test]
+    public function getTypeReturnsDpo(): void
     {
         self::assertSame('DPO', $this->generator->type);
     }
 
-    public function testGenerateReturnsOneFile(): void
+    #[Test]
+    public function generateReturnsOneFile(): void
     {
         $context = $this->makeContext();
         $files   = $this->generator->generate($context);
@@ -35,7 +38,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertCount(1, $files);
     }
 
-    public function testGeneratedFileHasCorrectPath(): void
+    #[Test]
+    public function generatedFileHasCorrectPath(): void
     {
         $context = $this->makeContext();
         $files   = $this->generator->generate($context);
@@ -43,7 +47,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringEndsWith('UserRegistrationDpo.php', $files[0]->path);
     }
 
-    public function testGeneratedContentHasDeclareStrictTypes(): void
+    #[Test]
+    public function generatedContentHasDeclareStrictTypes(): void
     {
         $context = $this->makeContext();
         $content = $this->generator->generate($context)[0]->content;
@@ -51,7 +56,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('declare(strict_types=1)', $content);
     }
 
-    public function testGeneratedContentHasFinalReadonlyClass(): void
+    #[Test]
+    public function generatedContentHasFinalReadonlyClass(): void
     {
         $context = $this->makeContext();
         $content = $this->generator->generate($context)[0]->content;
@@ -59,7 +65,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('final readonly class UserRegistrationDpo', $content);
     }
 
-    public function testGeneratedContentHasMapInputAttribute(): void
+    #[Test]
+    public function generatedContentHasMapInputAttribute(): void
     {
         $context = $this->makeContext();
         $content = $this->generator->generate($context)[0]->content;
@@ -67,7 +74,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('#[MapInput]', $content);
     }
 
-    public function testGeneratedContentContainsFieldTypes(): void
+    #[Test]
+    public function generatedContentContainsFieldTypes(): void
     {
         $context = $this->makeContextWithFields();
         $content = $this->generator->generate($context)[0]->content;
@@ -77,7 +85,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('int $age', $content);
     }
 
-    public function testGeneratedContentContainsValidateAttribute(): void
+    #[Test]
+    public function generatedContentContainsValidateAttribute(): void
     {
         $context = $this->makeContextWithFields();
         $content = $this->generator->generate($context)[0]->content;
@@ -86,7 +95,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('#[Sanitize(', $content);
     }
 
-    public function testGeneratedContentHasCorrectNamespace(): void
+    #[Test]
+    public function generatedContentHasCorrectNamespace(): void
     {
         $context = $this->makeContext();
         $content = $this->generator->generate($context)[0]->content;
@@ -94,7 +104,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('namespace App\\Domain\\Auth;', $content);
     }
 
-    public function testEmptyFieldsProducesPlaceholderComment(): void
+    #[Test]
+    public function emptyFieldsProducesPlaceholderComment(): void
     {
         $context = $this->makeContext();
         $content = $this->generator->generate($context)[0]->content;
@@ -102,7 +113,8 @@ final class DpoGeneratorTest extends TestCase
         self::assertStringContainsString('TODO: Add fields', $content);
     }
 
-    public function testLineCountIsAccurate(): void
+    #[Test]
+    public function lineCountIsAccurate(): void
     {
         $context = $this->makeContextWithFields();
         $file    = $this->generator->generate($context)[0];

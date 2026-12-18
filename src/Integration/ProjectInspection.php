@@ -131,7 +131,7 @@ final class ProjectInspection
         ob_start();
         try {
             // The path has already been checked against the explicitly chosen project root.
-            /** @psalm-suppress UnresolvableInclude */
+            /** @psalm-suppress UnresolvableInclude Psalm resolves only include paths it can read in the code; this one is the project's adapter, found at run time (E-077). */
             /** @var mixed $value */
             $value = (static fn(string $adapter): mixed => require $adapter)($file);
 

@@ -62,3 +62,18 @@ that released codes from it, so the CLI takes the nearest free block of the
 same size, 8900–8999, and every code moves by +300 (8600 → 8900, 8620 →
 8920, 8640 → 8940): the layout of the families inside the block is
 unchanged. 4.1.0 is the first release, so no released code changes.
+
+## Amendment — 2026-12-18: the family says who must act (5.0.0)
+
+Specification 4.8.1 §8.4 (E-075, E-076) gives a failure the family of whoever
+can fix it, and ADR-014 gives each code its own final class. Three codes
+change family; none changes its number:
+
+| Code | Until 5.0.0-rc.2 | 5.0.0 | Who acts |
+|---|---|---|---|
+| 8920 | NotFound | Configuration | Each make: command names its own target, so only the application that set up the registry can register the generator. |
+| 8940 | Runtime | Conflict | The person who runs the command, with `--force`, another `--path` or another name. kariricode/contract makes Conflict a subfamily of Runtime, so a `catch (Runtime)` still takes it. |
+| 8942 | Runtime | Configuration | Registering after the registry sealed is misuse of its API: only a change of the bootstrap fixes it. |
+
+8900–8902 stay Validation and 8941 stays Runtime. The ranges of the table
+above now only record how the block was laid out.

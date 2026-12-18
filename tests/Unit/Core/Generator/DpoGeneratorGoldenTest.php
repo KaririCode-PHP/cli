@@ -10,6 +10,7 @@ use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -21,7 +22,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(DpoGenerator::class)]
 final class DpoGeneratorGoldenTest extends TestCase
 {
-    public function testAFileWithoutFieldsHasAPlaceholder(): void
+    #[Test]
+    public function aFileWithoutFieldsHasAPlaceholder(): void
     {
         $expected = <<<'PHP'
             <?php
@@ -63,7 +65,8 @@ final class DpoGeneratorGoldenTest extends TestCase
         self::assertSame($expected, self::content([]));
     }
 
-    public function testFieldsWithRulesDefaultsAndSnakeCaseNames(): void
+    #[Test]
+    public function fieldsWithRulesDefaultsAndSnakeCaseNames(): void
     {
         $expected = <<<'PHP'
             <?php
@@ -117,7 +120,8 @@ final class DpoGeneratorGoldenTest extends TestCase
         ]));
     }
 
-    public function testAnyRuleImportsBothAttributesButWritesOnlyItsOwn(): void
+    #[Test]
+    public function anyRuleImportsBothAttributesButWritesOnlyItsOwn(): void
     {
         $content = self::content([new FieldDescriptor(name: 'code', type: FieldType::String, sanitizers: ['Trim'])]);
 
@@ -126,7 +130,8 @@ final class DpoGeneratorGoldenTest extends TestCase
         self::assertStringContainsString("        #[Sanitize('trim')]\n" . '        public string $code,', $content);
     }
 
-    public function testStandaloneDpoKeepsCustomAliasAndRendersNumericParameters(): void
+    #[Test]
+    public function standaloneDpoKeepsCustomAliasAndRendersNumericParameters(): void
     {
         $context = new GeneratorContext(
             className: 'UserDpo',

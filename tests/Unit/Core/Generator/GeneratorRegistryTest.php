@@ -7,20 +7,25 @@ namespace KaririCode\Cli\Tests\Unit\Core\Generator;
 use KaririCode\Cli\Core\Generator\DpoGenerator;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\Exception\GeneratorNotFoundException;
+use KaririCode\Cli\Exception\RegistrySealedException;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(GeneratorRegistry::class)]
 final class GeneratorRegistryTest extends TestCase
 {
-    public function testGetReturnsDefaultDpoGenerator(): void
+    #[Test]
+    public function getReturnsDefaultDpoGenerator(): void
     {
         $registry = new GeneratorRegistry();
         self::assertInstanceOf(DpoGenerator::class, $registry->get(GeneratorTarget::Dpo));
     }
 
-    public function testAllDefaultTargetsAreRegistered(): void
+    #[Test]
+    public function allDefaultTargetsAreRegistered(): void
     {
         $registry = new GeneratorRegistry();
 
@@ -31,6 +36,8 @@ final class GeneratorRegistryTest extends TestCase
             GeneratorTarget::Entity,
             GeneratorTarget::Service,
             GeneratorTarget::Repository,
+            GeneratorTarget::Grammar,
+            GeneratorTarget::Visitor,
         ];
 
         foreach ($targets as $target) {
@@ -38,7 +45,8 @@ final class GeneratorRegistryTest extends TestCase
         }
     }
 
-    public function testCustomGeneratorOverridesDefault(): void
+    #[Test]
+    public function customGeneratorOverridesDefault(): void
     {
         $registry = new GeneratorRegistry();
         $custom   = new DpoGenerator(); // same type, new instance
@@ -48,23 +56,44 @@ final class GeneratorRegistryTest extends TestCase
         self::assertSame($custom, $registry->get(GeneratorTarget::Dpo));
     }
 
-    public function testUnregisteredTargetThrowsContractException(): void
+    #[Test]
+    public function unregisteredTargetThrowsContractException(): void
     {
         $registry = new GeneratorRegistry();
 
         // GeneratorTarget::Transformer has no default generator
-        $this->expectException(ExceptionInterface::class);
-        $registry->get(GeneratorTarget::Transformer);
+        try {
+            $registry->get(GeneratorTarget::Transformer);
+            self::fail('Expected GeneratorNotFoundException 8920');
+        } catch (GeneratorNotFoundException $e) {
+            self::assertInstanceOf(ExceptionInterface::class, $e);
+            self::assertSame(GeneratorTarget::Transformer, $e->target);
+        }
     }
 
-    public function testRegisterAfterFirstUseThrowsRegistrySealed(): void
+    #[Test]
+    public function registerAfterFirstUseThrowsRegistrySealed(): void
     {
         $registry = new GeneratorRegistry();
         $registry->get(GeneratorTarget::Dpo);
 
-        $this->expectException(ExceptionInterface::class);
+        $this->expectException(RegistrySealedException::class);
         $this->expectExceptionCode(8942);
 
         $registry->register(GeneratorTarget::Dpo, new DpoGenerator());
+    }
+
+    #[Test]
+    public function anExplicitSealRefusesTheNextRegistration(): void
+    {
+        $registry = new GeneratorRegistry();
+        $registry->seal();
+
+        try {
+            $registry->register(GeneratorTarget::Event, new DpoGenerator());
+            self::fail('Expected RegistrySealedException 8942');
+        } catch (RegistrySealedException $e) {
+            self::assertSame(GeneratorTarget::Event, $e->target);
+        }
     }
 }

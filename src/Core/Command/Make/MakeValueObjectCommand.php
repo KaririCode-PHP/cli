@@ -117,9 +117,7 @@ final class MakeValueObjectCommand implements Command
 
             (new ScaffoldRunner($this->generators))->run($context, $output);
         } catch (ExceptionInterface $e) {
-            $output->writeln("<error>✗ {$e->getMessage()}</error>");
-
-            return ExitCode::Failure;
+            return ScaffoldRunner::report($e, $output);
         }
 
         return ExitCode::Success;

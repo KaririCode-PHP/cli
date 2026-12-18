@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Inspector;
 
 use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -55,7 +56,8 @@ final class RegexComplianceEngineGoldenTest extends TestCase
         rmdir($this->dir);
     }
 
-    public function testEveryRowAndTheSummary(): void
+    #[Test]
+    public function everyRowAndTheSummary(): void
     {
         $result = (new RegexComplianceEngine())->scan($this->dir . '/');
 
@@ -78,7 +80,8 @@ final class RegexComplianceEngineGoldenTest extends TestCase
         self::assertSame('ARFA 1.3 / Spec V4.3.3 compliance', $result->componentName);
     }
 
-    public function testACleanTreeIsCompliant(): void
+    #[Test]
+    public function aCleanTreeIsCompliant(): void
     {
         foreach (['/NoStrict.php', '/sub/Mapper.php', '/Bad.php'] as $file) {
             file_put_contents($this->dir . $file, "<?php\n\ndeclare(strict_types=1);\n\n" . self::DOC . 'final class ' . basename($file, '.php') . " {}\n");
@@ -92,7 +95,8 @@ final class RegexComplianceEngineGoldenTest extends TestCase
     }
 
     /** A file without a type declaration has no docblock to check; its findings sit on line 1. */
-    public function testAFileWithoutATypeDeclaration(): void
+    #[Test]
+    public function aFileWithoutATypeDeclaration(): void
     {
         file_put_contents($this->dir . '/Zed.php', "<?php\n\ndeclare(strict_types=1);\n\nfunction helper(object \$o): void {}\n");
 
@@ -101,7 +105,8 @@ final class RegexComplianceEngineGoldenTest extends TestCase
         self::assertSame([['code' => 'V18', 'severity' => 'P1', 'file' => 'Zed.php', 'line' => '5', 'message' => 'object-typed parameter; couple through kariricode/contract or a PSR (Spec V4.3.3 §31)']], $rows);
     }
 
-    public function testAMissingDirectoryIsReportedInTheSummary(): void
+    #[Test]
+    public function aMissingDirectoryIsReportedInTheSummary(): void
     {
         $result = (new RegexComplianceEngine())->scan($this->dir . '/missing');
 

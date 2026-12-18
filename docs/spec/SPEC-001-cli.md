@@ -1,7 +1,7 @@
 # SPEC-001 — KaririCode\Cli
 
-**Version:** 5.0.0-rc.2 · **Spec:** 4.6.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Status:** Implemented; gates pass (QD-V460-COMPLIANCE)
+**Version:** 5.0.0 · **Spec:** 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Status:** Implemented; gates pass (QD-V480-COMPLIANCE)
 
 ## 1. Purpose
 
@@ -15,7 +15,8 @@ trusted application (`cache:build`). It never runs in a request path.
 | Package | Constraint | Role |
 |---|---|---|
 | `kariricode/contract` | ^2.12 | Exception families (ADR-009); `DI\ServiceProvider`, `DI\BindableContainer` |
-| `kariricode/console` | ^4.6 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
+| `kariricode/exception` | ^2.2.1 | The bases of the exceptions and the code registry's `ErrorCode` (ADR-014) |
+| `kariricode/console` | ^6.1 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
 | `ext-json`, `ext-mbstring` | * | JSON output; display-width-aware tables |
 
 Optional capabilities arrive through CLI-owned ports, implemented by the
@@ -70,19 +71,26 @@ Exit 2 for any other command, a missing adapter or an unavailable capability;
 
 Every generated type carries the five documentation elements of §17.
 
-## 5. Error model (ADR-009)
+## 5. Error model (ADR-009, ADR-014)
 
-| Code | Family | Factory |
-|---|---|---|
-| 8900 | Validation | `InvalidScaffoldRequestException::invalidClassName()` |
-| 8901 | Validation | `InvalidScaffoldRequestException::invalidNamespace()` |
-| 8902 | Validation | `InvalidScaffoldRequestException::invalidFieldDefinition()` |
-| 8920 | NotFound | `GeneratorNotFoundException::forTarget(string $target)` |
-| 8940 | Runtime | `ScaffoldFailureException::fileExists(string $path)` |
-| 8941 | Runtime | `ScaffoldFailureException::writeFailed(string $path, string $reason)` |
-| 8942 | Runtime | `ScaffoldFailureException::registrySealed(string $target)` |
+One final class per code, on the base of its family in kariricode/exception;
+the family says who must act (Specification 4.8.1 §8.4).
 
-Messages start with `[CLI_89xx]`; validation messages never contain the input.
+| Code | Class | Family | Named constructors |
+|---|---|---|---|
+| 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
+| 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
+| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()` |
+| 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
+| 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
+| 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
+| 8942 | `RegistrySealedException` | Configuration | `afterFirstRead(GeneratorTarget $target)` |
+
+Messages start with `[CLI_89xx]` and contain neither the input nor a path
+(E-047): the target and the paths are typed data, and
+`ScaffoldRunner::report()` prints a path on the line after the message.
+`InvalidScaffoldRequestException` and `ScaffoldFailureException` are
+interfaces of their codes; `CliException` takes every failure.
 
 ## 6. Internal taxonomy
 
@@ -90,6 +98,7 @@ Messages start with `[CLI_89xx]`; validation messages never contain the input.
 |---|---|
 | Value Objects (`final readonly`) | `GeneratorContext`, `FieldDescriptor`, `GeneratedFile`, `InspectionResult`, `WriteOutcome`, `BindingEntry`, `RouteEntry` |
 | Pure enums (E-003) | `GeneratorTarget`, `FieldType`, `OutputFormat`, `ViolationSeverity`, `WriteStatus` |
+| Backed enum (E-003) | `CliCode`: the registry's numbers, which kariricode/exception's `ErrorCode` reads from `->value` |
 | Services (`final`, stateless) | 8 generators, `FieldInferenceEngine`, `FileWriter`, `ScaffoldRunner`, `OutputRenderer`, inspectors, `RegexComplianceEngine` |
 | Two-phase service | `GeneratorRegistry` (sealed on first `get()`, ADR-003) |
 | Ports | `Generator`, `Inspector` and the five ports of §2 |

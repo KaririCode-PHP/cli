@@ -22,9 +22,9 @@ who starts it, opens no sockets and executes none of the code it generates.
 | Class names and namespaces | validated before any path is built (8900, 8901); only PHP identifiers reach the file system |
 | `--fields` entries | `name[:type]` grammar (8902); unknown types fall back to `string` |
 | Existing files | never overwritten without `--force` (8940); the batch is checked before the first write; each write takes `LOCK_EX` |
-| `--path` and output directories | chosen by the operator, who already owns the working copy |
+| `--path` and output directories | chosen by the operator, who already owns the working copy; printed escaped, so a `<` or a control character cannot change the terminal's output |
 | `composer.lock` | decoded with depth 512 and `JSON_THROW_ON_ERROR`; failures exit 1 |
-| Error messages | validation messages never repeat the rejected value (E-047) |
+| Error messages | no message repeats an input or a path (E-047); the commands print a path on its own line, escaped for the console's markup |
 
 ## ASVS 5.0 — level 1 scope
 

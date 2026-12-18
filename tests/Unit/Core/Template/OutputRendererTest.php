@@ -9,6 +9,7 @@ use KaririCode\Cli\Enum\OutputFormat;
 use KaririCode\Cli\ValueObject\InspectionResult;
 use KaririCode\Console\Contract\Output;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(OutputRenderer::class)]
@@ -17,7 +18,8 @@ final class OutputRendererTest extends TestCase
     /** @var list<string> */
     private array $lines = [];
 
-    public function testJsonFormatEmitsOnlyValidJson(): void
+    #[Test]
+    public function jsonFormatEmitsOnlyValidJson(): void
     {
         // Regression: header, summary and "Completed in" footer were printed
         // around the JSON document, breaking `| jq`.
@@ -32,7 +34,8 @@ final class OutputRendererTest extends TestCase
         self::assertSame('V01', $decoded['rows'][0]['code']);
     }
 
-    public function testPlainFormatEmitsOneLinePerRow(): void
+    #[Test]
+    public function plainFormatEmitsOneLinePerRow(): void
     {
         (new OutputRenderer())->render($this->inspection(), $this->outputDouble(), OutputFormat::Plain);
 
@@ -42,7 +45,8 @@ final class OutputRendererTest extends TestCase
         );
     }
 
-    public function testTableAlignsMultibyteCells(): void
+    #[Test]
+    public function tableAlignsMultibyteCells(): void
     {
         // Regression: str_pad() counted "—" as 3 bytes and shifted the row.
         (new OutputRenderer())->render($this->inspection(), $this->outputDouble(), OutputFormat::Table);
@@ -56,7 +60,8 @@ final class OutputRendererTest extends TestCase
         );
     }
 
-    public function testMachineFormatClassification(): void
+    #[Test]
+    public function machineFormatClassification(): void
     {
         $renderer = new OutputRenderer();
 

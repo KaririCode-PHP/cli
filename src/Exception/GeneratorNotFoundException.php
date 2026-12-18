@@ -4,36 +4,57 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Exception;
 
-use KaririCode\Contract\Exception\NotFound;
+use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Exception\ConfigurationException;
+
+// ── Exception: GeneratorNotFoundException ────────────────────────────
+// A target without a generator in the registry (code 8920).
+// ─────────────────────────────────────────────────────────────────────
 
 /**
- * No generator is registered for the requested GeneratorTarget.
+ * The generator registry holds no generator for the target a command asked
+ * for. Each make: command names its own target, so the person who runs it
+ * cannot fix this: the application that built the registry registers the
+ * generator (E-076).
  *
- * ARFA 1.3: P4. Spec V4.3.3: exception of the NotFound family, codes
- * 8920–8939 of the CLI block.
+ * One final class per failure (KaririCode Specification 4.8.1 §8.4,
+ * ADR-014): a kariricode/contract Configuration failure, code CLI_8920
+ * (CliCode::GeneratorNotFound). Its private constructor fixes the code;
+ * each named constructor states one rule.
  *
- * Preconditions: the target label comes from the GeneratorTarget enum, never
- * from raw user input.
- * Thread-safety: immutable after construction.
+ * Preconditions: built only by its named constructors; a message states
+ * the rule and never repeats a value a client supplied (E-047).
+ *
+ * Thread-safety: an exception, created per failure.
+ *
  * Side effects: none.
  *
  * Example:
- *   throw GeneratorNotFoundException::forTarget(GeneratorTarget::Transformer->label());
  *
- * References: ADR-003, ADR-009.
- * @see https://www.php.net/manual/en/language.exceptions.extending.php
+ *     $registry->get(GeneratorTarget::Middleware);   // GeneratorNotFoundException CLI_8920
+ *
+ * References: ADR-003 (the registry seals itself); KaririCode
+ * Specification 4.8.1 §8.4; ADR-009, ADR-014.
+ *
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
  *
  * @api
  */
-final class GeneratorNotFoundException extends \RuntimeException implements NotFound
+final class GeneratorNotFoundException extends ConfigurationException implements CliException
 {
-    private function __construct(string $message, int $code)
+    /** The target the registry holds no generator for. */
+    public private(set) GeneratorTarget $target = GeneratorTarget::Dpo;
+
+    private function __construct(string $message)
     {
-        parent::__construct($message, $code);
+        parent::__construct(errorCode: CliCode::GeneratorNotFound, message: $message);
     }
 
-    public static function forTarget(string $target): self
+    public static function forTarget(GeneratorTarget $target): self
     {
-        return new self("[CLI_8920] No generator is registered for target {$target}.", 8920);
+        $failure         = new self('No generator is registered for the ' . $target->label() . ' target.');
+        $failure->target = $target;
+
+        return $failure;
     }
 }

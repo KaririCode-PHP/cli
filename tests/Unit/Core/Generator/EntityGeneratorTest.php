@@ -10,6 +10,7 @@ use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(EntityGenerator::class)]
@@ -22,12 +23,14 @@ final class EntityGeneratorTest extends TestCase
         $this->generator = new EntityGenerator();
     }
 
-    public function testGetTypeReturnsEntity(): void
+    #[Test]
+    public function getTypeReturnsEntity(): void
     {
         self::assertSame('Entity', $this->generator->type);
     }
 
-    public function testIdentityIsPublicReadonly(): void
+    #[Test]
+    public function identityIsPublicReadonly(): void
     {
         $content = $this->generate([]);
 
@@ -37,7 +40,8 @@ final class EntityGeneratorTest extends TestCase
         self::assertStringContainsString('public function equals(self $other): bool', $content);
     }
 
-    public function testStateUsesAsymmetricVisibility(): void
+    #[Test]
+    public function stateUsesAsymmetricVisibility(): void
     {
         // Spec V4.3.3 type taxonomy: Entity = final class + public private(set).
         $content = $this->generate([
@@ -50,7 +54,8 @@ final class EntityGeneratorTest extends TestCase
         self::assertStringContainsString('create(string $id, string $name, string $email): self', $content);
     }
 
-    public function testNoJavaStyleGettersAreGenerated(): void
+    #[Test]
+    public function noJavaStyleGettersAreGenerated(): void
     {
         $content = $this->generate([
             new FieldDescriptor(name: 'name', type: FieldType::String),
@@ -60,7 +65,8 @@ final class EntityGeneratorTest extends TestCase
         self::assertStringNotContainsString('public function id()', $content);
     }
 
-    public function testSectionMarkersAreSeventyTwoColumns(): void
+    #[Test]
+    public function sectionMarkersAreSeventyTwoColumns(): void
     {
         preg_match_all('/^\s*(\/\/ ──.*)$/mu', $this->generate([]), $matches);
 

@@ -141,9 +141,7 @@ final class MakeDpoCommand implements Command
                 );
             }
         } catch (ExceptionInterface $e) {
-            $output->writeln("<error>✗ {$e->getMessage()}</error>");
-
-            return ExitCode::Failure;
+            return ScaffoldRunner::report($e, $output);
         }
 
         return ExitCode::Success;

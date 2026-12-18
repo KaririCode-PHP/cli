@@ -9,6 +9,7 @@ use KaririCode\Cli\Core\Generator\VisitorGenerator;
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,7 +19,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(VisitorGenerator::class)]
 final class ParserGeneratorsTest extends TestCase
 {
-    public function testGrammarTypeAndStructure(): void
+    #[Test]
+    public function grammarTypeAndStructure(): void
     {
         $g = new GrammarGenerator();
         self::assertSame('Grammar', $g->type);
@@ -28,7 +30,8 @@ final class ParserGeneratorsTest extends TestCase
         self::assertStringContainsString('final class BladeGrammar implements Grammar', $content);
     }
 
-    public function testGrammarMethodBodiesAreIndented(): void
+    #[Test]
+    public function grammarMethodBodiesAreIndented(): void
     {
         // Regression: a redundant dedent once pushed method bodies to column 0.
         $content = (new GrammarGenerator())
@@ -39,7 +42,8 @@ final class ParserGeneratorsTest extends TestCase
         self::assertStringNotContainsString("\nreturn 'blade';", $content);
     }
 
-    public function testGrammarImplementsTheParserContract(): void
+    #[Test]
+    public function grammarImplementsTheParserContract(): void
     {
         // kariricode/parser 4.1: Grammar declares id() and phpVersionRange().
         $content = (new GrammarGenerator())
@@ -56,7 +60,8 @@ final class ParserGeneratorsTest extends TestCase
         }
     }
 
-    public function testVisitorTypeAndStructure(): void
+    #[Test]
+    public function visitorTypeAndStructure(): void
     {
         $v = new VisitorGenerator();
         self::assertSame('Visitor', $v->type);
@@ -66,7 +71,8 @@ final class ParserGeneratorsTest extends TestCase
         self::assertStringContainsString('final class ImportCollector implements NodeVisitor', $content);
     }
 
-    public function testVisitorMethodBodiesAreIndented(): void
+    #[Test]
+    public function visitorMethodBodiesAreIndented(): void
     {
         $content = (new VisitorGenerator())
             ->generate($this->context('ImportCollector', GeneratorTarget::Visitor))[0]->content;
@@ -75,7 +81,8 @@ final class ParserGeneratorsTest extends TestCase
         self::assertStringNotContainsString("\nreturn null;", $content);
     }
 
-    public function testVisitorImplementsTheParserContract(): void
+    #[Test]
+    public function visitorImplementsTheParserContract(): void
     {
         // kariricode/parser 4.1: a returned Node replaces the visited one, null keeps it.
         $content = (new VisitorGenerator())

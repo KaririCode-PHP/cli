@@ -9,6 +9,7 @@ use KaririCode\Cli\Enum\OutputFormat;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Cli\ValueObject\InspectionResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -22,7 +23,8 @@ final class OutputRendererGoldenTest extends TestCase
 {
     private const string RULE = '  ──────────────────────────────────────────────────────────────────────';
 
-    public function testTable(): void
+    #[Test]
+    public function tableAlignsColumnsUnderAHeader(): void
     {
         self::assertSame([
             ...self::header(),
@@ -34,7 +36,8 @@ final class OutputRendererGoldenTest extends TestCase
         ], self::render(OutputFormat::Table));
     }
 
-    public function testTree(): void
+    #[Test]
+    public function treeListsEachRowWithItsFields(): void
     {
         self::assertSame([
             ...self::header(),
@@ -50,7 +53,8 @@ final class OutputRendererGoldenTest extends TestCase
         ], self::render(OutputFormat::Tree));
     }
 
-    public function testJsonKeepsTypesAndUnicode(): void
+    #[Test]
+    public function jsonKeepsTypesAndUnicode(): void
     {
         self::assertSame([<<<'JSON'
             {
@@ -79,12 +83,14 @@ final class OutputRendererGoldenTest extends TestCase
             JSON], self::render(OutputFormat::Json));
     }
 
-    public function testPlain(): void
+    #[Test]
+    public function plainPrintsOneLinePerRow(): void
     {
         self::assertSame(['name=ação | count=3 | ok=yes | note=—', 'name=b | count=12 | ok=no | note=x'], self::render(OutputFormat::Plain));
     }
 
-    public function testEmptyResultsSayNoData(): void
+    #[Test]
+    public function emptyResultsSayNoData(): void
     {
         foreach ([OutputFormat::Table, OutputFormat::Tree] as $format) {
             $output = new RecordingOutput();
@@ -94,7 +100,8 @@ final class OutputRendererGoldenTest extends TestCase
         }
     }
 
-    public function testOnlyJsonAndPlainAreMachineFormats(): void
+    #[Test]
+    public function onlyJsonAndPlainAreMachineFormats(): void
     {
         $renderer = new OutputRenderer();
 

@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Cli\Exception;
+
+use KaririCode\Exception\CodeBlock;
+use KaririCode\Exception\ErrorCode;
+use Override;
+
+// ── Exception: CliCode ───────────────────────────────────────────────
+// The codes of block CLI 8900–8999 in kariricode/exception's registry.
+// ─────────────────────────────────────────────────────────────────────
+
+/**
+ * Every code the package throws. 8900–8902 are scaffolding input the
+ * person who runs the command corrects; 8920 and 8942 are a generator
+ * registry the application set up wrong; 8940 is a target file that
+ * already exists; 8941 is a file system that refused a write. A code is
+ * stable: a case is never renumbered or reused (registry rule 4).
+ *
+ * Preconditions: none.
+ *
+ * Thread-safety: an enum.
+ *
+ * Side effects: none.
+ *
+ * Example:
+ *
+ *     $error->errorCode === CliCode::TargetFileExists; // CLI_8940
+ *
+ * References: ADR-009, ADR-014; kariricode/exception, CODE-BLOCKS.md.
+ *
+ * @see https://github.com/KaririCode-PHP/exception/blob/main/CODE-BLOCKS.md
+ *
+ * @api
+ */
+enum CliCode: int implements ErrorCode
+{
+    case InvalidClassName       = 8900;
+    case InvalidNamespace       = 8901;
+    case InvalidFieldDefinition = 8902;
+    case GeneratorNotFound      = 8920;
+    case TargetFileExists       = 8940;
+    case WriteFailed            = 8941;
+    case RegistrySealed         = 8942;
+
+    #[Override]
+    public static function prefix(): string
+    {
+        return 'CLI';
+    }
+
+    #[Override]
+    public static function block(): CodeBlock
+    {
+        return new CodeBlock(8900, 8999);
+    }
+}
