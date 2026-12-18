@@ -133,13 +133,14 @@ installs it:
 | Path | What it holds |
 |---|---|
 | `composer.json` | `app/hello-api`, kariricode/framework 6.3 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
-| `public/index.php` | HTTP entry: framework `HttpKernel`, `ProblemDetailsMiddleware` as the error boundary, `RouterRequestHandler` |
+| `public/index.php`, `config/http.php` | HTTP entry and pipeline: framework `HttpKernel`, `ProblemDetailsMiddleware` as the error boundary, `RouterRequestHandler` |
 | `bin/console` | Console entry: the commands of `config/commands.php` |
-| `config/routes.php`, `config/commands.php` | One line per edge the application serves |
+| `config/routes.php`, `config/commands.php` | One line per edge the application serves, plus `GET /health` |
 | `src/Flow/Subscribe/`, `tests/Flow/SubscribeFlowTest.php` | A first flow from `make:flow`: email and name in, trimmed and validated, `POST /subscriptions` and `subscribe` |
+| `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and a 404 as Problem Details |
 | `phpunit.xml.dist`, `.gitignore`, `README.md` | Test configuration and the application's own guide |
 
-Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
+The application passes `kcode quality` as generated. Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
 router, 422 from the flow, 500 for the rest, which is also logged. The
 Composer name is `app/` and the directory's name in lower case; `.` creates
 the application in the current directory. Existing files are not replaced

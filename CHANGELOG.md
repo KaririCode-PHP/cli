@@ -7,11 +7,12 @@ All notable changes to this package are documented here. The format follows [Kee
 ### Added
 
 - `kcli new <directory>` creates a KaririCode application that runs as soon
-  as Composer installs it: `composer.json`, an HTTP entry on the framework's
-  `HttpKernel` with `ProblemDetailsMiddleware` and `RouterRequestHandler`, a
+  as Composer installs it and passes `kcode quality`: `composer.json`, an
+  HTTP entry and pipeline on the framework's `HttpKernel` with
+  `ProblemDetailsMiddleware` and `RouterRequestHandler`, `GET /health`, a
   console entry, `config/routes.php`, `config/commands.php`, a first flow
-  (`Subscribe`, from `make:flow`) with its test, `phpunit.xml.dist`,
-  `.gitignore` and a README (ADR-016). `ProjectGenerator` writes the files.
+  (`Subscribe`, from `make:flow`) with its test, a test of the HTTP
+  pipeline, `phpunit.xml.dist`, `.gitignore` and a README (ADR-016). `ProjectGenerator` writes the files.
 - `ScaffoldRunner::write()` writes and reports a batch of files from more
   than one generator.
 - `make:flow` writes a framework flow: its input DPO, the flow (preparation

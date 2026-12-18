@@ -12,7 +12,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
 
 /**
  * Writes the files of a new KaririCode application: the Composer manifest,
- * the HTTP entry (framework HttpKernel, RFC 9457 error boundary, router),
+ * the HTTP entry and pipeline (framework HttpKernel, RFC 9457 error
+ * boundary, router, GET /health),
  * the console entry, the route and command lists, and a first flow,
  * Subscribe, that both entries serve (ADR-016).
  *
@@ -45,18 +46,32 @@ final readonly class ProjectGenerator
         use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Emitter\SapiEmitter;
         use KaririCode\Http\Core\Message\ServerRequest;
+
+        require dirname(__DIR__) . '/vendor/autoload.php';
+
+        /** @var HttpKernel $kernel */
+        $kernel = require dirname(__DIR__) . '/config/http.php';
+
+        new SapiEmitter()->emit($kernel->handle(ServerRequest::fromGlobals()));
+
+        PHP;
+
+    private const string HTTP_KERNEL = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Middleware\ProblemDetailsMiddleware;
         use KaririCode\Http\Integration\RouterRequestHandler;
         use KaririCode\Router\Core\RouteRegistry;
 
-        require dirname(__DIR__) . '/vendor/autoload.php';
-
         /** @var RouteRegistry $routes */
-        $routes = require dirname(__DIR__) . '/config/routes.php';
+        $routes = require __DIR__ . '/routes.php';
 
         // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
         // router, 422 from a flow, 500 for the rest, which is also logged.
-        $kernel = new HttpKernel(
+        return new HttpKernel(
             handler: new RouterRequestHandler(
                 router: $routes,
                 resolver: static fn (mixed $handler): mixed => is_string($handler) && method_exists($handler, 'create') ? $handler::create() : $handler,
@@ -68,7 +83,48 @@ final readonly class ProjectGenerator
             ],
         );
 
-        new SapiEmitter()->emit($kernel->handle(ServerRequest::fromGlobals()));
+        PHP;
+
+    private const string APPLICATION_TEST = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace App\Tests;
+
+        use KaririCode\Framework\Core\Http\HttpKernel;
+        use KaririCode\Http\Core\Message\ServerRequest;
+        use PHPUnit\Framework\Attributes\Test;
+        use PHPUnit\Framework\TestCase;
+
+        final class {{class}} extends TestCase
+        {
+            #[Test]
+            public function answersTheHealthCheck(): void
+            {
+                $response = self::kernel()->handle(new ServerRequest('GET', '/health'));
+
+                self::assertSame(200, $response->getStatusCode());
+                self::assertSame('{"status":"ok"}', (string) $response->getBody());
+            }
+
+            #[Test]
+            public function answersAnUnknownRouteWithProblemDetails(): void
+            {
+                $response = self::kernel()->handle(new ServerRequest('GET', '/missing'));
+
+                self::assertSame(404, $response->getStatusCode());
+                self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
+            }
+
+            private static function kernel(): HttpKernel
+            {
+                $kernel = require \dirname(__DIR__) . '/config/http.php';
+                self::assertInstanceOf(HttpKernel::class, $kernel);
+
+                return $kernel;
+            }
+        }
 
         PHP;
 
@@ -103,11 +159,14 @@ final readonly class ProjectGenerator
         declare(strict_types=1);
 
         use App\Flow\Subscribe\SubscribeHttp;
+        use KaririCode\Http\Core\Message\Response;
+        use KaririCode\Http\Core\Message\Stream;
         use KaririCode\Router\Core\RouteRegistry;
 
         // One line per HTTP edge. kcli make:flow <Name> --http=POST:/path writes
         // the edge; add its line here.
         return new RouteRegistry()
+            ->get('/health', static fn (): Response => new Response(headers: ['Content-Type' => 'application/json'], body: Stream::fromString('{"status":"ok"}')))
             ->post('/subscriptions', SubscribeHttp::class);
 
         PHP;
@@ -167,6 +226,9 @@ final readonly class ProjectGenerator
         In another terminal:
 
         ```bash
+        curl -i http://127.0.0.1:8000/health
+        # 200 {"status":"ok"}
+
         curl -i -X POST http://127.0.0.1:8000/subscriptions \
           -H 'Content-Type: application/json' \
           -d '{"email": "  maria@example.com ", "name": "Maria"}'
@@ -195,8 +257,10 @@ final readonly class ProjectGenerator
         | `src/Flow/Subscribe/SubscribeHttp.php` | The HTTP edge: JSON in, JSON or Problem Details out |
         | `src/Flow/Subscribe/SubscribeConsole.php` | The console edge |
         | `config/routes.php`, `config/commands.php` | Which edges the application serves |
+        | `config/http.php` | The HTTP pipeline: Problem Details, then the router |
         | `public/index.php`, `bin/console` | The HTTP and console entries |
         | `tests/Flow/SubscribeFlowTest.php` | The flow and both edges, on the real packages |
+        | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and 404 |
 
         ## Add a flow
 
@@ -242,11 +306,13 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package), label: 'Composer manifest'),
             new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
             new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
+            new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
             new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::ROUTES, label: 'Routes'),
             new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: self::COMMANDS, label: 'Commands'),
             ...$flow,
+            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
-            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.phpunit.cache/\n", label: 'Git ignore list'),
+            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
             new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, self::README), label: 'Read me'),
         ];
     }

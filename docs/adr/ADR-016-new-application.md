@@ -18,20 +18,22 @@ emitter, and kariricode/console 6.1 the console application. `make:flow`
 
 ## Decision
 
-`kcli new <directory>` writes an application of thirteen files that runs
-after `composer install`:
+`kcli new <directory>` writes an application that runs after `composer
+install` and passes `kcode quality` as generated:
 
 - `composer.json` with the packages the entries and the flow use, PHPUnit
   11.5, and the scripts `serve` (PHP's built-in server) and `test`;
-- `public/index.php`: `HttpKernel` with `ProblemDetailsMiddleware`
-  outermost and `RouterRequestHandler` at the end, whose resolver calls a
-  handler class's `create()`;
+- `public/index.php` and `config/http.php`: `HttpKernel` with
+  `ProblemDetailsMiddleware` outermost and `RouterRequestHandler` at the
+  end, whose resolver calls a handler class's `create()`;
 - `bin/console`: the console application with the commands of
   `config/commands.php`;
-- `config/routes.php` and `config/commands.php`, one line per edge;
+- `config/routes.php` (with `GET /health`) and `config/commands.php`, one
+  line per edge;
 - a first flow, `Subscribe` (`email:email,name:string`, `POST
   /subscriptions`, `subscribe`), from the generator registered for
-  `GeneratorTarget::Flow`, with its test;
+  `GeneratorTarget::Flow`, with its test, and `tests/ApplicationTest.php`,
+  which runs the whole HTTP pipeline;
 - `phpunit.xml.dist`, `.gitignore` and a README for the application.
 
 The Composer name is `app/` and the directory's name in lower case. The
