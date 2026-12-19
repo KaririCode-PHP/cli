@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.3.1] — 2026-12-19
+
+### Fixed
+
+- Report the current package release in `kcli --version` (and `kcli -V`).
+  The 5.3.0 binary still displayed 5.2.0.
+
 ### Changed
 
 - Put the first working application and the generated quality checks at the
