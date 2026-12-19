@@ -10,14 +10,17 @@
 
 Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
-`kcli` is the developer CLI of the KaririCode Framework. It scaffolds Spec
-V4.3.3 types, inspects an application through ports it owns, and checks a
-source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
+`kcli` is the developer CLI of the KaririCode Framework. Create an application,
+run it locally, generate code, and inspect or check a trusted project. This
+release declares [Specification 4.8.1 and ARFA 1.3](#conformance). The older
+compatibility baselines used by individual checks are documented with those
+commands. Native commands implement
 `KaririCode\Console\Contract\Command` directly, with no base class
 (ADR-001).
 
 ## Contents
 
+- [Start a project](#start-a-project)
 - [Overview](#overview)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -26,6 +29,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
 - [Inspection](#inspection)
 - [Compliance checking](#compliance-checking)
 - [Database migrations](#database-migrations)
+- [OpenAPI export](#openapi-export)
 - [Compile a trusted application](#compile-a-trusted-application)
 - [Limits](#limits)
 - [Architecture](#architecture)
@@ -40,11 +44,39 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
 - [Changelog](#changelog)
 - [License](#license)
 
+## Start a project
+
+The commands below require `kcli` 5.3 or later. See [Installation](#installation)
+if you do not have the CLI yet. Run `kcli doctor` to check PHP and Composer
+before creating a project.
+
+```bash
+kcli new catalog --preset=api
+cd catalog
+kcli serve
+```
+
+In another terminal, request the catalog:
+
+```bash
+curl -fsS -H 'Accept: application/hal+json' http://127.0.0.1:8000/books
+```
+
+Expect HTTP 200 and a HAL collection with `BOOK-01` under `_embedded.books`.
+The API preset installs dependencies and applies the official RestApi and
+OpenAPI recipes. From the project directory, run `composer test` for the
+generated test suite. See [the API preset](#api-preset)
+for OpenAPI export and the application layout.
+
+For a minimal starter, use `kcli new app --install`, then run `kcli serve`
+from `app/`. Plain `kcli new app` only writes files; it does not install
+dependencies or initialize Git. Add `--git` if you want a local repository.
+
 ## Overview
 
 | Area | Commands | Notes |
 |---|---|---|
-| Application | `new` | a KaririCode application with a first flow served over HTTP and the console; `--dry-run` and `--force` |
+| Application | `new`, `serve`, `doctor` | minimal or API preset, local loopback server, and workstation diagnostics; installation and Git are opt-in for minimal |
 | Packages | `add`, `remove` | install a package with Composer and apply its recipe; `kariricode.lock` records it, `remove` takes it back out |
 | Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
 | Resources | `make:resource` | a kariricode/rest-api resource: flow, store, the five operations and two tests; prints its routes |
@@ -54,6 +86,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
 | Compliance | `check:arfa` | regex engine built in; AST engines plug in through `ComplianceEngine` |
 | Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
 | Database migrations | `make:migration`, `migrate`, `migrate:status`, `migrate:rollback` | runs the project console with the installed ORM recipe |
+| API contract | `openapi:export` | runs the project console with the installed OpenAPI recipe |
 | Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
 Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1,
@@ -128,7 +161,7 @@ kcli check:ecosystem
 
 ```bash
 kcli new hello-api
-cd hello-api && composer install && composer serve
+cd hello-api && composer install && kcli serve
 ```
 
 Writes, in `hello-api/`, an application that runs as soon as Composer
@@ -143,19 +176,85 @@ installs it:
 | `config/routes.php`, `config/commands.php` | One line per edge the application serves, plus `GET /health` |
 | `src/Flow/Subscribe/`, `tests/Flow/SubscribeFlowTest.php` | A first flow from `make:flow`: email and name in, trimmed and validated, `POST /subscriptions` and `subscribe` |
 | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and a 404 as Problem Details |
-| `phpunit.xml.dist`, `.gitignore`, `README.md` | Test configuration and the application's own guide |
+| `devkit.php`, `phpstan.neon.dist`, `phpunit.xml.dist` | DevKit tooling, PHPStan maximum level, Psalm level 1 and the test suite |
+| `.gitignore`, `README.md` | Local files to ignore and the application's own guide |
 
-The application passes `kcode quality` as generated. Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
+After installing the application dependencies, run `kcode --no-docker init`
+and `kcode --no-docker quality` from the application directory. The generation
+matrix runs all four checks; the strict configuration includes source and tests.
+Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
 router, 422 from the flow, 500 for the rest, which is also logged. The
 Composer name is `app/` and the directory's name in lower case; `.` creates
 the application in the current directory. Existing files are not replaced
 without `--force`.
 
+To start from an empty directory and let the CLI install dependencies:
+
+```bash
+kcli new hello-api --install
+cd hello-api
+kcli serve
+```
+
+Use a new directory name in a parent you control. The CLI installs in a
+private sibling staging directory with Composer scripts and plugins disabled,
+then publishes the installed app. It refuses existing destinations and
+`--force` in this mode. `--install --dry-run` starts no process and writes
+nothing. Omit `--install` or use `--no-install` to keep generation-only
+behavior. Add `--git` to initialize a local repository with a first commit,
+or use `--git --no-install` to initialize without downloading dependencies.
+If your Git identity is missing, the app is published with an empty Git
+history and an explanation. The default is `--no-git`; kcli changes no
+global configuration and never pushes the new project.
+
+### API preset
+
+```bash
+kcli new catalog --preset=api
+cd catalog
+kcli serve
+```
+
+The generated `GET /books` route uses RestApi's responder through the
+container. The preset requires OpenAPI 3.1.2 or later in the 3.x line.
+From the project directory, run `php bin/console openapi:export --output=-`
+to inspect the schema without writing a file. OpenAPI reads the same route
+registry as the application, not a parallel route list.
+
+The explicit API choice installs its packages and applies their recipes before
+publication. Its package configuration and export command are not templates
+owned by the CLI. The API preset rejects `--no-install` rather than publishing
+an incomplete app; `--dry-run` previews without starting Composer. Use the
+default `minimal` preset for the 5.x generation-only behavior.
+
+### `doctor` — Check the workstation
+
+Run `kcli doctor` before scaffolding. PHP, its required extensions and
+Composer must be available; Git and Docker are optional. Missing items
+include a remedy. Use `kcli doctor --format=json` for automation. The check
+only looks for launchers on PATH; it does not run them, inspect a Docker
+daemon, or install anything.
+
+### `serve` — Local development
+
+From the generated project directory, after `composer install`:
+
+```bash
+kcli serve
+# Or choose another local port:
+kcli serve --port=8080
+```
+
+This runs PHP's development server on `127.0.0.1` only, with `public/`
+as the document root. Stop it with Ctrl+C. It is not a production server.
+Existing projects can keep using their `composer serve` script.
+
 ### `add` and `remove` — Packages and their recipes
 
 ```bash
 kcli add orm                  # composer require kariricode/orm, then its recipe
-php bin/console migrate       # a command the recipe added
+kcli migrate --dry-run        # preview pending migrations
+kcli migrate                  # apply them
 kcli remove orm               # the recipe out, then composer remove
 ```
 
@@ -465,6 +564,22 @@ registered by the project, use `php bin/console list`. Existing scripts using
 `php bin/console migrate` still work. Only run these commands in a project
 whose code you trust.
 
+## OpenAPI export
+
+From a trusted application, install the official recipe with `kcli add openapi`.
+Then run:
+
+```bash
+kcli openapi:export
+kcli openapi:export --output=-
+```
+
+The project console exports the document from the application's registered
+routes. By default the recipe writes `public/openapi.json`; `--output=-`
+writes only the document to stdout. To select a different trusted application,
+put `--project=PATH` before the command. The command runs the project's PHP,
+preserves its exit status and does not install OpenAPI by itself.
+
 ## Compile a trusted application
 
 Run `kcli cache:build` in the trusted project root with APP_BUILD unset.
@@ -766,7 +881,7 @@ docs/quality/QD-V480-COMPLIANCE.md the current gate status.
 ## Documentation
 
 - [SPEC-001 — KaririCode\Cli](docs/spec/SPEC-001-cli.md)
-- [Architecture decision records](docs/adr) (14)
+- [Architecture decision records](docs/adr)
 - [QD-V480-COMPLIANCE: kariricode/cli](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/cli](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE — KaririCode\Cli 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)

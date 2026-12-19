@@ -10,6 +10,49 @@ All notable changes to this package are documented here. The format follows [Kee
   successful. Lock errors requested with `--json` are emitted as one JSON
   object. Established graph output and the `orders-v1` profile are unchanged.
 
+
+### Added
+
+- `kcli openapi:export` runs the application's OpenAPI recipe command, preserving
+  its options, stdin, stdout, stderr and exit status, without introducing an
+  OpenAPI runtime dependency into the CLI.
+
+## [5.3.1] — 2026-12-19
+
+### Fixed
+
+- Report the current package release in `kcli --version` (and `kcli -V`).
+  The 5.3.0 binary still displayed 5.2.0.
+
+### Changed
+
+- Put the first working application and the generated quality checks at the
+  top of the README; use `kcli` for ORM migrations in the package example.
+
+## [5.3.0] — 2026-12-19
+
+### Fixed
+
+- Generate strict PHPStan and Psalm configuration for new applications and
+  handle the HTTP JSON boundary without a static-analysis suppression.
+  The generation matrix checks the configured levels and runs all four tools.
+
+### Added
+
+- `kcli new --preset=api` builds a read-only book catalog on the application skeleton,
+  with official RestApi and OpenAPI recipes and a strict generation-matrix lane.
+  The API preset requires OpenAPI 3.1.2 or later in the 3.x line.
+- `kcli new --git` initializes a local repository and records only generated files
+  when Git has a configured identity. Git and Composer remain independent opt-ins.
+- `kcli new --install` installs dependencies in a staging directory before
+  publishing a new project. Generation-only remains the 5.x default.
+- `kcli doctor [--format=json]` reports missing PHP and Composer prerequisites
+  without running installed tools; Git and Docker are optional.
+- `kcli serve [--port=8000]` starts an installed application on loopback
+  and explains how to recover from missing dependencies or process failure.
+- Record the project-generation baseline and run the generated application in
+  a fresh CI workspace with an explicit scaffold snapshot.
+
 ## [5.2.0] — 2026-12-19
 
 ### Added
