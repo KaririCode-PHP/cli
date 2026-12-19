@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `make:resource <Name> --fields=...` writes a REST resource on
+  kariricode/rest-api 2.2: the input and flow of `make:flow`, a JSON-file
+  store, a 404 exception, the resource (list with pages, add with 201 and
+  Location, show with ETag and 304, update with a merge patch or a JSON
+  Patch and If-Match, remove) and two tests; it prints the five routes
+  (ADR-018). New: `ResourceGenerator`, `GeneratorTarget::Resource`,
+  `InvalidFlowEdgeException::notCollectionPath()`.
+- `kcli new`: a file of `config/packages/` can return `middleware`, which
+  `config/http.php` resolves from the container and runs inside Problem
+  Details; a route can point to `[Class::class, 'method']` of a class with
+  `create()`.
 - `kcli add <package>` installs a package with Composer and applies the
   recipe of its `extra.kariricode.recipe`: files, directories and variables
   for `.env.example`; `kariricode.lock` records what was written.
