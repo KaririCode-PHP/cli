@@ -31,10 +31,22 @@ final class DoctorCommandTest extends TestCase
             $result = $app->run('doctor', new ArrayInput([], ['format' => 'json']), $output);
             self::assertSame(ExitCode::Failure, $result->exitCode);
 
-            /** @var array{ready: bool, checks: list<array{id: string, required: bool, available: bool, remedy: string}>} $report */
+            /** @var array{schema_version: string, php_version: string, ready: bool, checks: list<array{id: string, required: bool, available: bool, remedy: string}>} $report */
             $report = json_decode(implode("\n", $output->lines), true, flags: JSON_THROW_ON_ERROR);
             $checks = array_column($report['checks'], null, 'id');
+            self::assertSame('1.0', $report['schema_version']);
+            self::assertSame(PHP_VERSION, $report['php_version']);
             self::assertFalse($report['ready']);
+            self::assertSame(['id' => 'php', 'required' => true, 'available' => true, 'remedy' => ''], $checks['php']);
+            self::assertTrue($checks['proc_open']['required']);
+            self::assertSame(function_exists('proc_open'), $checks['proc_open']['available']);
+            foreach (['ctype', 'dom', 'filter', 'iconv', 'json', 'libxml', 'mbstring', 'openssl', 'phar', 'simplexml', 'tokenizer', 'xml', 'xmlwriter'] as $extension) {
+                $check = $checks['ext-' . $extension];
+                self::assertTrue($check['required']);
+                self::assertSame(extension_loaded($extension), $check['available']);
+                $remedy = extension_loaded($extension) ? '' : "Enable the {$extension} extension in CLI PHP. Run php --ini to find its configuration.";
+                self::assertSame($remedy, $check['remedy']);
+            }
             self::assertFalse($checks['composer']['available']);
             self::assertStringContainsString('Install Composer', $checks['composer']['remedy']);
             self::assertFalse($checks['git']['required']);
@@ -44,8 +56,21 @@ final class DoctorCommandTest extends TestCase
             chmod($composer, 0o755);
             $output = new RecordingOutput();
             $app->run('doctor', new ArrayInput(), $output);
-            self::assertStringContainsString('OK: composer', implode("\n", $output->lines));
-            self::assertStringContainsString('Optional: docker', implode("\n", $output->lines));
+            self::assertSame('Environment check (PHP ' . PHP_VERSION . ')', $output->lines[0]);
+            self::assertContains('  OK: composer', $output->lines);
+            self::assertContains('  Optional: git — Install Git if you want version control.', $output->lines);
+            self::assertContains('  Optional: docker — Install Docker if you want to run a container workflow.', $output->lines);
+
+            $output = new RecordingOutput();
+            $result = $app->run('doctor', new ArrayInput([], ['format' => 'json']), $output);
+            /** @var array{ready: bool, checks: list<array{id: string, required: bool, available: bool, remedy: string}>} $available */
+            $available = json_decode(implode("\n", $output->lines), true, flags: JSON_THROW_ON_ERROR);
+            $expected  = function_exists('proc_open');
+            foreach (['ctype', 'dom', 'filter', 'iconv', 'json', 'libxml', 'mbstring', 'openssl', 'phar', 'simplexml', 'tokenizer', 'xml', 'xmlwriter'] as $extension) {
+                $expected = $expected && extension_loaded($extension);
+            }
+            self::assertSame($expected, $available['ready']);
+            self::assertSame($expected ? ExitCode::Success : ExitCode::Failure, $result->exitCode);
             self::assertSame(['.', '..', basename($composer)], scandir($directory));
         } finally {
             putenv($originalPath === false ? 'PATH' : 'PATH=' . $originalPath);

@@ -71,6 +71,8 @@ final class StagedNewProjectTest extends TestCase
         self::assertSame(['.', '..', 'app'], scandir('.'));
         self::assertNotContains('  composer install', $this->output->lines);
         self::assertContains('  kcli serve', $this->output->lines);
+        self::assertContains('  cd app', $this->output->lines);
+        self::assertStringContainsString('Application: ' . str_replace('\\', '/', $this->directory) . '/app', str_replace('\\', '/', implode("\n", $this->output->lines)));
     }
 
     #[Test]
@@ -181,6 +183,7 @@ final class StagedNewProjectTest extends TestCase
         yield 'parent path' => ['../outside', ['install' => true]];
         yield 'absolute path' => ['/tmp/outside', ['install' => true]];
         yield 'reserved Windows name' => ['NUL', ['install' => true]];
+        yield 'lower-case reserved device' => ['nul', ['install' => true]];
         yield 'force' => ['app', ['install' => true, 'force' => true]];
         yield 'contradictory flags' => ['app', ['install' => true, 'no-install' => true]];
     }
