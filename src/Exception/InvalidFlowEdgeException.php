@@ -49,6 +49,11 @@ final class InvalidFlowEdgeException extends ValidationException implements Inva
         return new self('--http is POST, PUT or PATCH and an absolute path, such as POST:/orders; the path holds letters, digits, "-", "_" and "/".');
     }
 
+    public static function notCollectionPath(): self
+    {
+        return new self('--route is an absolute path of lowercase words joined by hyphens, such as /books or /shop/order-lines.');
+    }
+
     public static function notCommandName(): self
     {
         return new self('--console is a command name, such as orders:place; it starts with a letter and holds lowercase letters, digits, ":", "-" and "_".');

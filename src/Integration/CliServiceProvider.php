@@ -23,6 +23,7 @@ use KaririCode\Cli\Core\Command\Make\MakeFlowCommand;
 use KaririCode\Cli\Core\Command\Make\MakeGrammarCommand;
 use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
+use KaririCode\Cli\Core\Command\Make\MakeResourceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
 use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
@@ -111,6 +112,7 @@ final class CliServiceProvider implements ServiceProvider
             new RemovePackageCommand(new ProcessComposerRunner()),
             new MakeDpoCommand($registry, $inference),
             new MakeFlowCommand($registry, $inference),
+            new MakeResourceCommand($registry, $inference),
             new MakeCommandCommand($registry),
             new MakeOperationCommand(),
             new BuildCacheCommand(),

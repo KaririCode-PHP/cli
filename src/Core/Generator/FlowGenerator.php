@@ -446,22 +446,18 @@ final class FlowGenerator implements Generator
         $name         = $context->className;
         $namespace    = $context->namespace . '\\' . $name;
         $fields       = $context->fields;
-        $valid        = [];
-        $wrong        = [];
         $names        = [];
         $consoleValid = [];
 
         foreach ($fields as $field) {
             $property       = $field->camelName();
             $sample         = self::SAMPLES_BY_NAME[$property] ?? self::sample($field->type);
-            $valid[]        = "'{$property}' => {$sample}";
-            $wrong[]        = "'{$property}' => " . ($field->type === FieldType::Array ? "'text'" : '[]');
             $names[]        = "'{$property}'";
             $consoleValid[] = "'{$property}' => " . self::consoleSample($field->type, $sample);
         }
 
-        $validPayload = '[' . implode(', ', $valid) . ']';
-        $wrongPayload = '[' . implode(', ', $wrong) . ']';
+        $validPayload = self::validPayload($fields);
+        $wrongPayload = self::wrongPayload($fields);
         $fieldNames   = '[' . implode(', ', $names) . ']';
         $uses         = ["use {$namespace}\\{$name}Flow;", "use {$namespace}\\{$name}Input;"];
         $cases        = '';
@@ -545,6 +541,36 @@ final class FlowGenerator implements Generator
             {$cases}}
 
             PHP;
+    }
+
+    /**
+     * A PHP array literal that the flow of these fields accepts.
+     *
+     * @param list<FieldDescriptor> $fields
+     */
+    public static function validPayload(array $fields): string
+    {
+        $pairs = [];
+        foreach ($fields as $field) {
+            $pairs[] = "'{$field->camelName()}' => " . (self::SAMPLES_BY_NAME[$field->camelName()] ?? self::sample($field->type));
+        }
+
+        return '[' . implode(', ', $pairs) . ']';
+    }
+
+    /**
+     * A PHP array literal in which every field has the wrong wire type.
+     *
+     * @param list<FieldDescriptor> $fields
+     */
+    public static function wrongPayload(array $fields): string
+    {
+        $pairs = [];
+        foreach ($fields as $field) {
+            $pairs[] = "'{$field->camelName()}' => " . ($field->type === FieldType::Array ? "'text'" : '[]');
+        }
+
+        return '[' . implode(', ', $pairs) . ']';
     }
 
     private static function isNumber(FieldType $type): bool

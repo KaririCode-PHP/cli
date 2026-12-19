@@ -61,25 +61,48 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
+        use KaririCode\DependencyInjection\Core\Container;
         use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Middleware\ProblemDetailsMiddleware;
         use KaririCode\Http\Integration\RouterRequestHandler;
         use KaririCode\Router\Core\RouteRegistry;
+        use Psr\Http\Server\MiddlewareInterface;
 
         /** @var RouteRegistry $routes */
         $routes = require __DIR__ . '/routes.php';
 
+        /** @var array{container: Container, commands: list<string>, middleware: list<string>} $services */
+        $services = require __DIR__ . '/container.php';
+
+        // The middleware of the packages that kcli add installed (config/packages/).
+        $packages = array_map(static function (string $id) use ($services): MiddlewareInterface {
+            $middleware = $services['container']->get($id);
+            assert($middleware instanceof MiddlewareInterface, $id . ' is not a PSR-15 middleware.');
+
+            return $middleware;
+        }, $services['middleware']);
+
         // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
-        // router, 422 from a flow, 500 for the rest, which is also logged.
+        // router, 422 from a flow, 500 for the rest, which is also logged. A route
+        // points to a class with create(), or to [that class, one of its methods].
         return new HttpKernel(
             handler: new RouterRequestHandler(
                 router: $routes,
-                resolver: static fn (mixed $handler): mixed => is_string($handler) && method_exists($handler, 'create') ? $handler::create() : $handler,
+                resolver: static function (mixed $handler): mixed {
+                    [$class, $method] = is_array($handler) && array_is_list($handler) && count($handler) === 2 ? $handler : [$handler, null];
+
+                    if (! is_string($class) || ! class_exists($class) || ! method_exists($class, 'create')) {
+                        return $handler;
+                    }
+
+                    return $method === null ? $class::create() : [$class::create(), $method];
+                },
             ),
             middleware: [
                 new ProblemDetailsMiddleware(report: static function (Throwable $error): void {
                     error_log((string) $error);
                 }),
+                ...$packages,
             ],
         );
 
@@ -142,7 +165,7 @@ final readonly class ProjectGenerator
 
         require dirname(__DIR__) . '/vendor/autoload.php';
 
-        /** @var array{container: Container, commands: list<string>} $services */
+        /** @var array{container: Container, commands: list<string>, middleware: list<string>} $services */
         $services = require dirname(__DIR__) . '/config/container.php';
         /** @var list<Command> $commands */
         $commands = require dirname(__DIR__) . '/config/commands.php';
@@ -179,8 +202,8 @@ final readonly class ProjectGenerator
 
         // The services of the application: .env first, then one file per package
         // in config/packages/ (kcli add writes it, kcli remove deletes it), each
-        // returning its providers and its commands, then the providers that the
-        // installed packages declare in their composer.json.
+        // returning its providers, commands and HTTP middleware, then the
+        // providers that the installed packages declare in their composer.json.
         $root = dirname(__DIR__);
         $dotenv = new Dotenv($root);
         $dotenv->safeLoad();
@@ -188,14 +211,16 @@ final readonly class ProjectGenerator
 
         $providers = [];
         $commands = [];
+        $middleware = [];
         $packages = glob(__DIR__ . '/packages/*.php');
 
         foreach ($packages === false ? [] : $packages as $file) {
-            /** @var Closure(EnvironmentResolver): array{providers?: list<ServiceProvider>, commands?: list<string>} $package */
+            /** @var Closure(EnvironmentResolver): array{providers?: list<ServiceProvider>, commands?: list<string>, middleware?: list<string>} $package */
             $package = require $file;
             $declared = $package($environment);
             array_push($providers, ...$declared['providers'] ?? []);
             array_push($commands, ...$declared['commands'] ?? []);
+            array_push($middleware, ...$declared['middleware'] ?? []);
         }
 
         $container = new Container();
@@ -206,7 +231,7 @@ final readonly class ProjectGenerator
             providers: PackageManifest::fromComposer($root)->providers(...$providers),
         )->boot();
 
-        return ['container' => $container, 'commands' => $commands];
+        return ['container' => $container, 'commands' => $commands, 'middleware' => $middleware];
 
         PHP;
 
@@ -314,7 +339,7 @@ final readonly class ProjectGenerator
         | `src/Flow/Subscribe/SubscribeHttp.php` | The HTTP edge: JSON in, JSON or Problem Details out |
         | `src/Flow/Subscribe/SubscribeConsole.php` | The console edge |
         | `config/routes.php`, `config/commands.php` | Which edges the application serves |
-        | `config/http.php` | The HTTP pipeline: Problem Details, then the router |
+        | `config/http.php` | The HTTP pipeline: Problem Details, the middleware of the packages, then the router |
         | `public/index.php`, `bin/console` | The HTTP and console entries |
         | `config/container.php`, `config/packages/` | The services: `.env`, then one file per package that kcli add installed |
         | `tests/Flow/SubscribeFlowTest.php` | The flow and both edges, on the real packages |
@@ -332,6 +357,17 @@ final readonly class ProjectGenerator
         `config/packages/orm.php`, the `database/migrations` and `var` directories,
         and the database variables in `.env.example`. `kariricode.lock` records
         what it wrote; `kcli remove orm` takes it back out.
+
+        ## Add a resource
+
+        ```bash
+        kcli add rest-api
+        kcli make:resource Book --fields=title:string,price:int
+        ```
+
+        Then add the five lines that `kcli make:resource` prints to
+        `config/routes.php`: `/books` lists and adds, `/books/{id}` shows,
+        updates and removes, in HAL, JSON:API or JSON, with ETags and pages.
 
         ## Add a flow
 

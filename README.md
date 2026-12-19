@@ -46,6 +46,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 | Application | `new` | a KaririCode application with a first flow served over HTTP and the console; `--dry-run` and `--force` |
 | Packages | `add`, `remove` | install a package with Composer and apply its recipe; `kariricode.lock` records it, `remove` takes it back out |
 | Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
+| Resources | `make:resource` | a kariricode/rest-api resource: flow, store, the five operations and two tests; prints its routes |
 | Flows | `make:flow` | input, flow, optional HTTP and console edges, and a test on the real packages; `--dry-run` and `--force` |
 | Starter (deprecated) | `make:operation` | files for the orders-v1 example; use `make:flow` (ADR-015) |
 | Inspection | `inspect:container`, `inspect:router`, `inspect:ast`, `inspect:diagnostics` | read the application through adapters you bind (ADR-011); `--project` loads a trusted project's adapter (experimental) |
@@ -285,6 +286,23 @@ Both edges call the same flow, so the business rule lives once, in
 because the edge decodes the JSON body. The application needs
 kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1,
 kariricode/validator 4.2 and kariricode/sanitizer 3.2.
+
+### `make:resource` — REST resource
+
+```bash
+kcli add rest-api
+kcli make:resource Book --fields=title:string,price:int
+```
+
+Writes `BookInput` and `BookFlow` (as `make:flow`), `BookStore` (the records
+in `var/data/books.json`, to replace with kariricode/orm), `BookNotFoundException`
+and `BookResource` under `src/Resource/Book/`, and `BookFlowTest` and
+`BookResourceTest`. Then it prints the five lines for `config/routes.php`:
+`GET /books` lists with page links, `POST /books` answers 201 with Location
+or 422, `GET /books/{id}` answers with an ETag and 304, `PATCH` takes a merge
+patch or a JSON Patch and answers 412 to a stale If-Match, and `DELETE`
+answers 204. `--route` sets the collection path; the default is the plural
+of the name (`OrderLine` gives `/order-lines`).
 
 ### `make:operation` — Local orders starter (deprecated)
 
