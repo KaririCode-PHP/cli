@@ -30,6 +30,7 @@ use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
 use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
 use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
 use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
+use KaririCode\Cli\Core\Command\Project\ServeCommand;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
@@ -108,6 +109,7 @@ final class CliServiceProvider implements ServiceProvider
 
         $commands = [
             new NewProjectCommand($registry),
+            new ServeCommand(),
             new AddPackageCommand(new ProcessComposerRunner()),
             new RemovePackageCommand(new ProcessComposerRunner()),
             new MakeDpoCommand($registry, $inference),

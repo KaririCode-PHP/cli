@@ -128,7 +128,7 @@ kcli check:ecosystem
 
 ```bash
 kcli new hello-api
-cd hello-api && composer install && composer serve
+cd hello-api && composer install && kcli serve
 ```
 
 Writes, in `hello-api/`, an application that runs as soon as Composer
@@ -154,6 +154,20 @@ router, 422 from the flow, 500 for the rest, which is also logged. The
 Composer name is `app/` and the directory's name in lower case; `.` creates
 the application in the current directory. Existing files are not replaced
 without `--force`.
+
+### `serve` — Local development
+
+From the generated project directory, after `composer install`:
+
+```bash
+kcli serve
+# Or choose another local port:
+kcli serve --port=8080
+```
+
+This runs PHP's development server on `127.0.0.1` only, with `public/`
+as the document root. Stop it with Ctrl+C. It is not a production server.
+Existing projects can keep using their `composer serve` script.
 
 ### `add` and `remove` — Packages and their recipes
 

@@ -347,7 +347,7 @@ final readonly class ProjectGenerator
 
         ```bash
         composer install
-        composer serve
+        kcli serve
         ```
 
         In another terminal:

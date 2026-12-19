@@ -11,6 +11,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `kcli serve [--port=8000]` starts an installed application on loopback
+  and explains how to recover from missing dependencies or process failure.
 - Record the project-generation baseline and run the generated application in
   a fresh CI workspace with an explicit scaffold snapshot.
 
