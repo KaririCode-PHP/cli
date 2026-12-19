@@ -10,14 +10,17 @@
 
 Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
-`kcli` is the developer CLI of the KaririCode Framework. It scaffolds Spec
-V4.3.3 types, inspects an application through ports it owns, and checks a
-source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
+`kcli` is the developer CLI of the KaririCode Framework. Create an application,
+run it locally, generate code, and inspect or check a trusted project. This
+release declares [Specification 4.8.1 and ARFA 1.3](#conformance). The older
+compatibility baselines used by individual checks are documented with those
+commands. Native commands implement
 `KaririCode\Console\Contract\Command` directly, with no base class
 (ADR-001).
 
 ## Contents
 
+- [Start a project](#start-a-project)
 - [Overview](#overview)
 - [Requirements](#requirements)
 - [Installation](#installation)
@@ -40,11 +43,39 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
 - [Changelog](#changelog)
 - [License](#license)
 
+## Start a project
+
+The commands below require `kcli` 5.3 or later. See [Installation](#installation)
+if you do not have the CLI yet. Run `kcli doctor` to check PHP and Composer
+before creating a project.
+
+```bash
+kcli new catalog --preset=api
+cd catalog
+kcli serve
+```
+
+In another terminal, request the catalog:
+
+```bash
+curl -fsS -H 'Accept: application/hal+json' http://127.0.0.1:8000/books
+```
+
+Expect HTTP 200 and a HAL collection with `BOOK-01` under `_embedded.books`.
+The API preset installs dependencies and applies the official RestApi and
+OpenAPI recipes. From the project directory, run `composer test` for the
+generated test suite. See [the API preset](#api-preset)
+for OpenAPI export and the application layout.
+
+For a minimal starter, use `kcli new app --install`, then run `kcli serve`
+from `app/`. Plain `kcli new app` only writes files; it does not install
+dependencies or initialize Git. Add `--git` if you want a local repository.
+
 ## Overview
 
 | Area | Commands | Notes |
 |---|---|---|
-| Application | `new` | a KaririCode application with a first flow served over HTTP and the console; `--dry-run` and `--force` |
+| Application | `new`, `serve`, `doctor` | minimal or API preset, local loopback server, and workstation diagnostics; installation and Git are opt-in for minimal |
 | Packages | `add`, `remove` | install a package with Composer and apply its recipe; `kariricode.lock` records it, `remove` takes it back out |
 | Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
 | Resources | `make:resource` | a kariricode/rest-api resource: flow, store, the five operations and two tests; prints its routes |
@@ -174,7 +205,7 @@ If your Git identity is missing, the app is published with an empty Git
 history and an explanation. The default is `--no-git`; kcli changes no
 global configuration and never pushes the new project.
 
-### `new --preset=api` — A book catalog API
+### API preset
 
 ```bash
 kcli new catalog --preset=api
@@ -182,10 +213,11 @@ cd catalog
 kcli serve
 ```
 
-Ask for HAL with `curl -H 'Accept: application/hal+json' http://127.0.0.1:8000/books`.
-Run `php bin/console openapi:export --output=-` to inspect the schema without
-writing a file. The resource receives RestApi's responder through the
-container. OpenAPI reads the same route registry, not a parallel route list.
+The generated `GET /books` route uses RestApi's responder through the
+container. The preset requires OpenAPI 3.1.2 or later in the 3.x line.
+From the project directory, run `php bin/console openapi:export --output=-`
+to inspect the schema without writing a file. OpenAPI reads the same route
+registry as the application, not a parallel route list.
 
 The explicit API choice installs its packages and applies their recipes before
 publication. Its package configuration and export command are not templates
@@ -219,7 +251,7 @@ Existing projects can keep using their `composer serve` script.
 
 ```bash
 kcli add orm                  # composer require kariricode/orm, then its recipe
-php bin/console migrate       # a command the recipe added
+kcli migrate                  # runs the migration command provided by the ORM recipe
 kcli remove orm               # the recipe out, then composer remove
 ```
 
@@ -823,7 +855,7 @@ docs/quality/QD-V480-COMPLIANCE.md the current gate status.
 ## Documentation
 
 - [SPEC-001 — KaririCode\Cli](docs/spec/SPEC-001-cli.md)
-- [Architecture decision records](docs/adr) (14)
+- [Architecture decision records](docs/adr)
 - [QD-V480-COMPLIANCE: kariricode/cli](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/cli](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE — KaririCode\Cli 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)
