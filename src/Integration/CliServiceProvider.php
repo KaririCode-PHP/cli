@@ -28,6 +28,7 @@ use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
 use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
 use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
+use KaririCode\Cli\Core\Command\Project\DoctorCommand;
 use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
 use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
 use KaririCode\Cli\Core\Command\Project\ServeCommand;
@@ -110,6 +111,7 @@ final class CliServiceProvider implements ServiceProvider
         $commands = [
             new NewProjectCommand($registry),
             new ServeCommand(),
+            new DoctorCommand(),
             new AddPackageCommand(new ProcessComposerRunner()),
             new RemovePackageCommand(new ProcessComposerRunner()),
             new MakeDpoCommand($registry, $inference),
