@@ -29,6 +29,7 @@ commands. Native commands implement
 - [Inspection](#inspection)
 - [Compliance checking](#compliance-checking)
 - [Database migrations](#database-migrations)
+- [OpenAPI export](#openapi-export)
 - [Compile a trusted application](#compile-a-trusted-application)
 - [Limits](#limits)
 - [Architecture](#architecture)
@@ -85,6 +86,7 @@ dependencies or initialize Git. Add `--git` if you want a local repository.
 | Compliance | `check:arfa` | regex engine built in; AST engines plug in through `ComplianceEngine` |
 | Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
 | Database migrations | `make:migration`, `migrate`, `migrate:status`, `migrate:rollback` | runs the project console with the installed ORM recipe |
+| API contract | `openapi:export` | runs the project console with the installed OpenAPI recipe |
 | Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
 Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1,
@@ -251,7 +253,8 @@ Existing projects can keep using their `composer serve` script.
 
 ```bash
 kcli add orm                  # composer require kariricode/orm, then its recipe
-kcli migrate                  # runs the migration command provided by the ORM recipe
+kcli migrate --dry-run        # preview pending migrations
+kcli migrate                  # apply them
 kcli remove orm               # the recipe out, then composer remove
 ```
 
@@ -553,6 +556,22 @@ command help is available as `kcli migrate --help`; to list all commands
 registered by the project, use `php bin/console list`. Existing scripts using
 `php bin/console migrate` still work. Only run these commands in a project
 whose code you trust.
+
+## OpenAPI export
+
+From a trusted application, install the official recipe with `kcli add openapi`.
+Then run:
+
+```bash
+kcli openapi:export
+kcli openapi:export --output=-
+```
+
+The project console exports the document from the application's registered
+routes. By default the recipe writes `public/openapi.json`; `--output=-`
+writes only the document to stdout. To select a different trusted application,
+put `--project=PATH` before the command. The command runs the project's PHP,
+preserves its exit status and does not install OpenAPI by itself.
 
 ## Compile a trusted application
 
