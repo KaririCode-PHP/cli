@@ -352,8 +352,9 @@ final readonly class ProjectGenerator
 
         ```bash
         kcli add orm
-        php bin/console make:migration "Create the users table"
-        php bin/console migrate
+        kcli make:migration "Create the users table"
+        kcli migrate --dry-run
+        kcli migrate
         ```
 
         `kcli add` installs the package with Composer and applies its recipe: here

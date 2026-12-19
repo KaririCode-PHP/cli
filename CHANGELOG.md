@@ -8,16 +8,21 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `kcli make:migration`, `migrate`, `migrate:status` and `migrate:rollback`
+  run the project's ORM migrations through its `bin/console`, from the
+  project root or with `--project=PATH`, without adding an ORM dependency to
+  the CLI (#23).
 - `kcli new`: a route may point to a class without `create()`, which
   `config/http.php` takes from the container, so a handler receives the
   services that providers bind (a database session, for example) through
-  its constructor. A class with `create()` is still built by it.
+  its constructor. A class with `create()` is still built by it (#22).
 
 ### Fixed
 
 - `kcli new` keeps `var/.gitkeep` in Git (`/var/*` and `!/var/.gitkeep` in
   `.gitignore`), so a clone of an application that `kcli add orm` or
-  `kcli add cache` set up has `var/`, where SQLite and the file cache write.
+  `kcli add cache` set up has `var/`, where SQLite and the file cache
+  write (#22).
 
 ## [5.1.0] — 2026-12-18
 

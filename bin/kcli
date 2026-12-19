@@ -67,12 +67,18 @@ if (PHP_VERSION_ID < 80400) {
 
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Cli\Integration\ProjectInspection;
+use KaririCode\Cli\Integration\ProjectMigrations;
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Core\Output\ConsoleOutput;
 
 $input = new ArgvInput();
 $option = $input->tokens[0] ?? '';
 if (str_starts_with($option, '--project=')) {
+    $root = substr($option, strlen('--project='));
+    $tokens = array_slice($input->tokens, 1);
+    if (ProjectMigrations::supports($tokens)) {
+        exit(ProjectMigrations::dispatch($root, $tokens));
+    }
     set_error_handler(static function (int $severity): bool {
         if ((error_reporting() & $severity) === 0) {
             return false;
@@ -80,7 +86,7 @@ if (str_starts_with($option, '--project=')) {
         throw new ErrorException('Project inspection emitted a PHP diagnostic.', severity: $severity);
     });
     try {
-        $code = ProjectInspection::dispatch(substr($option, strlen('--project=')), array_slice($input->tokens, 1));
+        $code = ProjectInspection::dispatch($root, $tokens);
     } catch (Throwable) {
         // Translate bootstrap failures at the process boundary without printing project details.
         fwrite(STDERR, 'Project inspection failed. Check the adapter and installed dependencies.' . PHP_EOL);
@@ -89,6 +95,10 @@ if (str_starts_with($option, '--project=')) {
         restore_error_handler();
     }
     exit($code);
+}
+
+if (ProjectMigrations::supports($input->tokens)) {
+    exit(ProjectMigrations::dispatch('.', $input->tokens));
 }
 
 $app = CliServiceProvider::buildApplication();
