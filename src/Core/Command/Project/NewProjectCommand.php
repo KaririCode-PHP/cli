@@ -11,6 +11,7 @@ use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Generator\ProjectGenerator;
 use KaririCode\Cli\Core\Recipe\ProcessComposerRunner;
 use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\ValueObject\ProjectSetup;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Input;
@@ -90,6 +91,18 @@ final class NewProjectCommand implements Command
             default: false,
         ));
         $definition->addOption(new OptionDescriptor(
+            name: 'git',
+            description: 'Initialize Git and record the generated files if an identity is configured',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
+            name: 'no-git',
+            description: 'Do not initialize Git (the default in 5.x)',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
             name: 'force',
             description: 'Overwrite files that exist',
             shortcut: 'f',
@@ -101,13 +114,13 @@ final class NewProjectCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        $typed   = trim(InputValue::argument($input, 'directory'));
-        $dryRun  = InputValue::flag($input, 'dry-run');
-        $force   = InputValue::flag($input, 'force');
-        $install = InputValue::flag($input, 'install');
+        $typed  = trim(InputValue::argument($input, 'directory'));
+        $dryRun = InputValue::flag($input, 'dry-run');
+        $force  = InputValue::flag($input, 'force');
+        $setup  = new ProjectSetup(composer: InputValue::flag($input, 'install'), git: InputValue::flag($input, 'git'));
 
-        if ($install && !self::validInstallRequest(input: $input, name: $typed, force: $force)) {
-            $output->errorOutput->writeln('Use --install with a new directory name such as hello-api, without --force or --no-install.');
+        if ($setup->staged() && !self::validSetupRequest(input: $input, name: $typed, force: $force, setup: $setup)) {
+            $output->errorOutput->writeln('Use --install or --git with a new directory name such as hello-api, without --force or contradictory switches.');
 
             return ExitCode::Invalid;
         }
@@ -118,11 +131,12 @@ final class NewProjectCommand implements Command
             $generator = new ProjectGenerator($this->generators->get(GeneratorTarget::Flow));
             $package   = self::package($directory);
 
-            if ($install && !$dryRun) {
+            if ($setup->staged() && !$dryRun) {
                 $result = $this->installer->install(
                     generate: static fn(string $stage): array => $generator->generate($stage, $package),
                     target: $directory,
                     output: $output,
+                    setup: $setup,
                 );
                 if (!$result->isSuccess()) {
                     return $result;
@@ -135,19 +149,29 @@ final class NewProjectCommand implements Command
         }
 
         if ($dryRun) {
-            if ($install) {
-                $output->writeln('Would install dependencies with Composer and publish the project. No process was started.');
-            }
+            self::preview($setup, $output);
         } else {
-            self::nextSteps(directory: $directory, name: $typed, installed: $install, output: $output);
+            self::nextSteps(directory: $directory, name: $typed, installed: $setup->composer, output: $output);
         }
 
         return ExitCode::Success;
     }
 
-    private static function validInstallRequest(Input $input, string $name, bool $force): bool
+    private static function validSetupRequest(Input $input, string $name, bool $force, ProjectSetup $setup): bool
     {
-        return !$force && !InputValue::flag($input, 'no-install') && ProjectInstaller::validName($name);
+        return !$force && ProjectInstaller::validName($name)
+            && !($setup->composer && InputValue::flag($input, 'no-install'))
+            && !($setup->git && InputValue::flag($input, 'no-git'));
+    }
+
+    private static function preview(ProjectSetup $setup, Output $output): void
+    {
+        if ($setup->composer) {
+            $output->writeln('Would install dependencies with Composer. No process was started.');
+        }
+        if ($setup->git) {
+            $output->writeln('Would initialize Git. No process was started.');
+        }
     }
 
     private static function nextSteps(string $directory, string $name, bool $installed, Output $output): void

@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Core\Application;
 
 use KaririCode\Cli\Contract\ComposerRunner;
 use KaririCode\Cli\ValueObject\GeneratedFile;
+use KaririCode\Cli\ValueObject\ProjectSetup;
 use KaririCode\Console\Contract\Output;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Enum\ExitCode;
@@ -28,7 +29,7 @@ final readonly class ProjectInstaller
     /** @var list<string> */
     private const array INSTALL = ['install', '--no-interaction', '--no-progress', '--prefer-dist', '--no-plugins', '--no-scripts'];
 
-    public function __construct(private ComposerRunner $composer) {}
+    public function __construct(private ComposerRunner $composer, private ProjectGit $git = new ProjectGit()) {}
 
     public static function validName(string $name): bool
     {
@@ -37,7 +38,7 @@ final readonly class ProjectInstaller
     }
 
     /** @param \Closure(string): list<GeneratedFile> $generate */
-    public function install(\Closure $generate, string $target, Output $output): ExitCode
+    public function install(\Closure $generate, string $target, Output $output, ProjectSetup $setup = new ProjectSetup(composer: true, git: false)): ExitCode
     {
         if (self::occupied($target)) {
             return self::destinationExists($output);
@@ -54,7 +55,11 @@ final readonly class ProjectInstaller
         $stage = $claim . '/app';
 
         try {
-            return $this->prepareAndPublish(generate: $generate, stage: $stage, target: $target, output: $output);
+            if (!$this->prepare(generate: $generate, stage: $stage, setup: $setup, output: $output)) {
+                return ExitCode::Failure;
+            }
+
+            return self::publish(stage: $stage, target: $target, output: $output);
         } finally {
             if (self::occupied($stage)) {
                 self::clean($stage);
@@ -66,28 +71,50 @@ final readonly class ProjectInstaller
     }
 
     /** @param \Closure(string): list<GeneratedFile> $generate */
-    private function prepareAndPublish(\Closure $generate, string $stage, string $target, Output $output): ExitCode
+    private function prepare(\Closure $generate, string $stage, ProjectSetup $setup, Output $output): bool
     {
         $output->writeln('1/3 Generate the application in a private staging directory.');
         $files = $generate($stage);
+        $paths = [];
         foreach ($files as $file) {
-            if (!self::contains($stage, $file->path)) {
+            $path = self::relativePath($stage, $file->path);
+            if ($path === null) {
                 $output->errorOutput->writeln('A generator returned a path outside the staging directory. No project was published.');
 
-                return ExitCode::Failure;
+                return false;
             }
+            $paths[] = $path;
         }
         new FileWriter(dryRun: false, force: false)->writeAll($files);
 
-        $output->writeln('2/3 Install dependencies with Composer; scripts and plugins are disabled.');
-        $status = $this->composer->run(self::INSTALL, $stage);
-        if ($status !== 0 || !is_readable($stage . '/vendor/autoload.php')) {
-            $output->errorOutput->writeln('Composer did not install the application. No project was published. Run kcli doctor and check the Composer diagnostics.');
-
-            return ExitCode::Failure;
+        $output->writeln('2/3 Run the requested setup.');
+        if ($setup->composer && !$this->installDependencies($stage, $output)) {
+            return false;
         }
 
-        $output->writeln('3/3 Publish the installed project.');
+        if (is_file($stage . '/composer.lock')) {
+            $paths[] = 'composer.lock';
+        }
+
+        return !$setup->git || $this->git->initialize(stage: $stage, paths: $paths, output: $output);
+    }
+
+    private function installDependencies(string $stage, Output $output): bool
+    {
+        $output->writeln('Install dependencies with Composer; scripts and plugins are disabled.');
+        $status = $this->composer->run(self::INSTALL, $stage);
+        if ($status === 0 && is_readable($stage . '/vendor/autoload.php')) {
+            return true;
+        }
+
+        $output->errorOutput->writeln('Composer did not install the application. No project was published. Run kcli doctor and check the Composer diagnostics.');
+
+        return false;
+    }
+
+    private static function publish(string $stage, string $target, Output $output): ExitCode
+    {
+        $output->writeln('3/3 Publish the project.');
         if (self::occupied($target)) {
             return self::destinationExists($output);
         }
@@ -101,17 +128,24 @@ final readonly class ProjectInstaller
         return ExitCode::Success;
     }
 
-    private static function contains(string $stage, string $path): bool
+    private static function relativePath(string $stage, string $path): ?string
     {
         $prefix    = str_replace('\\', '/', $stage) . '/';
         $candidate = str_replace('\\', '/', $path);
         if (!str_starts_with($candidate, $prefix)) {
-            return false;
+            return null;
         }
 
-        $segments = explode('/', substr($candidate, strlen($prefix)));
+        $relative = substr($candidate, strlen($prefix));
+        $segments = explode('/', $relative);
 
-        return array_all($segments, static fn(string $part): bool => $part !== '' && $part !== '.' && $part !== '..' && !str_contains($part, ':'));
+        return array_all($segments, self::validSegment(...)) ? $relative : null;
+    }
+
+    private static function validSegment(string $segment): bool
+    {
+        return $segment !== '' && $segment !== '.' && $segment !== '..'
+            && strtolower($segment) !== '.git' && !str_contains($segment, ':');
     }
 
     private static function occupied(string $path): bool

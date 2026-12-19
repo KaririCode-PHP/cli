@@ -11,6 +11,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `kcli new --git` initializes a local repository and records only generated files
+  when Git has a configured identity. Git and Composer remain independent opt-ins.
 - `kcli new --install` installs dependencies in a staging directory before
   publishing a new project. Generation-only remains the 5.x default.
 - `kcli doctor [--format=json]` reports missing PHP and Composer prerequisites

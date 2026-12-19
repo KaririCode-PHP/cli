@@ -168,7 +168,11 @@ private sibling staging directory with Composer scripts and plugins disabled,
 then publishes the installed app. It refuses existing destinations and
 `--force` in this mode. `--install --dry-run` starts no process and writes
 nothing. Omit `--install` or use `--no-install` to keep generation-only
-behavior. Neither mode initializes Git in this release.
+behavior. Add `--git` to initialize a local repository with a first commit,
+or use `--git --no-install` to initialize without downloading dependencies.
+If your Git identity is missing, the app is published with an empty Git
+history and an explanation. The default is `--no-git`; kcli changes no
+global configuration and never pushes the new project.
 
 ### `doctor` — Check the workstation
 
