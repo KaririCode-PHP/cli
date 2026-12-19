@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.1.0] — 2026-12-18
+
 ### Added
 
 - `make:resource <Name> --fields=...` writes a REST resource on
