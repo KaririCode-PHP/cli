@@ -31,10 +31,10 @@ unimplemented preset names instead of creating placeholder applications.
 - The route and media type are testable without a database. Authentication,
   deployment and additional profiles remain separate work.
 - The generation matrix checks scaffold hashes, installed recipe hashes,
-  OpenAPI responses, a real request and all four tools. The published OpenAPI
-  3.1.1 recipe currently fails Psalm level 1 at the console option boundary.
-  Do not promote this preset until a fixed official OpenAPI version is
-  published and the matrix is green without a local override.
+  OpenAPI responses, a real request and all four tools. The preset requires
+  OpenAPI 3.1.2 or later in the 3.x line: 3.1.2 fixes the recipe's console
+  option type for Psalm level 1. The matrix installs dependencies from
+  Packagist without a local override.
 
 ## Alternatives Considered
 
