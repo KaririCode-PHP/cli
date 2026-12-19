@@ -250,7 +250,7 @@ final class FlowGenerator implements Generator
                     return new Flow(
                         preparation: new Preparation(
                             sanitize: static fn (array \$payload): {$name}Input|array => self::sanitize(\$payload, \$sanitizer),
-                            validate: static fn ({$name}Input|array \$clean): ValidationResult|array => self::validate(\$clean, \$validator),
+                            validate: static fn ({$name}Input|array \$clean): ValidationResult|array => \$clean instanceof {$name}Input ? \$validator->validate(\$clean) : \$clean,
                             transform: static fn (mixed \$clean): mixed => \$clean,
                             construct: static fn (mixed \$ready): mixed => \$ready,
                         ),
@@ -274,15 +274,6 @@ final class FlowGenerator implements Generator
                     return \$input;
                 }
 
-                /**
-                 * @param {$name}Input|list<PreparationError> \$clean
-                 *
-                 * @return ValidationResult|list<PreparationError>
-                 */
-                private static function validate({$name}Input|array \$clean, AttributeValidator \$validator): ValidationResult|array
-                {
-                    return \$clean instanceof {$name}Input ? \$validator->validate(\$clean) : \$clean;
-                }
             {$helper}}
 
             PHP;

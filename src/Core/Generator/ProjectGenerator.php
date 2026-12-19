@@ -130,8 +130,7 @@ final readonly class ProjectGenerator
 
         use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Message\ServerRequest;
-        use KaririCode\Http\Core\Message\Stream;
-        use PHPUnit\Framework\Attributes\Test;
+        {{subscription-test-import}}use PHPUnit\Framework\Attributes\Test;
         use PHPUnit\Framework\TestCase;
 
         final class {{class}} extends TestCase
@@ -154,6 +153,18 @@ final readonly class ProjectGenerator
                 self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
             }
 
+        {{subscription-test}}    private static function kernel(): HttpKernel
+            {
+                $kernel = require \dirname(__DIR__) . '/config/http.php';
+                self::assertInstanceOf(HttpKernel::class, $kernel);
+
+                return $kernel;
+            }
+        }
+
+        PHP;
+
+    private const string SUBSCRIPTION_TEST = <<<'PHP'
             #[Test]
             public function resolvesTheRegisteredSubscriptionFlow(): void
             {
@@ -170,15 +181,6 @@ final readonly class ProjectGenerator
                     json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR),
                 );
             }
-
-            private static function kernel(): HttpKernel
-            {
-                $kernel = require \dirname(__DIR__) . '/config/http.php';
-                self::assertInstanceOf(HttpKernel::class, $kernel);
-
-                return $kernel;
-            }
-        }
 
         PHP;
 
@@ -224,7 +226,7 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
-        {{subscribe-provider-import}}        use KaririCode\Contract\DI\ServiceProvider;
+        {{subscribe-provider-import}}use KaririCode\Contract\DI\ServiceProvider;
         use KaririCode\Contract\Environment\EnvironmentResolver;
         use KaririCode\Contract\Inspection\PropertyChangeApplier;
         use KaririCode\Contract\Inspection\PropertyInspector;
@@ -504,7 +506,7 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::routes($preset), label: 'Routes'),
             new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: $api ? "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n" : self::commands($provided), label: 'Commands'),
             ...$starter,
-            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
+            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: self::applicationTest($provided), label: 'Application test'),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
             new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
@@ -534,6 +536,15 @@ final readonly class ProjectGenerator
         return strtr(self::CONTAINER, [
             '{{subscribe-provider-import}}' => $provided ? "use App\\Flow\\Subscribe\\SubscribeFlowProvider;\n" : '',
             '{{subscribe-provider}}'        => $provided ? 'new SubscribeFlowProvider()' : '',
+        ]);
+    }
+
+    private static function applicationTest(bool $provided): string
+    {
+        return strtr(self::APPLICATION_TEST, [
+            '{{class}}'                    => 'ApplicationTest',
+            '{{subscription-test-import}}' => $provided ? "use KaririCode\\Http\\Core\\Message\\Stream;\n" : '',
+            '{{subscription-test}}'        => $provided ? self::SUBSCRIPTION_TEST . "\n\n" : '',
         ]);
     }
 
