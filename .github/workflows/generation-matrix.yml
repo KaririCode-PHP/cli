@@ -1,0 +1,52 @@
+name: generation-matrix
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  generation:
+    name: Generate / ${{ matrix.profile }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [minimal, api]
+        php: ['8.4']
+    env:
+      KCODE_VERSION: '1.9.0'
+      KCODE_SHA256: a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b
+      NO_COLOR: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, posix, pcntl
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
+      - name: Install pinned DevKit
+        run: |
+          curl --retry 3 --retry-all-errors --retry-max-time 60 --connect-timeout 10 --max-time 30 -fsSLo "$RUNNER_TEMP/kcode.phar" "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar"
+          echo "${KCODE_SHA256}  $RUNNER_TEMP/kcode.phar" | sha256sum -c -
+          sudo install -m 0755 "$RUNNER_TEMP/kcode.phar" /usr/local/bin/kcode
+      - name: Verify the generated scaffold, HTTP and all four quality tools
+        env:
+          PRESET: ${{ matrix.profile }}
+        run: |
+          if [ "$PRESET" = api ]; then
+            php integration/generation/verify.php --preset=api
+          else
+            php integration/generation/verify.php
+          fi
+      - name: Measure generation only
+        if: matrix.profile == 'minimal'
+        run: php integration/generation/verify.php --measure

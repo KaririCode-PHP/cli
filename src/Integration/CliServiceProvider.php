@@ -28,8 +28,10 @@ use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
 use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
 use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
+use KaririCode\Cli\Core\Command\Project\DoctorCommand;
 use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
 use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
+use KaririCode\Cli\Core\Command\Project\ServeCommand;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
@@ -89,7 +91,7 @@ final class CliServiceProvider implements ServiceProvider
     /** Standalone application for bin/kcli; adapters come from $container when given. */
     public static function buildApplication(?BindableContainer $container = null): Application
     {
-        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.2.0');
+        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.3.1');
 
         foreach (self::commands($container) as $command) {
             $application->add($command);
@@ -108,6 +110,8 @@ final class CliServiceProvider implements ServiceProvider
 
         $commands = [
             new NewProjectCommand($registry),
+            new ServeCommand(),
+            new DoctorCommand(),
             new AddPackageCommand(new ProcessComposerRunner()),
             new RemovePackageCommand(new ProcessComposerRunner()),
             new MakeDpoCommand($registry, $inference),

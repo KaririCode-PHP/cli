@@ -342,6 +342,7 @@ final class FlowGenerator implements Generator
                 /** @return array<array-key, mixed> */
                 private static function decode(ServerRequestInterface \$request): array
                 {
+                    /** @var mixed \$payload JSON can also decode to a scalar or null. */
                     \$payload = json_decode((string) \$request->getBody(), true);
 
                     return \\is_array(\$payload) ? \$payload : [];

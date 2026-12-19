@@ -1,0 +1,319 @@
+<?php
+
+declare(strict_types=1);
+
+// CLI-only CI harness for a disposable Linux workspace, not an installed command.
+const CLI = __DIR__ . '/../../bin/kcli';
+const SNAPSHOT = __DIR__ . '/minimal.snapshot.json';
+const API_SNAPSHOT = __DIR__ . '/api.snapshot.json';
+
+function check(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+/** @param list<string> $command */
+function run(array $command, string $directory, string $stdout = '/dev/null'): void
+{
+    $process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => $stdout === '/dev/stdout' ? STDOUT : ['file', $stdout, 'w'], 2 => STDERR], $pipes, $directory);
+    check(is_resource($process), 'Could not start ' . $command[0]);
+    $status = proc_close($process);
+    check($status === 0, implode(' ', $command) . " exited with status $status");
+}
+
+/**
+ * @param list<string> $excluded Installed outputs verified separately.
+ * @return array<string, string>
+ */
+function snapshot(string $root, array $excluded = []): array
+{
+    $files = [];
+    $tree = new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS);
+    $filter = new RecursiveCallbackFilterIterator(
+        $tree,
+        static fn(SplFileInfo $file): bool => !in_array(substr($file->getPathname(), strlen($root) + 1), $excluded, true),
+    );
+    $iterator = new RecursiveIteratorIterator($filter);
+
+    foreach ($iterator as $file) {
+        $relative = substr($file->getPathname(), strlen($root) + 1);
+        check(!$file->isLink() && $file->isFile(), "Unexpected generated entry: $relative");
+        $hash = hash_file('sha256', $file->getPathname());
+        check(is_string($hash), "Could not read generated file: $relative");
+        $files[$relative] = $hash;
+    }
+
+    ksort($files, SORT_STRING);
+
+    return $files;
+}
+
+function removeTree(string $root): void
+{
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST,
+    );
+
+    foreach ($iterator as $entry) {
+        if (!$entry->isLink() && $entry->isDir()) {
+            rmdir($entry->getPathname());
+        } else {
+            unlink($entry->getPathname());
+        }
+    }
+
+    rmdir($root);
+}
+
+function verifyHttp(string $project, string $log, bool $api = false): void
+{
+    // Run the installed-app command without a shell, in its own process group.
+    // Port 8000 must be free so another process cannot satisfy the probe.
+    $port = @stream_socket_server('tcp://127.0.0.1:8000');
+    check(is_resource($port), 'Port 8000 must be available to test kcli serve.');
+    fclose($port);
+
+    $server = proc_open(
+        ['setsid', PHP_BINARY, CLI, 'serve'],
+        [0 => ['file', '/dev/null', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]],
+        $pipes,
+        $project,
+    );
+    check(is_resource($server), 'Could not start kcli serve.');
+    $pid = proc_get_status($server)['pid'];
+
+    try {
+        $deadline = hrtime(true) + 10_000_000_000;
+
+        $ready = false;
+        do {
+            check(proc_get_status($server)['running'], "kcli serve stopped:\n" . file_get_contents($log));
+            $probe = @stream_socket_client('tcp://127.0.0.1:8000', timeout: 0.25);
+            if (is_resource($probe)) {
+                fclose($probe);
+                $ready = true;
+                break;
+            }
+            usleep(50_000);
+        } while (hrtime(true) < $deadline);
+
+        check($ready, "Server did not become ready:\n" . file_get_contents($log));
+        $curl = ['curl', '--fail', '--silent', '--show-error', '--max-time', '5',
+            '--output', $log . '.body', '--write-out', '%{http_code}'];
+        run([...$curl, 'http://127.0.0.1:8000/health'], $project, $log . '.status');
+        check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /health.');
+        check(file_get_contents($log . '.body') === '{"status":"ok"}', 'Unexpected /health response.');
+        if ($api) {
+            run([...$curl, '-H', 'Accept: application/hal+json', 'http://127.0.0.1:8000/books'], $project, $log . '.status');
+            check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /books.');
+            $body = json_decode((string) file_get_contents($log . '.body'), true, flags: JSON_THROW_ON_ERROR);
+            check(($body['_embedded']['books'][0]['sku'] ?? null) === 'BOOK-01', 'Expected the catalog in a HAL collection.');
+            echo "Generated API passed /health and /books.\n";
+        } else {
+            run([...$curl, '-H', 'Content-Type: application/json', '-d', '{"email":" maria@example.com ","name":"Maria"}',
+                'http://127.0.0.1:8000/subscriptions'], $project, $log . '.status');
+            check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /subscriptions.');
+            check(file_get_contents($log . '.body') === '{"email":"maria@example.com","name":"Maria"}', 'Unexpected subscription response.');
+            echo "Generated server passed /health and /subscriptions.\n";
+        }
+    } finally {
+        if (!posix_kill(-$pid, SIGTERM)) {
+            proc_terminate($server);
+        }
+        proc_close($server);
+    }
+}
+
+function verifyGit(string $work): void
+{
+    $global = $work . '/git-config';
+    $keys = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GIT_DIR', 'GIT_INDEX_FILE'];
+    $original = [];
+    foreach ($keys as $key) {
+        $original[$key] = getenv($key);
+    }
+
+    putenv('GIT_CONFIG_GLOBAL=' . $global);
+    putenv('GIT_CONFIG_NOSYSTEM=1');
+
+    try {
+        file_put_contents($global, "[user]\n\tname = Scaffold Fixture\n\temail = scaffold@example.invalid\n");
+        putenv('GIT_DIR=' . $work . '/do-not-use');
+        putenv('GIT_INDEX_FILE=' . $work . '/do-not-use-index');
+        run([PHP_BINARY, CLI, 'new', 'tracked', '--git', '--no-install'], $work, '/dev/stdout');
+        putenv('GIT_DIR');
+        putenv('GIT_INDEX_FILE');
+
+        $project = $work . '/tracked';
+        check(!file_exists($work . '/do-not-use') && !file_exists($work . '/do-not-use-index'), 'Git wrote outside the new project.');
+        check(!is_dir($project . '/vendor'), 'Git-only mode installed dependencies.');
+        run(['git', 'log', '-1', '--format=%an <%ae>%n%s'], $project, $work . '/git-message');
+        check(trim((string) file_get_contents($work . '/git-message')) === "Scaffold Fixture <scaffold@example.invalid>\nInitialize KaririCode project", 'Unexpected initial commit.');
+        run(['git', 'ls-files'], $project, $work . '/git-files');
+        $files = file($work . '/git-files', FILE_IGNORE_NEW_LINES);
+        check(is_array($files) && in_array('.env.example', $files, true) && !in_array('.env.local', $files, true), 'Unexpected environment files in the initial commit.');
+        run(['git', 'check-ignore', '.env', '.env.local'], $project, $work . '/git-ignored');
+        check(file($work . '/git-ignored', FILE_IGNORE_NEW_LINES) === ['.env', '.env.local'], 'Local environment files need to be ignored.');
+
+        run([PHP_BINARY, CLI, 'new', 'installed', '--git', '--install'], $work);
+        run(['git', 'ls-files'], $work . '/installed', $work . '/git-installed-files');
+        $installed = file($work . '/git-installed-files', FILE_IGNORE_NEW_LINES);
+        check(is_array($installed) && in_array('composer.lock', $installed, true), 'The installed app should commit its dependency lock.');
+        check(array_filter($installed, static fn(string $path): bool => str_starts_with($path, 'vendor/')) === [], 'Vendor files must not be in Git.');
+
+        file_put_contents($global, '');
+        run([PHP_BINARY, CLI, 'new', 'uncommitted', '--git'], $work, $work . '/git-uncommitted');
+        run(['git', 'status', '--porcelain=v2', '--branch'], $work . '/uncommitted', $work . '/git-status');
+        check(str_starts_with((string) file_get_contents($work . '/git-status'), '# branch.oid (initial)'), 'Git should initialize without committing when there is no identity.');
+        check(str_contains((string) file_get_contents($work . '/git-uncommitted'), 'no commit was created'), 'Missing identity should explain why no commit was made.');
+
+        run([PHP_BINARY, CLI, 'new', 'untracked', '--no-git'], $work);
+        check(!is_dir($work . '/untracked/.git'), '--no-git must not initialize Git.');
+        echo "Git-only, Git with Composer, no-identity and disabled-Git paths verified.\n";
+    } finally {
+        foreach ($original as $key => $value) {
+            putenv($value === false ? $key : $key . '=' . $value);
+        }
+    }
+}
+
+/** @param list<string> $arguments */
+function verify(array $arguments, string $work): void
+{
+    $command = [PHP_BINARY, CLI, 'new', 'app'];
+    $project = $work . '/app';
+
+    run([...$command, '--install', '--git', '--dry-run'], $work);
+    check(scandir($work) === ['.', '..'], 'Dry run changed the empty workspace.');
+    run($command, $work, '/dev/stdout');
+    $files = snapshot($project);
+    $contents = json_encode($files, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+
+    if ($arguments === ['--update-snapshot']) {
+        check(file_put_contents(SNAPSHOT, $contents) === strlen($contents), 'Could not update snapshot.');
+        return;
+    }
+
+    $expected = json_decode((string) file_get_contents(SNAPSHOT), true, flags: JSON_THROW_ON_ERROR);
+    $changed = array_diff_assoc($files, $expected) + array_diff_assoc($expected, $files);
+    check($changed === [], 'Review scaffold snapshot differences: ' . implode(', ', array_keys($changed)));
+    echo count($files) . " generated files match the snapshot.\n";
+
+    if ($arguments === ['--measure']) {
+        $samples = [];
+        for ($i = -2; $i < 21; ++$i) {
+            $start = hrtime(true);
+            run([PHP_BINARY, CLI, 'new', 'probe-' . ($i + 2)], $work);
+            if ($i >= 0) {
+                $samples[] = round((hrtime(true) - $start) / 1_000_000, 3);
+            }
+        }
+
+        $sorted = $samples;
+        sort($sorted, SORT_NUMERIC);
+        echo json_encode(['unit' => 'ms', 'median' => $sorted[10], 'p95' => $sorted[19], 'samples' => $samples], JSON_THROW_ON_ERROR) . "\n";
+        return;
+    }
+
+    check(mkdir($work . '/git-fixtures', 0o700), 'Could not create Git fixtures.');
+    verifyGit($work . '/git-fixtures');
+    removeTree($work . '/git-fixtures');
+    removeTree($project);
+    run([...$command, '--install'], $work, '/dev/stdout');
+    check(is_file($project . '/composer.lock'), 'Expected Composer to produce an application lock.');
+    check(scandir($work) === ['.', '..', 'app'], 'An installed project left staging files behind.');
+    foreach ($files as $path => $digest) {
+        check(is_file($project . '/' . $path) && hash_file('sha256', $project . '/' . $path) === $digest, 'Installed scaffold differs at ' . $path);
+    }
+    verifyHttp($project, $work . '/serve.log');
+    run(['composer', 'test'], $project, '/dev/stdout');
+    verifyQuality($project, $work);
+}
+
+function verifyApi(string $work, bool $update = false): void
+{
+    run([PHP_BINARY, CLI, 'new', 'catalog', '--preset=api', '--dry-run'], $work);
+    check(scandir($work) === ['.', '..'], 'API dry run changed the workspace.');
+    run([PHP_BINARY, CLI, 'new', 'catalog', '--preset=api'], $work, '/dev/stdout');
+    $project = $work . '/catalog';
+    check(!is_dir($project . '/src/Flow/Subscribe'), 'The API did not replace the sample flow.');
+    $recipes = json_decode((string) file_get_contents($project . '/kariricode.lock'), true, flags: JSON_THROW_ON_ERROR);
+    $excluded = ['vendor', 'composer.lock', 'kariricode.lock'];
+    foreach (['kariricode/openapi', 'kariricode/rest-api'] as $package) {
+        check(!empty($recipes[$package]['version']) && !empty($recipes[$package]['files']), 'Missing recipe evidence for ' . $package);
+        foreach ($recipes[$package]['files'] as $path => $hash) {
+            check(hash_file('sha256', $project . '/' . $path) === $hash, 'Recipe file differs from its lock: ' . $path);
+            $excluded[] = $path;
+        }
+    }
+
+    $files = snapshot($project, $excluded);
+    if ($update) {
+        $contents = json_encode($files, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        check(file_put_contents(API_SNAPSHOT, $contents) === strlen($contents), 'Could not update the API snapshot.');
+        return;
+    }
+    $expected = json_decode((string) file_get_contents(API_SNAPSHOT), true, flags: JSON_THROW_ON_ERROR);
+    $changed = array_diff_assoc($files, $expected) + array_diff_assoc($expected, $files);
+    check($changed === [], 'Review API snapshot differences: ' . implode(', ', array_keys($changed)));
+    echo count($files) . " API scaffold files match the snapshot.\n";
+
+    $openapi = $work . '/openapi.json';
+    run([PHP_BINARY, 'bin/console', 'openapi:export', '--output=-'], $project, $openapi);
+    $document = json_decode((string) file_get_contents($openapi), true, flags: JSON_THROW_ON_ERROR);
+    $operation = $document['paths']['/books']['get'] ?? null;
+    check(is_array($operation) && ($operation['operationId'] ?? null) === 'books.list'
+        && isset($operation['responses']['200'], $operation['responses']['406']), 'OpenAPI must describe the real route and its responses.');
+    check(!is_file($project . '/public/openapi.json'), 'Stdout export must not create the web document.');
+    echo "OpenAPI export and package recipe lock verified.\n";
+
+    verifyHttp($project, $work . '/serve.log', api: true);
+    run(['composer', 'test'], $project, '/dev/stdout');
+    verifyQuality($project, $work);
+}
+
+function verifyQuality(string $project, string $work): void
+{
+    run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
+
+    $phpstan = (string) file_get_contents($project . '/phpstan.neon.dist');
+    $psalm = (string) file_get_contents($project . '/.kcode/psalm.xml');
+    check(preg_match('/^\h*level:\h+max\h*$/m', $phpstan) === 1, 'The scaffold must configure PHPStan at max.');
+    check(str_contains($psalm, 'errorLevel="1"'), 'The scaffold must configure Psalm at level 1.');
+
+    $reportPath = $work . '/quality.json';
+    try {
+        run(['kcode', '--no-docker', 'quality', '--json'], $project, $reportPath);
+    } finally {
+        if (is_file($reportPath)) {
+            echo file_get_contents($reportPath);
+        }
+    }
+    $report = json_decode((string) file_get_contents($reportPath), true, flags: JSON_THROW_ON_ERROR);
+    $actual = array_column($report['tools'], 'status', 'tool');
+    check($report['passed'] === true && $actual === [
+        'cs-fixer' => 'passed',
+        'phpstan' => 'passed',
+        'psalm' => 'passed',
+        'phpunit' => 'passed',
+    ], 'DevKit must run and pass all four tools.');
+}
+
+$work = sys_get_temp_dir() . '/kcli-generation-' . bin2hex(random_bytes(8));
+try {
+    $args = array_slice($argv, 1);
+    check(in_array($args, [[], ['--measure'], ['--update-snapshot'], ['--preset=api'], ['--update-api-snapshot']], true), 'Usage: php verify.php [--measure|--update-snapshot|--preset=api|--update-api-snapshot]');
+    check(mkdir($work, 0o700), 'Could not create a disposable workspace.');
+    if ($args === ['--preset=api'] || $args === ['--update-api-snapshot']) {
+        verifyApi($work, update: $args === ['--update-api-snapshot']);
+    } else {
+        verify($args, $work);
+    }
+} finally {
+    if (is_dir($work)) {
+        removeTree($work);
+    }
+}
