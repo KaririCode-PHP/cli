@@ -84,18 +84,21 @@ final readonly class ProjectGenerator
 
         // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
         // router, 422 from a flow, 500 for the rest, which is also logged. A route
-        // points to a class with create(), or to [that class, one of its methods].
+        // points to a class, or to [the class, one of its methods]: a class with
+        // create() is built by it, any other comes from the container.
         return new HttpKernel(
             handler: new RouterRequestHandler(
                 router: $routes,
-                resolver: static function (mixed $handler): mixed {
+                resolver: static function (mixed $handler) use ($services): mixed {
                     [$class, $method] = is_array($handler) && array_is_list($handler) && count($handler) === 2 ? $handler : [$handler, null];
 
-                    if (! is_string($class) || ! class_exists($class) || ! method_exists($class, 'create')) {
+                    if (! is_string($class) || ! class_exists($class)) {
                         return $handler;
                     }
 
-                    return $method === null ? $class::create() : [$class::create(), $method];
+                    $instance = method_exists($class, 'create') ? $class::create() : $services['container']->get($class);
+
+                    return $method === null ? $instance : [$instance, $method];
                 },
             ),
             middleware: [

@@ -4,6 +4,15 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.2.0] — 2026-12-19
+
+### Added
+
+- `kcli new`: a route may point to a class without `create()`, which
+  `config/http.php` takes from the container, so a handler receives the
+  services that providers bind (a database session, for example) through
+  its constructor. A class with `create()` is still built by it.
+
 ## [5.1.0] — 2026-12-18
 
 ### Added
