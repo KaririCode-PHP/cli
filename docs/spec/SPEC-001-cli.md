@@ -47,6 +47,8 @@ application or an adapter package and bound in its container:
 | `check:arfa` | Output only | 0 compliant or P1 only; 1 P0 found or bad `--path`; 2 P1 found with `--fail-on-p1` |
 | `check:ecosystem` | Output only | 0 every comparable package at its minimum; 1 outdated or unknown KaririCode package, or unreadable lock; 2 unknown `--profile` |
 | `check:ecosystem --profile=orders-v1` | Output only | 0 the lock matches a graph exercised in CI; 1 unverified graph or missing lock |
+| `make:migration`, `migrate`, `migrate:status`, `migrate:rollback` | Project ORM recipe decides (preview with `migrate --dry-run`) | Project result; 2 if no project console, 1 if launch fails |
+| `openapi:export` | Project OpenAPI recipe: `public/openapi.json` by default, stdout with `--output=-` | Project result; 2 if no project console, 1 if launch fails |
 | `cache:build` | Nothing itself; the application's `php app.php build` publishes its artifacts | 0 release ID printed; 1 build failed or no release ID; 2 not an application root, or `APP_BUILD` set |
 
 `make:*` except `make:operation` run through `ScaffoldRunner`; `FileWriter`
@@ -54,11 +56,18 @@ checks the whole batch before the first write and never overwrites without
 `--force` (ADR-005, ADR-008). `make:operation` creates its directory
 exclusively and never replaces an existing one.
 
-Explicit project mode (experimental): `kcli --project=<path>` followed by
+The migration and OpenAPI commands above are allowlisted delegates. They run
+the trusted application's `bin/console` in a child PHP process from the current
+directory or the project selected by a leading `--project=PATH`. The CLI
+preserves argument boundaries, streams and child exit status. The project
+owns options, package registration and work; kcli neither loads its autoloader
+in-process nor depends on ORM or OpenAPI to delegate.
+
+Explicit project inspection mode (experimental): `kcli --project=<path>` followed by
 `inspect:container` or `inspect:router` loads the project's
 `kariri.inspect.php` adapter into the CLI process, which executes that
 project's PHP. `--declared` only reports whether the adapter exists (0 or 2).
-Exit 2 for any other command, a missing adapter or an unavailable capability;
+Outside the delegates listed above, exit 2 for any unsupported command, a missing adapter or an unavailable capability;
 1 when the adapter fails to boot or prints while booting.
 
 ## 4. Generated artifacts
@@ -109,7 +118,7 @@ interfaces of their codes; `CliException` takes every failure.
 | Services (`final`, stateless) | 8 generators, `FieldInferenceEngine`, `FileWriter`, `ScaffoldRunner`, `OutputRenderer`, inspectors, `RegexComplianceEngine` |
 | Two-phase service | `GeneratorRegistry` (sealed on first `get()`, ADR-003) |
 | Ports | `Generator`, `Inspector` and the five ports of §2 |
-| Internal (`@internal`, outside the §32.3 promise) | `BuildCacheCommand`, `MakeOperationCommand`, `OrdersProfile`, `ProjectInspection` |
+| Internal (`@internal`, outside the §32.3 promise) | `BuildCacheCommand`, `MakeOperationCommand`, `OrdersProfile`, `ProjectConsole`, `ProjectInspection` |
 
 ## 7. `check:arfa` rules (regex engine, ADR-004)
 

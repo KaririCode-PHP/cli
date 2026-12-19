@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `kcli openapi:export` runs the application's OpenAPI recipe command, preserving
+  its options, stdin, stdout, stderr and exit status, without introducing an
+  OpenAPI runtime dependency into the CLI.
+
 ## [5.2.0] — 2026-12-19
 
 ### Added
