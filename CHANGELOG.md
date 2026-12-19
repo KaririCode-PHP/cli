@@ -20,6 +20,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Fixed
 
+- Generate REST resources that pass strict static analysis without weakening the
+  runtime checks on decoded data or HTTP query parameters.
 - `check:ecosystem` no longer treats malformed or empty KaririCode locks as
   successful. Lock errors requested with `--json` are emitted as one JSON
   object. Established graph output and the `orders-v1` profile are unchanged.

@@ -262,7 +262,7 @@ function verifyApi(string $work, bool $update = false): void
     echo count($files) . " API scaffold files match the snapshot.\n";
 
     $openapi = $work . '/openapi.json';
-    run([PHP_BINARY, 'bin/console', 'openapi:export', '--output=-'], $project, $openapi);
+    run([PHP_BINARY, CLI, 'openapi:export', '--output=-'], $project, $openapi);
     $document = json_decode((string) file_get_contents($openapi), true, flags: JSON_THROW_ON_ERROR);
     $operation = $document['paths']['/books']['get'] ?? null;
     check(is_array($operation) && ($operation['operationId'] ?? null) === 'books.list'
@@ -271,6 +271,8 @@ function verifyApi(string $work, bool $update = false): void
     echo "OpenAPI export and package recipe lock verified.\n";
 
     verifyHttp($project, $work . '/serve.log', api: true);
+    run([PHP_BINARY, CLI, 'make:resource', 'InventoryItem', '--fields=title:string,price:int'], $project, '/dev/stdout');
+    check(is_file($project . '/tests/Resource/InventoryItemResourceTest.php'), 'Expected a generated resource test.');
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
 }
