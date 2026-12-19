@@ -29,6 +29,7 @@ final class ResourceGeneratorTest extends TestCase
             [
                 '/app/src/Resource/Book/BookInput.php',
                 '/app/src/Resource/Book/BookFlow.php',
+                '/app/src/Resource/Book/BookFlowProvider.php',
                 '/app/src/Resource/Book/BookStore.php',
                 '/app/src/Resource/Book/BookNotFoundException.php',
                 '/app/src/Resource/Book/BookResource.php',
@@ -42,11 +43,12 @@ final class ResourceGeneratorTest extends TestCase
             self::assertStringEndsWith("}\n", $file->content, $file->path);
         }
 
-        [, , $store, $missing, $resource, $flowTest, $test] = array_map(static fn(GeneratedFile $file): string => $file->content, $files);
+        [, , , $store, $missing, $resource, $flowTest, $test] = array_map(static fn(GeneratedFile $file): string => $file->content, $files);
         self::assertStringContainsString("\\dirname(__DIR__, 3) . '/var/data/books.json'", $store);
         self::assertStringContainsString("sprintf('No book has the id %d.', \$id)", $missing);
         self::assertStringContainsString("->patch('/books/{id:int}', [BookResource::class, 'update'], 'books.update')", $resource);
         self::assertStringContainsString("new ResourceCollection(rel: 'books'", $resource);
+        self::assertStringContainsString('BookFlowProvider::standalone()', $resource);
         self::assertStringContainsString('namespace App\Tests\Resource;', $flowTest);
         self::assertStringContainsString("['title' => 'text', 'price' => 1]", $test);
         self::assertStringContainsString("['title' => [], 'price' => []]", $test);
@@ -55,7 +57,7 @@ final class ResourceGeneratorTest extends TestCase
     #[Test]
     public function takesTheRouteAndTheDepthItIsGiven(): void
     {
-        [, , $store, , $resource] = array_map(static fn(GeneratedFile $file): string => $file->content, self::generate(['route' => '/shop/catalogue', 'depth' => '4']));
+        [, , , $store, , $resource] = array_map(static fn(GeneratedFile $file): string => $file->content, self::generate(['route' => '/shop/catalogue', 'depth' => '4']));
 
         self::assertStringContainsString("\\dirname(__DIR__, 4) . '/var/data/catalogue.json'", $store);
         self::assertStringContainsString("private const string PATH = '/shop/catalogue';", $resource);

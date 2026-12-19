@@ -16,7 +16,7 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * lists, adds to, shows, updates and removes from (ADR-018).
  *
  * Files, under `<path>/<Name>/` and the tests directory:
- *   - `<Name>Input` and `<Name>Flow`: from FlowGenerator; every body that POST
+ *   - `<Name>Input`, `<Name>Flow` and `<Name>FlowProvider`: from FlowGenerator; every body that POST
  *     and PATCH receive runs this flow, so its #[Sanitize] and #[Validate]
  *     rules decide what is stored;
  *   - `<Name>Store`: the records in one JSON file under `var/data/`, a
@@ -82,13 +82,13 @@ final class ResourceGenerator implements Generator
             options: ['tests' => $tests, 'tests-namespace' => $context->options['tests-namespace'] ?? 'App\\Tests\\Resource'],
         ));
 
-        // FlowGenerator writes the input, the flow and the flow test, in that order.
+        // FlowGenerator writes the input, the flow, the provider and the flow test, in that order.
         return [
-            ...\array_slice($flow, 0, 2),
+            ...\array_slice($flow, 0, 3),
             new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'Store.php', content: $template->store(), label: 'Store'),
             new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'NotFoundException.php', content: $template->notFound(), label: 'Not found'),
             new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'Resource.php', content: $template->resource(array_map(static fn(FieldDescriptor $field): string => $field->camelName(), $context->fields)), label: 'Resource'),
-            ...\array_slice($flow, 2),
+            ...\array_slice($flow, 3),
             new GeneratedFile(
                 path: $tests . \DIRECTORY_SEPARATOR . $name . 'ResourceTest.php',
                 content: $template->test(

@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Core\Command\Make;
 
 use KaririCode\Cli\Core\Application\InputValue;
 use KaririCode\Cli\Core\Application\ScaffoldRunner;
+use KaririCode\Cli\Core\Application\WriteOutcome;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Enum\GeneratorTarget;
@@ -159,11 +160,33 @@ final class MakeFlowCommand implements Command
                 options: $options,
             );
 
-            (new ScaffoldRunner($this->generators))->run($context, $output);
+            $files = (new ScaffoldRunner($this->generators))->run($context, $output);
         } catch (ExceptionInterface $e) {
             return ScaffoldRunner::report($e, $output);
         }
 
+        if (! $context->dryRun && array_any($files, static fn(WriteOutcome $file): bool => str_ends_with($file->path, $context->className . 'FlowProvider.php'))) {
+            self::next($context, $output);
+        }
+
         return ExitCode::Success;
+    }
+
+    private static function next(GeneratorContext $context, Output $output): void
+    {
+        $name   = $context->className;
+        $prefix = $context->fullyQualifiedClassName() . '\\' . $name;
+
+        $output->writeln("Add new \\{$prefix}FlowProvider() to \$providers in config/container.php for the application's providers.");
+
+        if (isset($context->options['http'])) {
+            [$method, $route] = explode(':', $context->options['http'], 2) + [1 => ''];
+            $method           = strtolower($method);
+            $output->writeln("Add to config/routes.php: ->{$method}('{$route}', \\{$prefix}Http::class)");
+        }
+
+        if (isset($context->options['console'])) {
+            $output->writeln("Add to config/commands.php: \\{$prefix}Console::class");
+        }
     }
 }

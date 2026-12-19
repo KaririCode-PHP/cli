@@ -25,7 +25,7 @@ final class FlowGeneratorTest extends TestCase
         $files = self::generate('sku:string,quantity:int,price:money,gift:bool,tags:array', ['http' => 'post:/orders', 'console' => 'orders:place']);
 
         self::assertSame(
-            ['/app/src/Flow/PlaceOrder/PlaceOrderInput.php', '/app/src/Flow/PlaceOrder/PlaceOrderFlow.php', '/app/src/Flow/PlaceOrder/PlaceOrderHttp.php', '/app/src/Flow/PlaceOrder/PlaceOrderConsole.php', '/app/tests/Flow/PlaceOrderFlowTest.php'],
+            ['/app/src/Flow/PlaceOrder/PlaceOrderInput.php', '/app/src/Flow/PlaceOrder/PlaceOrderFlow.php', '/app/src/Flow/PlaceOrder/PlaceOrderFlowProvider.php', '/app/src/Flow/PlaceOrder/PlaceOrderHttp.php', '/app/src/Flow/PlaceOrder/PlaceOrderConsole.php', '/app/tests/Flow/PlaceOrderFlowTest.php'],
             array_map(static fn(GeneratedFile $file): string => str_replace('\\', '/', $file->path), $files),
         );
 
@@ -34,15 +34,22 @@ final class FlowGeneratorTest extends TestCase
             self::assertStringEndsWith("}\n", $file->content, $file->path);
         }
 
-        [$input, $flow, $http, $console, $test] = array_map(static fn(GeneratedFile $file): string => $file->content, $files);
+        [$input, $flow, $provider, $http, $console, $test] = array_map(static fn(GeneratedFile $file): string => $file->content, $files);
 
         self::assertStringContainsString('final readonly class PlaceOrderInput', $input);
         self::assertStringNotContainsString('MapInput', $input);
-        self::assertStringContainsString("Stage::data('handle', self::handle(...))", $flow);
+        self::assertStringContainsString("Stage::data('handle', PlaceOrderFlow::handle(...))", $provider);
+        self::assertStringNotContainsString('AttributeSanitizer', $flow);
+        self::assertStringNotContainsString('AttributeValidator', $flow);
+        self::assertStringNotContainsString('::create()', $http);
+        self::assertStringNotContainsString('PlaceOrderFlow::create()', $console);
+        self::assertStringContainsString('->bind(abstract: self::FLOW, concrete: self::fromContainer(...), singleton: true)', $provider);
         self::assertStringContainsString('public static function handle(PlaceOrderInput $input): PlaceOrderInput', $flow);
-        self::assertStringContainsString('$priceValue = \is_int($priceValue) ? (float) $priceValue : $priceValue;', $flow);
+        self::assertStringContainsString('$priceValue = \is_int($priceValue) ? (float) $priceValue : $priceValue;', $provider);
         self::assertStringContainsString('new FlowHandler(', $http);
         self::assertStringContainsString("'orders:place'", $console);
+        self::assertStringContainsString('$services->get(AttributeSanitizer::class)', $provider);
+        self::assertStringContainsString('$services->get(AttributeValidator::class)', $provider);
         self::assertStringContainsString("new ServerRequest('POST', '/orders'", $test);
         self::assertStringContainsString("\$console->run('orders:place'", $test);
     }
@@ -52,8 +59,8 @@ final class FlowGeneratorTest extends TestCase
     {
         $files = self::generate('email:email', []);
 
-        self::assertSame(['Flow input', 'Flow', 'Flow test'], array_map(static fn(GeneratedFile $file): string => $file->label, $files));
-        self::assertStringNotContainsString('Edge', $files[2]->content);
+        self::assertSame(['Flow input', 'Flow', 'Flow provider', 'Flow test'], array_map(static fn(GeneratedFile $file): string => $file->label, $files));
+        self::assertStringNotContainsString('Edge', $files[3]->content);
     }
 
     /** @param array<string, string> $options */

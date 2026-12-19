@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Generate the business stage separately from preparation and transport
+  composition. New starters resolve the generated HTTP and console adapters
+  from the same registered flow; existing generated files stay untouched.
+
 ## [5.2.0] — 2026-12-19
 
 ### Added

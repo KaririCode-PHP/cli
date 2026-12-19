@@ -242,7 +242,7 @@ final readonly class ResourceTemplate
 
                 public static function create(?{$this->name}Store \$store = null): self
                 {
-                    return new self(store: \$store ?? {$this->name}Store::create(), flow: {$this->name}Flow::create());
+                    return new self(store: \$store ?? {$this->name}Store::create(), flow: {$this->name}FlowProvider::standalone());
                 }
 
                 /** GET {$this->route}: one page, with its first, prev, next and last links. */
