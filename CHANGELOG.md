@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.4.0] — 2026-12-19
+
+### Added
+
+- `kcli openapi:export` runs the application's OpenAPI recipe command, preserving
+  its options, stdin, stdout, stderr and exit status, without introducing an
+  OpenAPI runtime dependency into the CLI.
+
 ### Changed
 
 - Generate the business stage separately from preparation and transport
@@ -15,13 +23,6 @@ All notable changes to this package are documented here. The format follows [Kee
 - `check:ecosystem` no longer treats malformed or empty KaririCode locks as
   successful. Lock errors requested with `--json` are emitted as one JSON
   object. Established graph output and the `orders-v1` profile are unchanged.
-
-
-### Added
-
-- `kcli openapi:export` runs the application's OpenAPI recipe command, preserving
-  its options, stdin, stdout, stderr and exit status, without introducing an
-  OpenAPI runtime dependency into the CLI.
 
 ## [5.3.1] — 2026-12-19
 

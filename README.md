@@ -217,9 +217,10 @@ kcli serve
 
 The generated `GET /books` route uses RestApi's responder through the
 container. The preset requires OpenAPI 3.1.2 or later in the 3.x line.
-From the project directory, run `php bin/console openapi:export --output=-`
-to inspect the schema without writing a file. OpenAPI reads the same route
-registry as the application, not a parallel route list.
+With `kcli` 5.4 or later, run `kcli openapi:export --output=-` from the project
+directory to inspect the schema without writing a file. OpenAPI reads the same
+route registry as the application, not a parallel route list. On `kcli` 5.3,
+run `php bin/console openapi:export --output=-` directly.
 
 The explicit API choice installs its packages and applies their recipes before
 publication. Its package configuration and export command are not templates
@@ -579,8 +580,9 @@ whose code you trust.
 
 ## OpenAPI export
 
-From a trusted application, install the official recipe with `kcli add openapi`.
-Then run:
+`kcli openapi:export` requires `kcli` 5.4 or later and the official OpenAPI
+recipe. The API preset installs it for you. In an existing trusted application
+without it, run `kcli add openapi` first. Then run:
 
 ```bash
 kcli openapi:export
