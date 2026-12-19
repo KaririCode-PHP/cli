@@ -12,7 +12,7 @@ Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projec
 
 `kcli` is the developer CLI of the KaririCode Framework. It scaffolds Spec
 V4.3.3 types, inspects an application through ports it owns, and checks a
-source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
+source tree against ARFA 1.3 / Spec V4.3.3 rules. Native commands implement
 `KaririCode\Console\Contract\Command` directly, with no base class
 (ADR-001).
 
@@ -25,6 +25,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 - [Code generation](#code-generation)
 - [Inspection](#inspection)
 - [Compliance checking](#compliance-checking)
+- [Database migrations](#database-migrations)
 - [Compile a trusted application](#compile-a-trusted-application)
 - [Limits](#limits)
 - [Architecture](#architecture)
@@ -52,6 +53,7 @@ source tree against ARFA 1.3 / Spec V4.3.3 rules. Every command implements
 | Inspection | `inspect:container`, `inspect:router`, `inspect:ast`, `inspect:diagnostics` | read the application through adapters you bind (ADR-011); `--project` loads a trusted project's adapter (experimental) |
 | Compliance | `check:arfa` | regex engine built in; AST engines plug in through `ComplianceEngine` |
 | Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
+| Database migrations | `make:migration`, `migrate`, `migrate:status`, `migrate:rollback` | runs the project console with the installed ORM recipe |
 | Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
 Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1,
@@ -428,6 +430,33 @@ kcli check:ecosystem --json
 For the [orders example](https://github.com/KaririCode-PHP/examples/tree/c5b7e0f5fd98e9c4cc102ab8b6fc1a80701f7b44/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the native HTTP, previous locked and minimum graphs exercised in CI. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
 
 To update the profile, review the lock diff, update the pinned examples revision and expected hashes, and rerun both sets of application tests on both PHP versions. Keep the previous profile and its lock together for rollback.
+
+## Database migrations
+
+In a trusted application created by `kcli new`, install the ORM recipe once.
+The application's `.env` selects the database; the recipe uses `var/app.sqlite`
+when `DATABASE_URL` is not set.
+
+```bash
+kcli add orm
+kcli make:migration "Create books table"
+# Edit the generated migration in database/migrations.
+kcli migrate:status
+kcli migrate --dry-run
+kcli migrate
+```
+
+Use `kcli migrate:rollback` only when you intend to revert the last applied
+migration and have checked its down operation. To run from another directory,
+put `--project=PATH` before the command, for example
+`kcli --project=./books migrate:status`.
+
+These commands run the selected application's `bin/console`. The ORM owns
+the migrations, database connection, options, and exit status. Individual
+command help is available as `kcli migrate --help`; to list all commands
+registered by the project, use `php bin/console list`. Existing scripts using
+`php bin/console migrate` still work. Only run these commands in a project
+whose code you trust.
 
 ## Compile a trusted application
 

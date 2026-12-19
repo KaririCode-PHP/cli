@@ -3,6 +3,11 @@
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+
+- Run the project ORM migrations through `kcli make:migration`, `migrate`,
+  `migrate:status`, and `migrate:rollback`, without adding an ORM dependency
+  to the CLI.
 
 ## [5.1.0] — 2026-12-18
 
