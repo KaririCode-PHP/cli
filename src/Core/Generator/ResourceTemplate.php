@@ -106,13 +106,21 @@ final readonly class ResourceTemplate
                 /** @return array{next: int, records: array<int, array<string, mixed>>} */
                 private function load(): array
                 {
-                    \$data = is_file(\$this->file) ? json_decode((string) file_get_contents(\$this->file), true, 512, JSON_THROW_ON_ERROR) : [];
-                    \$data = \\is_array(\$data) ? \$data : [];
+                    /** @var mixed \$decoded */
+                    \$decoded = is_file(\$this->file) ? json_decode((string) file_get_contents(\$this->file), true, 512, JSON_THROW_ON_ERROR) : [];
+                    \$data = \\is_array(\$decoded) ? \$decoded : [];
+                    /** @var mixed \$next */
                     \$next = \$data['next'] ?? 1;
+                    /** @var mixed \$entries */
+                    \$entries = \$data['records'] ?? null;
                     \$records = [];
-                    foreach (\\is_array(\$data['records'] ?? null) ? \$data['records'] : [] as \$id => \$record) {
-                        if (\\is_int(\$id) && \\is_array(\$record)) {
-                            \$records[\$id] = self::fields(\$record);
+                    if (\\is_array(\$entries)) {
+                        foreach (\\array_keys(\$entries) as \$id) {
+                            /** @var mixed \$record */
+                            \$record = \$entries[\$id];
+                            if (\\is_int(\$id) && \\is_array(\$record)) {
+                                \$records[\$id] = self::fields(\$record);
+                            }
                         }
                     }
 
@@ -137,9 +145,9 @@ final readonly class ResourceTemplate
                 private static function fields(array \$record): array
                 {
                     \$fields = [];
-                    foreach (\$record as \$key => \$value) {
+                    foreach (\\array_keys(\$record) as \$key) {
                         if (\\is_string(\$key)) {
-                            \$fields[\$key] = \$value;
+                            \$fields += [\$key => \$record[\$key]];
                         }
                     }
 
@@ -341,6 +349,7 @@ final readonly class ResourceTemplate
                 /** @return array<string, mixed>|null the fields that the flow accepted, or null when it rejected them */
                 private static function fieldsOf(FlowResult \$result): ?array
                 {
+                    /** @var mixed \$input */
                     \$input = \$result->run?->state->data;
 
                     return \$input instanceof {$this->name}Input ? [{$fields}] : null;
@@ -355,6 +364,7 @@ final readonly class ResourceTemplate
 
                 private static function page(ServerRequestInterface \$request, string \$key, int \$default): int
                 {
+                    /** @var mixed \$page */
                     \$page = \$request->getQueryParams()['page'] ?? null;
                     \$value = \\is_array(\$page) ? filter_var(\$page[\$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
 
