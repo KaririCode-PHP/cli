@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Core\Generator;
 use KaririCode\Cli\Contract\Generator;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\Enum\ProjectPreset;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 
@@ -256,7 +257,7 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
-        use App\Flow\Subscribe\SubscribeHttp;
+        {{handler-import}}
         use KaririCode\Http\Core\Message\Response;
         use KaririCode\Http\Core\Message\Stream;
         use KaririCode\Router\Core\RouteRegistry;
@@ -265,7 +266,7 @@ final readonly class ProjectGenerator
         // the edge; add its line here.
         return new RouteRegistry()
             ->get('/health', static fn (): Response => new Response(headers: ['Content-Type' => 'application/json'], body: Stream::fromString('{"status":"ok"}')))
-            ->post('/subscriptions', SubscribeHttp::class);
+            {{resource-route}};
 
         PHP;
 
@@ -457,10 +458,37 @@ final readonly class ProjectGenerator
     ) {}
 
     /** @return list<GeneratedFile> */
-    public function generate(string $directory, string $package): array
+    public function generate(string $directory, string $package, ProjectPreset $preset = ProjectPreset::Minimal): array
     {
-        $name = substr($package, (int) strpos($package, '/') + 1);
-        $flow = $this->flows->generate(new GeneratorContext(
+        $name    = substr($package, (int) strpos($package, '/') + 1);
+        $api     = $preset === ProjectPreset::Api;
+        $starter = $api ? ApiStarter::files($directory) : $this->subscribe($directory);
+        $readme  = $api ? ApiStarter::README : self::README;
+
+        return [
+            new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package, $preset), label: 'Composer manifest'),
+            new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
+            new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
+            new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::CONTAINER, label: 'Container'),
+            new GeneratedFile(path: self::path($directory, 'config/packages/.gitkeep'), content: '', label: 'Package files'),
+            new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
+            new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::routes($preset), label: 'Routes'),
+            new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: $api ? "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n" : self::COMMANDS, label: 'Commands'),
+            ...$starter,
+            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
+            new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
+            new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
+            new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
+            new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
+            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
+            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, $readme), label: 'Read me'),
+        ];
+    }
+
+    /** @return list<GeneratedFile> */
+    private function subscribe(string $directory): array
+    {
+        return $this->flows->generate(new GeneratorContext(
             className: 'Subscribe',
             namespace: 'App\\Flow',
             target: GeneratorTarget::Flow,
@@ -470,34 +498,34 @@ final readonly class ProjectGenerator
             options: ['http' => 'POST:/subscriptions', 'console' => 'subscribe', 'tests' => self::path($directory, 'tests/Flow'), 'tests-namespace' => 'App\\Tests\\Flow'],
         ));
 
-        return [
-            new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package), label: 'Composer manifest'),
-            new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
-            new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
-            new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::CONTAINER, label: 'Container'),
-            new GeneratedFile(path: self::path($directory, 'config/packages/.gitkeep'), content: '', label: 'Package files'),
-            new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
-            new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::ROUTES, label: 'Routes'),
-            new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: self::COMMANDS, label: 'Commands'),
-            ...$flow,
-            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
-            new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
-            new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
-            new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
-            new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
-            new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
-            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, self::README), label: 'Read me'),
-        ];
     }
 
-    private static function composer(string $package): string
+    private static function routes(ProjectPreset $preset): string
     {
+        return match ($preset) {
+            ProjectPreset::Api => strtr(self::ROUTES, [
+                '{{handler-import}}' => 'use App\Resource\BookCatalog;',
+                '{{resource-route}}' => "->get('/books', BookCatalog::class, 'books.list')",
+            ]),
+            ProjectPreset::Minimal => strtr(self::ROUTES, [
+                '{{handler-import}}' => 'use App\Flow\Subscribe\SubscribeHttp;',
+                '{{resource-route}}' => "->post('/subscriptions', SubscribeHttp::class)",
+            ]),
+        };
+    }
+
+    private static function composer(string $package, ProjectPreset $preset): string
+    {
+        $require = self::REQUIRE + $preset->requirements();
+        if ($preset !== ProjectPreset::Minimal) {
+            ksort($require);
+        }
         $manifest = [
             'name'         => $package,
             'description'  => 'A KaririCode application',
             'type'         => 'project',
             'license'      => 'proprietary',
-            'require'      => self::REQUIRE,
+            'require'      => $require,
             'require-dev'  => ['phpunit/phpunit' => '^11.5'],
             'autoload'     => ['psr-4' => ['App\\' => 'src/']],
             'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],

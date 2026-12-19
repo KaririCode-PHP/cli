@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\ValueObject;
 
+use KaririCode\Cli\Enum\ProjectPreset;
+
 /**
  * Selects opt-in steps executed before a new project is published.
  *
@@ -19,7 +21,7 @@ namespace KaririCode\Cli\ValueObject;
  */
 final readonly class ProjectSetup
 {
-    public function __construct(public bool $composer, public bool $git) {}
+    public function __construct(public bool $composer, public bool $git, public ProjectPreset $preset = ProjectPreset::Minimal) {}
 
     public function staged(): bool
     {

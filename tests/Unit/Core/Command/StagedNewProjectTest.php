@@ -176,21 +176,84 @@ final class StagedNewProjectTest extends TestCase
         self::assertContains('  composer install', $this->output->lines);
     }
 
-    /** @return iterable<string, array{string, array<string, bool>}> */
+    #[Test]
+    public function apiPreviewShowsThePresetWithoutInvokingComposer(): void
+    {
+        $composer = $this->createMock(ComposerRunner::class);
+        $composer->expects(self::never())->method('run');
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, ['preset' => 'api', 'dry-run' => true]));
+        self::assertSame(['.', '..'], scandir('.'));
+        self::assertStringContainsString('Would apply the package recipes', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function refusesToPublishApiIfAnInstalledPackageHasNoRecipe(): void
+    {
+        $composer = $this->createMock(ComposerRunner::class);
+        $composer->expects(self::once())->method('run')->willReturnCallback(
+            static function (array $arguments, string $stage): int {
+                self::writeAutoload($stage);
+                mkdir($stage . '/vendor/kariricode/openapi', 0o755, recursive: true);
+                file_put_contents($stage . '/vendor/kariricode/openapi/composer.json', '{"name":"kariricode/openapi"}');
+
+                return 0;
+            },
+        );
+
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, ['preset' => 'api']));
+        self::assertSame(['.', '..'], scandir('.'));
+        self::assertStringContainsString('CLI_8921', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function stagedInstallAllowsExplicitlySkippingGit(): void
+    {
+        $composer = $this->createMock(ComposerRunner::class);
+        $composer->expects(self::once())->method('run')->willReturnCallback(
+            static function (array $arguments, string $stage): int {
+                self::writeAutoload($stage);
+
+                return 0;
+            },
+        );
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, ['install' => true, 'no-git' => true], '  SampleApp  '));
+        self::assertFileExists('SampleApp/composer.json');
+        self::assertDirectoryDoesNotExist('SampleApp/.git');
+    }
+
+    #[Test]
+    public function declaresThePresetValueAndAllOtherSetupOptionsAsFlags(): void
+    {
+        $command    = new NewProjectCommand(new GeneratorRegistry());
+        $definition = new ConcreteInputDefinition();
+        $command->configure($definition);
+
+        self::assertTrue($definition->getArgument('directory')->required);
+        self::assertTrue($definition->getOption('preset')->acceptsValue);
+        foreach (['dry-run', 'install', 'no-install', 'git', 'no-git', 'force'] as $flag) {
+            self::assertFalse($definition->getOption($flag)->acceptsValue, $flag);
+        }
+    }
+
+    /** @return iterable<string, array{string, array<string, bool|string>}> */
     public static function invalidRequests(): iterable
     {
         yield 'current directory' => ['.', ['install' => true]];
         yield 'parent path' => ['../outside', ['install' => true]];
         yield 'absolute path' => ['/tmp/outside', ['install' => true]];
         yield 'reserved Windows name' => ['NUL', ['install' => true]];
-        yield 'lower-case reserved device' => ['nul', ['install' => true]];
         yield 'force' => ['app', ['install' => true, 'force' => true]];
         yield 'contradictory flags' => ['app', ['install' => true, 'no-install' => true]];
         yield 'contradictory Git flags' => ['app', ['git' => true, 'no-git' => true]];
         yield 'Git with force' => ['app', ['git' => true, 'force' => true]];
+        yield 'unknown preset' => ['app', ['preset' => 'unknown']];
+        yield 'lower-case reserved device' => ['nul', ['install' => true]];
+        yield 'API without recipes' => ['app', ['preset' => 'api', 'no-install' => true]];
     }
 
-    /** @param array<string, bool> $options */
+    /** @param array<string, bool|string> $options */
     #[Test]
     #[DataProvider('invalidRequests')]
     public function rejectsInvalidRequestsWithoutWriting(string $name, array $options): void
@@ -199,10 +262,16 @@ final class StagedNewProjectTest extends TestCase
         $composer->expects(self::never())->method('run');
 
         self::assertSame(ExitCode::Invalid, $this->dispatch($composer, $options, $name));
+        $message = match ($options['preset'] ?? null) {
+            'api'     => 'The API preset needs its installed package recipes.',
+            'unknown' => 'Unknown preset.',
+            default   => 'Use --install or --git with a new directory name',
+        };
+        self::assertStringContainsString($message, implode("\n", $this->output->lines));
         self::assertSame(['.', '..'], scandir('.'));
     }
 
-    /** @param array<string, bool> $options */
+    /** @param array<string, bool|string> $options */
     private function dispatch(ComposerRunner $composer, array $options, string $name = 'app'): ExitCode
     {
         $command    = new NewProjectCommand(new GeneratorRegistry(), new ProjectInstaller($composer));

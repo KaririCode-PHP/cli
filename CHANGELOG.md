@@ -11,6 +11,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `kcli new --preset=api` builds a read-only book catalog on the application skeleton,
+  with official RestApi and OpenAPI recipes and a strict generation-matrix lane.
 - `kcli new --git` initializes a local repository and records only generated files
   when Git has a configured identity. Git and Composer remain independent opt-ins.
 - `kcli new --install` installs dependencies in a staging directory before

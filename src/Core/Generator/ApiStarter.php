@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Cli\Core\Generator;
+
+use KaririCode\Cli\ValueObject\GeneratedFile;
+
+/**
+ * Supplies only the API-specific files for the shared application skeleton.
+ *
+ * Preconditions: the API preset installs RestApi and OpenAPI before publication.
+ * Thread-safety: immutable templates.
+ * Side effects: none; files are returned to the scaffold pipeline.
+ * Example:
+ *     kcli new catalog --preset=api
+ *
+ * References: ADR-019, ADR-024, kariricode/rest-api, kariricode/openapi.
+ * @see https://spec.openapis.org/oas/v3.1.2.html
+ * @internal
+ */
+final readonly class ApiStarter
+{
+    private const string RESOURCE = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace App\Resource;
+
+        use KaririCode\Hateoas\Core\Link\Link;
+        use KaririCode\Hateoas\Core\Resource\Resource;
+        use KaririCode\Hateoas\Core\Resource\ResourceCollection;
+        use KaririCode\OpenApi\Attribute\Operation;
+        use KaririCode\OpenApi\Attribute\Response;
+        use KaririCode\RestApi\Core\Responder;
+        use Psr\Http\Message\ResponseInterface;
+        use Psr\Http\Message\ServerRequestInterface;
+
+        final readonly class {{class}}
+        {
+            public function __construct(private Responder $responder)
+            {
+            }
+
+            #[Operation(summary: 'List books', tags: ['Catalog'])]
+            #[Response(status: 200, description: 'The catalog in the negotiated representation')]
+            #[Response(status: 406, description: 'The requested representation is not supported')]
+            public function __invoke(ServerRequestInterface $request): ResponseInterface
+            {
+                $book = new Resource(
+                    state: ['sku' => 'BOOK-01', 'name' => 'Designing APIs', 'priceInCents' => 1290],
+                    type: 'books',
+                    id: 'BOOK-01',
+                );
+                $catalog = new ResourceCollection(
+                    rel: 'books',
+                    items: [$book],
+                    links: [new Link(rel: 'self', href: '/books')],
+                );
+
+                return $this->responder->ok($request, $catalog);
+            }
+        }
+
+        PHP;
+
+    private const string TEST = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        namespace App\Tests;
+
+        use KaririCode\Framework\Core\Http\HttpKernel;
+        use KaririCode\Http\Core\Message\ServerRequest;
+        use PHPUnit\Framework\Attributes\Test;
+        use PHPUnit\Framework\TestCase;
+
+        final class {{class}} extends TestCase
+        {
+            #[Test]
+            public function returnsTheCatalogAndDiscoveryLinkAsHal(): void
+            {
+                $kernel = self::kernel();
+                $response = $kernel->handle(new ServerRequest('GET', '/books', headers: ['Accept' => 'application/hal+json']));
+
+                self::assertSame(200, $response->getStatusCode());
+                self::assertStringStartsWith('application/hal+json', $response->getHeaderLine('Content-Type'));
+                self::assertStringContainsString('"BOOK-01"', (string) $response->getBody());
+                self::assertStringContainsString('"/books"', (string) $response->getBody());
+            }
+
+            #[Test]
+            public function explainsAnUnsupportedRepresentation(): void
+            {
+                $kernel = self::kernel();
+                $response = $kernel->handle(new ServerRequest('GET', '/books', headers: ['Accept' => 'text/plain']));
+
+                self::assertSame(406, $response->getStatusCode());
+                self::assertStringStartsWith('application/problem+json', $response->getHeaderLine('Content-Type'));
+            }
+
+            private static function kernel(): HttpKernel
+            {
+                $kernel = require \dirname(__DIR__) . '/config/http.php';
+                self::assertInstanceOf(HttpKernel::class, $kernel);
+
+                return $kernel;
+            }
+        }
+
+        PHP;
+
+    public const string README = <<<'MD'
+        # {{name}}
+
+        A read-only book catalog built with KaririCode. Start the local
+        server from this directory:
+
+        ```bash
+        kcli serve
+        ```
+
+        In another terminal, ask for HAL so you can see the books and their
+        collection link:
+
+        ```bash
+        curl -i -H 'Accept: application/hal+json' http://127.0.0.1:8000/books
+        php bin/console openapi:export --output=-
+        composer test
+        ```
+
+        The first command returns HTTP 200. Try changing the Accept header to
+        `text/plain`: the same URL returns 406 Problem Details. The second
+        command describes the registered routes without writing a file.
+        Remove `--output=-` to publish the document locally at
+        `public/openapi.json`.
+
+        - `config/routes.php` maps `GET /books` to `BookCatalog`.
+        - `src/Resource/BookCatalog.php` declares the OpenAPI operation and
+          returns a collection through the RestApi responder injected by the container.
+        - `config/packages/` and `src/Console/OpenApiExportCommand.php` come
+          from the installed packages' recipes. `kariricode.lock` records them.
+        - `tests/BookCatalogTest.php` checks HAL and an unsupported media type.
+          Use `kcode --no-docker init` and `kcode --no-docker quality` for the
+          full DevKit checks (PHPStan max, Psalm 1, style and tests).
+
+        To make your first change, add another in-memory book and update the
+        test before replacing the fixture with your real data source. This
+        preset deliberately does not generate a database, authentication or
+        write endpoints. The PHP development server is not a deployment target.
+
+        MD;
+
+    /** @return list<GeneratedFile> */
+    public static function files(string $directory): array
+    {
+        return [
+            new GeneratedFile(path: $directory . '/src/Resource/BookCatalog.php', content: str_replace('{{class}}', 'BookCatalog', self::RESOURCE), label: 'Catalog resource'),
+            new GeneratedFile(path: $directory . '/tests/BookCatalogTest.php', content: str_replace('{{class}}', 'BookCatalogTest', self::TEST), label: 'Catalog HTTP contract test'),
+        ];
+    }
+}
