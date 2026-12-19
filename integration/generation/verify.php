@@ -153,6 +153,11 @@ function verify(array $arguments, string $work): void
     verifyHttp($project, $work . '/serve.log');
     run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
 
+    $phpstan = (string) file_get_contents($project . '/phpstan.neon.dist');
+    $psalm = (string) file_get_contents($project . '/.kcode/psalm.xml');
+    check(preg_match('/^\h*level:\h+max\h*$/m', $phpstan) === 1, 'The scaffold must configure PHPStan at max.');
+    check(str_contains($psalm, 'errorLevel="1"'), 'The scaffold must configure Psalm at level 1.');
+
     $reportPath = $work . '/quality.json';
     try {
         run(['kcode', '--no-docker', 'quality', '--json'], $project, $reportPath);

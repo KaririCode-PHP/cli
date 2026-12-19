@@ -84,21 +84,30 @@ final readonly class ProjectGenerator
 
         // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
         // router, 422 from a flow, 500 for the rest, which is also logged. A route
-        // points to a class, or to [the class, one of its methods]: a class with
-        // create() is built by it, any other comes from the container.
+        // points to a class, or to [the class, one of its methods]: a callable
+        // static create() takes precedence; otherwise use the container.
         return new HttpKernel(
             handler: new RouterRequestHandler(
                 router: $routes,
                 resolver: static function (mixed $handler) use ($services): mixed {
-                    [$class, $method] = is_array($handler) && array_is_list($handler) && count($handler) === 2 ? $handler : [$handler, null];
+                    $pair = is_array($handler) && array_is_list($handler) && count($handler) === 2;
+                    /** @var mixed $class */
+                    $class = $pair ? $handler[0] : $handler;
 
                     if (! is_string($class) || ! class_exists($class)) {
                         return $handler;
                     }
 
-                    $instance = method_exists($class, 'create') ? $class::create() : $services['container']->get($class);
+                    $factory = [$class, 'create'];
+                    if (method_exists($class, 'create') && is_callable($factory)) {
+                        /** @var mixed $instance */
+                        $instance = $factory();
+                    } else {
+                        /** @var mixed $instance */
+                        $instance = $services['container']->get($class);
+                    }
 
-                    return $method === null ? $instance : [$instance, $method];
+                    return $pair && $handler[1] !== null ? [$instance, $handler[1]] : $instance;
                 },
             ),
             middleware: [
@@ -218,6 +227,10 @@ final readonly class ProjectGenerator
         $packages = glob(__DIR__ . '/packages/*.php');
 
         foreach ($packages === false ? [] : $packages as $file) {
+            if (! is_file($file)) {
+                continue;
+            }
+
             /** @var Closure(EnvironmentResolver): array{providers?: list<ServiceProvider>, commands?: list<string>, middleware?: list<string>} $package */
             $package = require $file;
             $declared = $package($environment);
@@ -294,6 +307,35 @@ final readonly class ProjectGenerator
 
         XML;
 
+    private const string DEVKIT = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        return [
+            'root_configs' => true,
+            'psalm_level' => 1,
+            'source_dirs' => ['src', 'tests'],
+            'tools' => [
+                'phpunit' => '11.5.56',
+                'phpstan' => '2.3.7',
+                'psalm' => '6.19.1',
+                'php-cs-fixer' => '3.95.27',
+            ],
+        ];
+
+        PHP;
+
+    private const string PHPSTAN = <<<'NEON'
+        parameters:
+            level: max
+            paths:
+                - src
+                - tests
+            tmpDir: .kcode/build/.phpstan
+
+        NEON;
+
     private const string README = <<<'MD'
         # {{name}}
 
@@ -332,6 +374,19 @@ final readonly class ProjectGenerator
         ```bash
         composer test
         ```
+
+        For the same four quality checks as the generator matrix, install
+        [KaririCode DevKit](https://github.com/KaririCode-PHP/devkit) and run:
+
+        ```bash
+        kcode --no-docker init
+        kcode --no-docker quality
+        ```
+
+        PHPStan runs at its maximum level and Psalm at level 1, on both
+        application source and tests. The HTTP smoke test exercises the boot
+        files separately. DevKit keeps its toolchain in the ignored `.kcode/`
+        directory and uses the generated PHPUnit configuration.
 
         ## Where things are
 
@@ -427,6 +482,8 @@ final readonly class ProjectGenerator
             ...$flow,
             new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
+            new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
+            new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
             new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
             new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
             new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, self::README), label: 'Read me'),

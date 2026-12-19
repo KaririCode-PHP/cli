@@ -3,6 +3,12 @@
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+
+- Generate strict PHPStan and Psalm configuration for new applications and
+  handle the HTTP JSON boundary without a static-analysis suppression.
+  The generation matrix checks the configured levels and runs all four tools.
+
 ### Added
 
 - Record the project-generation baseline and run the generated application in
