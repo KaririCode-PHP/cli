@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Command\Project;
 
 use KaririCode\Cli\Core\Application\InputValue;
+use KaririCode\Cli\Core\Application\ProjectInstaller;
 use KaririCode\Cli\Core\Application\ScaffoldRunner;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Generator\ProjectGenerator;
+use KaririCode\Cli\Core\Recipe\ProcessComposerRunner;
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
@@ -56,6 +58,7 @@ final class NewProjectCommand implements Command
 
     public function __construct(
         private readonly GeneratorRegistry $generators,
+        private readonly ProjectInstaller $installer = new ProjectInstaller(new ProcessComposerRunner()),
     ) {}
 
     #[\Override]
@@ -75,6 +78,18 @@ final class NewProjectCommand implements Command
         ));
 
         $definition->addOption(new OptionDescriptor(
+            name: 'install',
+            description: 'Install dependencies before publishing a new project directory',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
+            name: 'no-install',
+            description: 'Generate only (the default in 5.x)',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
             name: 'force',
             description: 'Overwrite files that exist',
             shortcut: 'f',
@@ -86,28 +101,65 @@ final class NewProjectCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        $typed     = trim(InputValue::argument($input, 'directory'));
+        $typed   = trim(InputValue::argument($input, 'directory'));
+        $dryRun  = InputValue::flag($input, 'dry-run');
+        $force   = InputValue::flag($input, 'force');
+        $install = InputValue::flag($input, 'install');
+
+        if ($install && !self::validInstallRequest(input: $input, name: $typed, force: $force)) {
+            $output->errorOutput->writeln('Use --install with a new directory name such as hello-api, without --force or --no-install.');
+
+            return ExitCode::Invalid;
+        }
+
         $directory = $typed === '.' ? rtrim((string) getcwd(), '/\\') : ScaffoldRunner::outputPath($typed);
-        $dryRun    = InputValue::flag($input, 'dry-run');
 
         try {
-            $files = new ProjectGenerator($this->generators->get(GeneratorTarget::Flow))->generate($directory, self::package($directory));
+            $generator = new ProjectGenerator($this->generators->get(GeneratorTarget::Flow));
+            $package   = self::package($directory);
 
-            ScaffoldRunner::write(files: $files, dryRun: $dryRun, force: InputValue::flag($input, 'force'), output: $output);
+            if ($install && !$dryRun) {
+                $result = $this->installer->install(
+                    generate: static fn(string $stage): array => $generator->generate($stage, $package),
+                    target: $directory,
+                    output: $output,
+                );
+                if (!$result->isSuccess()) {
+                    return $result;
+                }
+            } else {
+                ScaffoldRunner::write(files: $generator->generate($directory, $package), dryRun: $dryRun, force: $force, output: $output);
+            }
         } catch (ExceptionInterface $e) {
             return ScaffoldRunner::report($e, $output);
         }
 
-        if (!$dryRun) {
-            $output->writeln('');
-            $output->writeln('<info>✓</info> Application: ' . AnsiFormatter::escape($directory));
-            $output->writeln('');
-            $output->writeln('  cd ' . AnsiFormatter::escape($typed));
-            $output->writeln('  composer install');
-            $output->writeln('  kcli serve');
+        if ($dryRun) {
+            if ($install) {
+                $output->writeln('Would install dependencies with Composer and publish the project. No process was started.');
+            }
+        } else {
+            self::nextSteps(directory: $directory, name: $typed, installed: $install, output: $output);
         }
 
         return ExitCode::Success;
+    }
+
+    private static function validInstallRequest(Input $input, string $name, bool $force): bool
+    {
+        return !$force && !InputValue::flag($input, 'no-install') && ProjectInstaller::validName($name);
+    }
+
+    private static function nextSteps(string $directory, string $name, bool $installed, Output $output): void
+    {
+        $output->writeln('');
+        $output->writeln('<info>✓</info> Application: ' . AnsiFormatter::escape($directory));
+        $output->writeln('');
+        $output->writeln('  cd ' . AnsiFormatter::escape($name));
+        if (!$installed) {
+            $output->writeln('  composer install');
+        }
+        $output->writeln('  kcli serve');
     }
 
     /** app/<directory name>, lower case, with "-" for any run of other characters. */

@@ -11,6 +11,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `kcli new --install` installs dependencies in a staging directory before
+  publishing a new project. Generation-only remains the 5.x default.
 - `kcli doctor [--format=json]` reports missing PHP and Composer prerequisites
   without running installed tools; Git and Docker are optional.
 - `kcli serve [--port=8000]` starts an installed application on loopback

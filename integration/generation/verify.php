@@ -116,7 +116,7 @@ function verify(array $arguments, string $work): void
     $command = [PHP_BINARY, CLI, 'new', 'app'];
     $project = $work . '/app';
 
-    run([...$command, '--dry-run'], $work);
+    run([...$command, '--install', '--dry-run'], $work);
     check(scandir($work) === ['.', '..'], 'Dry run changed the empty workspace.');
     run($command, $work, '/dev/stdout');
     $files = snapshot($project);
@@ -148,9 +148,15 @@ function verify(array $arguments, string $work): void
         return;
     }
 
-    run(['composer', 'install', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts', '--no-plugins'], $project, '/dev/stdout');
-    run(['composer', 'test'], $project, '/dev/stdout');
+    removeTree($project);
+    run([...$command, '--install'], $work, '/dev/stdout');
+    check(is_file($project . '/composer.lock'), 'Expected Composer to produce an application lock.');
+    check(scandir($work) === ['.', '..', 'app'], 'An installed project left staging files behind.');
+    foreach ($files as $path => $digest) {
+        check(is_file($project . '/' . $path) && hash_file('sha256', $project . '/' . $path) === $digest, 'Installed scaffold differs at ' . $path);
+    }
     verifyHttp($project, $work . '/serve.log');
+    run(['composer', 'test'], $project, '/dev/stdout');
     run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
 
     $phpstan = (string) file_get_contents($project . '/phpstan.neon.dist');
