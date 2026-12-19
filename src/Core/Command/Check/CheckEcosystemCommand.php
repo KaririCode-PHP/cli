@@ -100,16 +100,17 @@ final class CheckEcosystemCommand implements Command
             return ExitCode::Invalid;
         }
 
-        $lock = $this->readLock($output);
+        $json      = InputValue::flag($input, 'json');
+        $installed = $this->readLock($output, $json);
 
-        if ($lock === null) {
+        if ($installed === null) {
             return ExitCode::Failure;
         }
 
-        $results = $this->compare(self::installedVersions($lock));
+        $results = $this->compare($installed);
         $failed  = count(array_filter($results, static fn(array $row): bool => $row['status'] === 'OUTDATED' || $row['status'] === 'UNKNOWN'));
 
-        if (InputValue::flag($input, 'json')) {
+        if ($json) {
             $output->writeln(json_encode(
                 $results,
                 JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
@@ -126,32 +127,51 @@ final class CheckEcosystemCommand implements Command
         return $failed === 0 ? ExitCode::Success : ExitCode::Failure;
     }
 
-    /** @return array<mixed>|null null once the problem has been reported */
-    private function readLock(Output $output): ?array
+    /** @return array<string, string>|null null once the problem has been reported */
+    private function readLock(Output $output, bool $json): ?array
     {
         $lockFile = (string) getcwd() . '/composer.lock';
 
         if (!is_file($lockFile)) {
-            $output->writeln('<e>composer.lock not found — run from the project root after composer install.</e>');
+            self::lockError(output: $output, json: $json, message: 'composer.lock not found — run from the project root after composer install.');
+
+            return null;
+        }
+
+        $raw = is_readable($lockFile) ? file_get_contents($lockFile) : false;
+        if ($raw === false) {
+            self::lockError(output: $output, json: $json, message: 'composer.lock is not readable.');
 
             return null;
         }
 
         try {
-            $lock = json_decode((string) file_get_contents($lockFile), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\JsonException $e) {
-            $output->writeln("<e>composer.lock is not valid JSON: {$e->getMessage()}</e>");
+            /** @var mixed $lock */
+            $lock = json_decode($raw, false, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            self::lockError(output: $output, json: $json, message: 'composer.lock is not valid JSON.');
 
             return null;
         }
 
-        if (!is_array($lock)) {
-            $output->writeln('<e>composer.lock has an unexpected structure.</e>');
+        $installed = $lock instanceof \stdClass ? self::installedVersions($lock) : null;
+        if ($installed === null) {
+            self::lockError(output: $output, json: $json, message: 'composer.lock has an unexpected structure.');
+
+            return null;
+        }
+        if (!array_any($installed, static fn(string $version, string $name): bool => str_starts_with($name, 'kariricode/'))) {
+            self::lockError(output: $output, json: $json, message: 'composer.lock contains no KaririCode packages.');
 
             return null;
         }
 
-        return $lock;
+        return $installed;
+    }
+
+    private static function lockError(Output $output, bool $json, string $message): void
+    {
+        $output->writeln($json ? json_encode(['error' => $message], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) : '<e>' . $message . '</e>');
     }
 
     /**
@@ -195,45 +215,49 @@ final class CheckEcosystemCommand implements Command
         };
     }
 
-    /**
-     * Package name → installed version (without a leading "v"), from the
-     * packages and packages-dev lists of the lock. Entries of another shape
-     * are skipped rather than cast.
-     *
-     * @param  array<mixed> $lock
-     * @return array<string, string>
-     */
-    private static function installedVersions(array $lock): array
+    /** @return array<string, string>|null */
+    private static function installedVersions(\stdClass $lock): ?array
     {
-        $index = [];
+        /** @var mixed $packages */
+        $packages = $lock->packages ?? null;
+        /** @var mixed $dev */
+        $dev = property_exists($lock, 'packages-dev') ? $lock->{'packages-dev'} : [];
+        if (!is_array($packages) || !array_is_list($packages) || !is_array($dev) || !array_is_list($dev)) {
+            return null;
+        }
 
-        foreach (['packages', 'packages-dev'] as $section) {
-            foreach (self::entries($lock[$section] ?? null) as $package) {
-                if (isset($package['name'], $package['version']) && is_string($package['name']) && is_string($package['version']) && $package['name'] !== '') {
-                    $index[$package['name']] = ltrim($package['version'], 'v');
-                }
+        return self::indexPackages([...$packages, ...$dev]);
+    }
+
+    /**
+     * @param list<mixed> $packages
+     * @return array<string, string>|null
+     */
+    private static function indexPackages(array $packages): ?array
+    {
+        /** @var array<string, string> $index */
+        $index = [];
+        foreach ($packages as $package) {
+            if (!$package instanceof \stdClass) {
+                return null;
             }
+            $entry   = (array) $package;
+            $name    = $entry['name'] ?? null;
+            $version = $entry['version'] ?? null;
+            if (!is_string($name) || !is_string($version)) {
+                return null;
+            }
+            if (!str_contains($name, '/') || trim($version) === '') {
+                return null;
+            }
+            $version = ltrim($version, 'v');
+            if ($version === '') {
+                return null;
+            }
+            $index[$name] = $version;
         }
 
         return $index;
-    }
-
-    /** @return list<array<mixed>> */
-    private static function entries(mixed $list): array
-    {
-        if (!is_array($list)) {
-            return [];
-        }
-
-        $entries = [];
-
-        foreach (array_keys($list) as $key) {
-            if (is_array($list[$key])) {
-                $entries[] = $list[$key];
-            }
-        }
-
-        return $entries;
     }
 
     /** @param list<array{package:string,installed:string,minimum:string,status:string}> $results */

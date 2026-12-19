@@ -431,6 +431,13 @@ For the [orders example](https://github.com/KaririCode-PHP/examples/tree/c5b7e0f
 
 To update the profile, review the lock diff, update the pinned examples revision and expected hashes, and rerun both sets of application tests on both PHP versions. Keep the previous profile and its lock together for rollback.
 
+The default check is a historical package-floor diagnostic, not a full
+Specification gate or a generated-application certification. New application
+packages such as Dotenv can appear as UNKNOWN until a tested profile covers
+them. Missing, invalid or empty KaririCode locks exit 1. With `--json`, lock
+errors are one object with an `error` string; comparable graphs keep their
+existing array of results. The exact `orders-v1` profile is unchanged.
+
 ## Database migrations
 
 In a trusted application created by `kcli new`, install the ORM recipe once.

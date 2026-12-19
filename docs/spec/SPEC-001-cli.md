@@ -45,7 +45,7 @@ application or an adapter package and bound in its container:
 | `inspect:ast` | Output only | 0; 1 no adapter or parse failure; 2 unreadable file |
 | `inspect:diagnostics` | Output only | 0; 1 error diagnostics, no adapter or adapter failure; 2 bad path or severity |
 | `check:arfa` | Output only | 0 compliant or P1 only; 1 P0 found or bad `--path`; 2 P1 found with `--fail-on-p1` |
-| `check:ecosystem` | Output only | 0 every comparable package at its minimum; 1 outdated or unknown KaririCode package, or unreadable lock; 2 unknown `--profile` |
+| `check:ecosystem` | Output only | 0 every comparable package at its minimum; 1 outdated or unknown KaririCode package, or missing, malformed, or non-KaririCode lock; 2 unknown `--profile` |
 | `check:ecosystem --profile=orders-v1` | Output only | 0 the lock matches a graph exercised in CI; 1 unverified graph or missing lock |
 | `cache:build` | Nothing itself; the application's `php app.php build` publishes its artifacts | 0 release ID printed; 1 build failed or no release ID; 2 not an application root, or `APP_BUILD` set |
 
