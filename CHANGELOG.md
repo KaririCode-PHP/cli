@@ -3,6 +3,14 @@
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Put the first working application and the generated quality checks at the
+  top of the README; use `kcli` for ORM migrations in the package example.
+
+## [5.3.0] — 2026-12-19
+
 ### Fixed
 
 - Generate strict PHPStan and Psalm configuration for new applications and
@@ -13,6 +21,7 @@ All notable changes to this package are documented here. The format follows [Kee
 
 - `kcli new --preset=api` builds a read-only book catalog on the application skeleton,
   with official RestApi and OpenAPI recipes and a strict generation-matrix lane.
+  The API preset requires OpenAPI 3.1.2 or later in the 3.x line.
 - `kcli new --git` initializes a local repository and records only generated files
   when Git has a configured identity. Git and Composer remain independent opt-ins.
 - `kcli new --install` installs dependencies in a staging directory before
