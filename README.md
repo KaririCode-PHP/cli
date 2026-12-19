@@ -155,6 +155,21 @@ Composer name is `app/` and the directory's name in lower case; `.` creates
 the application in the current directory. Existing files are not replaced
 without `--force`.
 
+To start from an empty directory and let the CLI install dependencies:
+
+```bash
+kcli new hello-api --install
+cd hello-api
+kcli serve
+```
+
+Use a new directory name in a parent you control. The CLI installs in a
+private sibling staging directory with Composer scripts and plugins disabled,
+then publishes the installed app. It refuses existing destinations and
+`--force` in this mode. `--install --dry-run` starts no process and writes
+nothing. Omit `--install` or use `--no-install` to keep generation-only
+behavior. Neither mode initializes Git in this release.
+
 ### `doctor` — Check the workstation
 
 Run `kcli doctor` before scaffolding. PHP, its required extensions and
