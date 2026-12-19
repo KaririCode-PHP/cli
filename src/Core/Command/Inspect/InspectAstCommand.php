@@ -66,7 +66,7 @@ final class InspectAstCommand implements Command
     public function execute(Input $input, Output $output): ExitCode
     {
         if ($this->dumper === null) {
-            $output->writeln('<error>✗ inspect:ast needs a SyntaxTreeDumper adapter; none is registered (ADR-011).</error>');
+            $output->writeln('<e>✗ inspect:ast needs a SyntaxTreeDumper adapter; none is registered (ADR-011).</e>');
 
             return ExitCode::Failure;
         }
@@ -74,7 +74,7 @@ final class InspectAstCommand implements Command
         $file = InputValue::argument($input, 'file');
 
         if (!is_file($file) || !is_readable($file)) {
-            $output->writeln('<error>✗ The file does not exist or is not readable.</error>');
+            $output->writeln('<e>✗ The file does not exist or is not readable.</e>');
 
             return ExitCode::Invalid;
         }
@@ -86,7 +86,7 @@ final class InspectAstCommand implements Command
                 withPositions: InputValue::flag($input, 'show-positions'),
             ));
         } catch (ExceptionInterface $e) {
-            $output->writeln("<error>✗ {$e->getMessage()}</error>");
+            $output->writeln("<e>✗ {$e->getMessage()}</e>");
 
             return ExitCode::Failure;
         }

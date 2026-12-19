@@ -1,0 +1,74 @@
+# ADR-016 — `kcli new` Creates an Application That Runs
+
+**Status:** Accepted (5.1.0)
+**Date:** 2026-12-18
+
+## Context
+
+Up to 5.0.0 the CLI generated classes into an application that had to exist
+already, and the only starting point was the examples repository, whose
+starter used no KaririCode package in its runtime. A person who installs
+the CLI has no command that gives them a KaririCode application.
+
+kariricode/framework 6.3 has the HTTP kernel (`HttpKernel`, PSR-15),
+kariricode/http 6.1 the router handler (`RouterRequestHandler`, 404 and 405
+as RFC 9457), the error boundary (`ProblemDetailsMiddleware`) and the SAPI
+emitter, and kariricode/console 6.1 the console application. `make:flow`
+(ADR-015) writes a flow with an HTTP and a console edge.
+
+## Decision
+
+`kcli new <directory>` writes an application that runs after `composer
+install` and passes `kcode quality` as generated:
+
+- `composer.json` with the packages the entries and the flow use, PHPUnit
+  11.5, and the scripts `serve` (PHP's built-in server) and `test`;
+- `public/index.php` and `config/http.php`: `HttpKernel` with
+  `ProblemDetailsMiddleware` outermost and `RouterRequestHandler` at the
+  end, whose resolver calls a handler class's `create()`;
+- `bin/console`: the console application with the commands of
+  `config/commands.php` and of the packages in `config/packages/`;
+- `config/container.php` and `.env.example`: kariricode/dependency-injection,
+  `.env` through kariricode/dotenv, the files of `config/packages/` that
+  `kcli add` writes (ADR-017) and the framework's `Application`;
+- `config/routes.php` (with `GET /health`) and `config/commands.php`, one
+  line per edge;
+- a first flow, `Subscribe` (`email:email,name:string`, `POST
+  /subscriptions`, `subscribe`), from the generator registered for
+  `GeneratorTarget::Flow`, with its test, and `tests/ApplicationTest.php`,
+  which runs the whole HTTP pipeline;
+- `phpunit.xml.dist`, `.gitignore` and a README for the application.
+
+The Composer name is `app/` and the directory's name in lower case. The
+files go through `ScaffoldRunner::write()`, so existing files are refused
+before any is written, unless `--force`, and `--dry-run` prints them.
+
+## Consequences
+
+- The application answers every failure as Problem Details and logs the
+  faults of the server; the flow's test runs the flow and both edges.
+- A team that registers its own Flow generator gets its flow in new
+  applications too.
+- `make:flow` does not add its edges to `config/routes.php` and
+  `config/commands.php`; the README of the application and of the CLI say
+  which line to add.
+- Only one kind of application exists; profiles (worker, console only) can
+  be added as options without changing the default.
+
+## Alternatives Considered
+
+- **A Composer `create-project` skeleton repository.** It needs one more
+  repository to release with the packages, and it cannot reuse the
+  generators, so its flow would drift from `make:flow`.
+- **The framework's `Application` and service providers for wiring.** They
+  suit an application with a container; a first application reads better
+  with the kernel, the router and the commands in two short files.
+- **An empty application without a flow.** Nothing would show how an
+  input becomes a response, which is what a first run has to show.
+
+## References
+
+- kariricode/framework 6.3 `Core\Http\HttpKernel`; kariricode/http 6.1
+  `RouterRequestHandler`, `ProblemDetailsMiddleware`, `SapiEmitter`.
+- RFC 9457, Problem Details for HTTP APIs; PSR-15.
+- ADR-008 (ScaffoldRunner), ADR-015 (flows).

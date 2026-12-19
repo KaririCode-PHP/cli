@@ -19,17 +19,23 @@ use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
 use KaririCode\Cli\Core\Command\Make\MakeCommandCommand;
 use KaririCode\Cli\Core\Command\Make\MakeDpoCommand;
 use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
+use KaririCode\Cli\Core\Command\Make\MakeFlowCommand;
 use KaririCode\Cli\Core\Command\Make\MakeGrammarCommand;
 use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
+use KaririCode\Cli\Core\Command\Make\MakeResourceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
 use KaririCode\Cli\Core\Command\Make\MakeVisitorCommand;
+use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
+use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
+use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
 use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
 use KaririCode\Cli\Core\Inspector\RouterInspector;
+use KaririCode\Cli\Core\Recipe\ProcessComposerRunner;
 use KaririCode\Cli\Core\Template\OutputRenderer;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Core\Application;
@@ -101,7 +107,12 @@ final class CliServiceProvider implements ServiceProvider
         $engine    = self::optional($container, ComplianceEngine::class) ?? new RegexComplianceEngine();
 
         $commands = [
+            new NewProjectCommand($registry),
+            new AddPackageCommand(new ProcessComposerRunner()),
+            new RemovePackageCommand(new ProcessComposerRunner()),
             new MakeDpoCommand($registry, $inference),
+            new MakeFlowCommand($registry, $inference),
+            new MakeResourceCommand($registry, $inference),
             new MakeCommandCommand($registry),
             new MakeOperationCommand(),
             new BuildCacheCommand(),

@@ -58,8 +58,10 @@ final class DpoGeneratorGoldenTest extends TestCase
             {
                 public function __construct(
                     // TODO: Add fields
-                ) {}
+                ) {
+                }
             }
+
             PHP;
 
         self::assertSame($expected, self::content([]));
@@ -105,12 +107,12 @@ final class DpoGeneratorGoldenTest extends TestCase
                     #[Validate('required', 'email')]
                     #[Sanitize('trim')]
                     public string $email,
-
                     public string $nickName = 'anon',
-
                     public int $age = 18,
-                ) {}
+                ) {
+                }
             }
+
             PHP;
 
         self::assertSame($expected, self::content([
@@ -121,11 +123,12 @@ final class DpoGeneratorGoldenTest extends TestCase
     }
 
     #[Test]
-    public function anyRuleImportsBothAttributesButWritesOnlyItsOwn(): void
+    public function aRuleImportsOnlyTheAttributeItWrites(): void
     {
         $content = self::content([new FieldDescriptor(name: 'code', type: FieldType::String, sanitizers: ['Trim'])]);
 
-        self::assertStringContainsString("use KaririCode\\Console\\Attribute\\MapInput;\nuse KaririCode\\Sanitizer\\Attribute\\Sanitize;\nuse KaririCode\\Validator\\Attribute\\Validate;\n", $content);
+        self::assertStringContainsString("use KaririCode\\Console\\Attribute\\MapInput;\nuse KaririCode\\Sanitizer\\Attribute\\Sanitize;\n\n", $content);
+        self::assertStringNotContainsString('Validator\\Attribute\\Validate', $content);
         self::assertStringNotContainsString('#[Validate([', $content);
         self::assertStringContainsString("        #[Sanitize('trim')]\n" . '        public string $code,', $content);
     }

@@ -4,6 +4,65 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.1.0] — 2026-12-18
+
+### Added
+
+- `make:resource <Name> --fields=...` writes a REST resource on
+  kariricode/rest-api 2.2: the input and flow of `make:flow`, a JSON-file
+  store, a 404 exception, the resource (list with pages, add with 201 and
+  Location, show with ETag and 304, update with a merge patch or a JSON
+  Patch and If-Match, remove) and two tests; it prints the five routes
+  (ADR-018). New: `ResourceGenerator`, `GeneratorTarget::Resource`,
+  `InvalidFlowEdgeException::notCollectionPath()`.
+- `kcli new`: a file of `config/packages/` can return `middleware`, which
+  `config/http.php` resolves from the container and runs inside Problem
+  Details; a route can point to `[Class::class, 'method']` of a class with
+  `create()`.
+- `kcli add <package>` installs a package with Composer and applies the
+  recipe of its `extra.kariricode.recipe`: files, directories and variables
+  for `.env.example`; `kariricode.lock` records what was written.
+  `kcli remove <package>` reverts it and runs `composer remove`. A file
+  changed since `kcli add` stays unless `--force` (ADR-017). New:
+  `ComposerRunner`, `Recipe`, `InstalledRecipe`, `PackageReference`,
+  `CLI_8904` `InvalidPackageNameException` and `CLI_8921`
+  `InvalidRecipeException`.
+- `kcli new` writes `config/container.php` (kariricode/dependency-injection,
+  `.env` through kariricode/dotenv, the framework's `Application` and
+  `PackageManifest`), `config/packages/` for the files of the recipes,
+  whose commands `bin/console` adds, and `.env.example`.
+- `kcli new <directory>` creates a KaririCode application that runs as soon
+  as Composer installs it and passes `kcode quality`: `composer.json`, an
+  HTTP entry and pipeline on the framework's `HttpKernel` with
+  `ProblemDetailsMiddleware` and `RouterRequestHandler`, `GET /health`, a
+  console entry, `config/routes.php`, `config/commands.php`, a first flow
+  (`Subscribe`, from `make:flow`) with its test, a test of the HTTP
+  pipeline, `phpunit.xml.dist`, `.gitignore` and a README (ADR-016). `ProjectGenerator` writes the files.
+- `ScaffoldRunner::write()` writes and reports a batch of files from more
+  than one generator.
+- `make:flow` writes a framework flow: its input DPO, the flow (preparation
+  with wire-type checks, the input's attributes and one `handle` stage), an
+  optional PSR-15 HTTP edge (`--http=POST:/orders`), an optional console edge
+  (`--console=orders:place`) and a PHPUnit test that runs the flow and both
+  edges against the real packages (ADR-015). `FlowGenerator` is registered
+  for `GeneratorTarget::Flow`.
+- `CLI_8903` `InvalidFlowEdgeException` for an `--http` or `--console` value
+  the edges cannot serve; `InvalidFieldDefinitionException::noFlowInput()`
+  and `::notDecodableByFlow()` under `CLI_8902`.
+- `GeneratorContext::$options`, generator-specific settings.
+
+### Changed
+
+- `make:dpo` output passes the devkit's php-cs-fixer rules: it imports only
+  the attributes it writes, puts no blank line between parameters, types an
+  `array` parameter with `@var array<array-key, mixed>`, writes the empty
+  constructor body on two lines and ends the file with a newline.
+
+### Deprecated
+
+- `make:operation`, whose files belong to the orders-v1 example and use no
+  KaririCode package; use `make:flow`.
+
 ## [5.0.0] — 2026-12-18
 
 The 5.0 line, released; with 5.0.0-rc.1 and 5.0.0-rc.2 below, the change

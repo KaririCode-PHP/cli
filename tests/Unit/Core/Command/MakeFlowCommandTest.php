@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace KaririCode\Cli\Tests\Unit\Core\Command;
+
+use KaririCode\Cli\Core\Command\Make\MakeFlowCommand;
+use KaririCode\Cli\Integration\CliServiceProvider;
+use KaririCode\Cli\Tests\Support\RecordingOutput;
+use KaririCode\Console\Core\Input\ArrayInput;
+use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\ValueObject\CommandResult;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(MakeFlowCommand::class)]
+final class MakeFlowCommandTest extends TestCase
+{
+    private string $dir;
+
+    private RecordingOutput $output;
+
+    protected function setUp(): void
+    {
+        $this->dir = sys_get_temp_dir() . '/kcli-flow-' . bin2hex(random_bytes(6));
+        mkdir($this->dir);
+    }
+
+    protected function tearDown(): void
+    {
+        $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+
+        foreach ($paths as $path) {
+            \assert($path instanceof \SplFileInfo);
+            $path->isDir() ? rmdir($path->getPathname()) : unlink($path->getPathname());
+        }
+
+        rmdir($this->dir);
+    }
+
+    #[Test]
+    public function dryRunPrintsEveryFileWithoutWriting(): void
+    {
+        $result  = $this->make('PlaceOrder', ['fields' => 'sku:string,quantity:int', 'http' => 'POST:/orders', 'console' => 'orders:place', 'dry-run' => true]);
+        $printed = implode("\n", $this->output->lines);
+
+        self::assertSame(ExitCode::Success, $result->exitCode);
+        self::assertSame([], glob($this->dir . '/*') ?: []);
+
+        foreach (['PlaceOrderInput', 'PlaceOrderFlow', 'PlaceOrderHttp', 'PlaceOrderConsole', 'PlaceOrderFlowTest'] as $class) {
+            self::assertMatchesRegularExpression("/final (readonly )?class {$class}\\b/", $printed);
+        }
+    }
+
+    #[Test]
+    public function writesTheFlowIntoAFolderOfItsOwnAndDropsAFlowSuffix(): void
+    {
+        $result = $this->make('placeOrderFlow', ['fields' => 'sku:string']);
+
+        self::assertSame(ExitCode::Success, $result->exitCode);
+        self::assertFileExists($this->dir . '/src/Flow/PlaceOrder/PlaceOrderInput.php');
+        self::assertFileExists($this->dir . '/src/Flow/PlaceOrder/PlaceOrderFlow.php');
+        self::assertFileExists($this->dir . '/tests/Flow/PlaceOrderFlowTest.php');
+        self::assertFileDoesNotExist($this->dir . '/src/Flow/PlaceOrder/PlaceOrderHttp.php');
+    }
+
+    #[Test]
+    public function reportsAnEdgeItCannotServe(): void
+    {
+        $result = $this->make('PlaceOrder', ['fields' => 'sku:string', 'http' => 'GET:/orders']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertStringContainsString('[CLI_8903]', implode("\n", $this->output->lines));
+        self::assertSame([], glob($this->dir . '/*') ?: []);
+    }
+
+    /** @param array<string, mixed> $options */
+    private function make(string $name, array $options): CommandResult
+    {
+        $this->output = new RecordingOutput();
+        $options += ['path' => $this->dir . '/src/Flow', 'tests' => $this->dir . '/tests/Flow'];
+
+        return CliServiceProvider::buildApplication()->run('make:flow', new ArrayInput(['name' => $name], $options), $this->output);
+    }
+}

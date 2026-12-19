@@ -47,7 +47,7 @@ final class ScaffoldRunnerTest extends TestCase
 
         self::assertSame(ExitCode::Failure, ScaffoldRunner::report(TargetFileExistsException::withoutForce('/app/src/User.php'), $output));
         self::assertSame([
-            '<error>✗ [CLI_8940] A file already exists at the target path; pass --force to replace it.</error>',
+            '<e>✗ [CLI_8940] A file already exists at the target path; pass --force to replace it.</e>',
             '  /app/src/User.php',
         ], $output->lines);
     }
@@ -59,7 +59,7 @@ final class ScaffoldRunnerTest extends TestCase
 
         self::assertSame(ExitCode::Failure, ScaffoldRunner::report(WriteFailedException::fileNotWritten('/app/src/User.php'), $output));
         self::assertSame([
-            '<error>✗ [CLI_8941] The target file could not be written.</error>',
+            '<e>✗ [CLI_8941] The target file could not be written.</e>',
             '  /app/src/User.php',
         ], $output->lines);
     }
@@ -70,7 +70,7 @@ final class ScaffoldRunnerTest extends TestCase
         $output = new RecordingOutput();
 
         self::assertSame(ExitCode::Failure, ScaffoldRunner::report(GeneratorNotFoundException::forTarget(GeneratorTarget::Middleware), $output));
-        self::assertSame(['<error>✗ [CLI_8920] No generator is registered for the Middleware target.</error>'], $output->lines);
+        self::assertSame(['<e>✗ [CLI_8920] No generator is registered for the Middleware target.</e>'], $output->lines);
     }
 
     #[Test]
@@ -78,9 +78,9 @@ final class ScaffoldRunnerTest extends TestCase
     {
         $output = new RecordingOutput();
 
-        ScaffoldRunner::report(TargetFileExistsException::withoutForce('/app/<error>/User.php'), $output);
+        ScaffoldRunner::report(TargetFileExistsException::withoutForce('/app/<e>/User.php'), $output);
 
-        self::assertSame('  /app/\\<error>/User.php', $output->lines[1]);
+        self::assertSame('  /app/\\<e>/User.php', $output->lines[1]);
     }
 
     #[Test]
