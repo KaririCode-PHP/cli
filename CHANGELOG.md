@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- `check:ecosystem` no longer treats malformed or empty KaririCode locks as
+  successful. Lock errors requested with `--json` are emitted as one JSON
+  object. Established graph output and the `orders-v1` profile are unchanged.
+
+
 ### Added
 
 - `kcli openapi:export` runs the application's OpenAPI recipe command, preserving

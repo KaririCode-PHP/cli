@@ -95,7 +95,7 @@ final class CommandsTest extends TestCase
     public function checkEcosystemJudgesTheLockAgainstTheLine(): void
     {
         $this->writeLock(
-            [['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => 'dev-main'], ['version' => '1.0.0'], 'not a package'],
+            [['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => 'dev-main']],
             [['name' => 'kariricode/processor-pipeline', 'version' => '3.0.0']],
         );
 
@@ -208,6 +208,32 @@ final class CommandsTest extends TestCase
         $this->writeLock([['name' => 'kariricode/console', 'version' => '4.1.0']], []);
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
         self::assertStringContainsString('1 package(s) below the minimum', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function checkEcosystemKeepsLockErrorsAsOneJsonObject(): void
+    {
+        $options = ['json' => true];
+        self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', $options)->exitCode);
+        self::assertCount(1, $this->output->lines);
+        self::assertSame(['error' => 'composer.lock not found — run from the project root after composer install.'], json_decode($this->output->lines[0], true, 512, JSON_THROW_ON_ERROR));
+
+        foreach ([
+            ['{', 'composer.lock is not valid JSON.'],
+            ['[]', 'composer.lock has an unexpected structure.'],
+            ['{}', 'composer.lock has an unexpected structure.'],
+            ['{"packages":{}}', 'composer.lock has an unexpected structure.'],
+            ['{"packages":[],"packages-dev":null}', 'composer.lock has an unexpected structure.'],
+            ['{"packages":[{"name":"kariricode/contract"}]}', 'composer.lock has an unexpected structure.'],
+            ['{"packages":[],"packages-dev":["not a package"]}', 'composer.lock has an unexpected structure.'],
+            ['{"packages":[],"packages-dev":[]}', 'composer.lock contains no KaririCode packages.'],
+            ['{"packages":[{"name":"psr/container","version":"2.0.2"}]}', 'composer.lock contains no KaririCode packages.'],
+        ] as [$lock, $error]) {
+            file_put_contents($this->dir . '/composer.lock', $lock);
+            self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', $options)->exitCode, $lock);
+            self::assertCount(1, $this->output->lines);
+            self::assertSame(['error' => $error], json_decode($this->output->lines[0], true, 512, JSON_THROW_ON_ERROR));
+        }
     }
 
     #[Test]
