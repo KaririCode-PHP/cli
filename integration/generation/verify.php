@@ -61,19 +61,19 @@ function removeTree(string $root): void
 
 function verifyHttp(string $project, string $log): void
 {
-    // The legacy Composer script uses port 8000. Require it to be free and
-    // stop the isolated server's process group, including Composer children.
+    // Run the installed-app command without a shell, in its own process group.
+    // Port 8000 must be free so another process cannot satisfy the probe.
     $port = @stream_socket_server('tcp://127.0.0.1:8000');
-    check(is_resource($port), 'Port 8000 must be available to test the generated composer serve script.');
+    check(is_resource($port), 'Port 8000 must be available to test kcli serve.');
     fclose($port);
 
     $server = proc_open(
-        ['setsid', 'composer', 'serve'],
+        ['setsid', PHP_BINARY, CLI, 'serve'],
         [0 => ['file', '/dev/null', 'r'], 1 => ['file', $log, 'w'], 2 => ['redirect', 1]],
         $pipes,
         $project,
     );
-    check(is_resource($server), 'Could not start composer serve.');
+    check(is_resource($server), 'Could not start kcli serve.');
     $pid = proc_get_status($server)['pid'];
 
     try {
@@ -81,7 +81,7 @@ function verifyHttp(string $project, string $log): void
 
         $ready = false;
         do {
-            check(proc_get_status($server)['running'], "composer serve stopped:\n" . file_get_contents($log));
+            check(proc_get_status($server)['running'], "kcli serve stopped:\n" . file_get_contents($log));
             $probe = @stream_socket_client('tcp://127.0.0.1:8000', timeout: 0.25);
             if (is_resource($probe)) {
                 fclose($probe);

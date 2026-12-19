@@ -104,7 +104,7 @@ final class NewProjectCommand implements Command
             $output->writeln('');
             $output->writeln('  cd ' . AnsiFormatter::escape($typed));
             $output->writeln('  composer install');
-            $output->writeln('  composer serve');
+            $output->writeln('  kcli serve');
         }
 
         return ExitCode::Success;

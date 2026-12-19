@@ -23,6 +23,7 @@
 | [ADR-013](adr/ADR-013-toolchain-through-kcode.md) | Quality Gate through KaririCode Devkit, with the Root Configs | Accepted |
 | [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
 | [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed |
+| [ADR-020](adr/ADR-020-local-development-server.md) | One Local Development Server Command | Proposed |
 
 ## Quality and security
 - [Competitive scorecard](competitive-scorecard.md): project creation baseline and proof required per capability.
