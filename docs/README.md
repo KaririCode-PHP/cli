@@ -22,8 +22,10 @@
 | [ADR-012](adr/ADR-012-documentation-and-generated-code.md) | Documentation Elements, Generated Code and No Ambient Time | Accepted |
 | [ADR-013](adr/ADR-013-toolchain-through-kcode.md) | Quality Gate through KaririCode Devkit, with the Root Configs | Accepted |
 | [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
+| [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed |
 
 ## Quality and security
+- [Competitive scorecard](competitive-scorecard.md): project creation baseline and proof required per capability.
 
 - [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): gate status of 5.0.0, against Specification 4.8.1
 - [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md): gate status of 5.0.0-rc.2, against Specification 4.6.0
