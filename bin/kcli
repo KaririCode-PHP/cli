@@ -67,7 +67,7 @@ if (PHP_VERSION_ID < 80400) {
 
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Cli\Integration\ProjectInspection;
-use KaririCode\Cli\Integration\ProjectMigrations;
+use KaririCode\Cli\Integration\ProjectConsole;
 use KaririCode\Console\Core\Input\ArgvInput;
 use KaririCode\Console\Core\Output\ConsoleOutput;
 
@@ -76,8 +76,8 @@ $option = $input->tokens[0] ?? '';
 if (str_starts_with($option, '--project=')) {
     $root = substr($option, strlen('--project='));
     $tokens = array_slice($input->tokens, 1);
-    if (ProjectMigrations::supports($tokens)) {
-        exit(ProjectMigrations::dispatch($root, $tokens));
+    if (ProjectConsole::supports($tokens)) {
+        exit(ProjectConsole::dispatch($root, $tokens));
     }
     set_error_handler(static function (int $severity): bool {
         if ((error_reporting() & $severity) === 0) {
@@ -97,8 +97,8 @@ if (str_starts_with($option, '--project=')) {
     exit($code);
 }
 
-if (ProjectMigrations::supports($input->tokens)) {
-    exit(ProjectMigrations::dispatch('.', $input->tokens));
+if (ProjectConsole::supports($input->tokens)) {
+    exit(ProjectConsole::dispatch('.', $input->tokens));
 }
 
 $app = CliServiceProvider::buildApplication();

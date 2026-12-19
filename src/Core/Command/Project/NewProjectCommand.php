@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Command\Project;
 
 use KaririCode\Cli\Core\Application\InputValue;
+use KaririCode\Cli\Core\Application\ProjectInstaller;
 use KaririCode\Cli\Core\Application\ScaffoldRunner;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Generator\ProjectGenerator;
+use KaririCode\Cli\Core\Recipe\ProcessComposerRunner;
 use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\Enum\ProjectPreset;
+use KaririCode\Cli\ValueObject\ProjectSetup;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Input;
@@ -56,6 +60,7 @@ final class NewProjectCommand implements Command
 
     public function __construct(
         private readonly GeneratorRegistry $generators,
+        private readonly ProjectInstaller $installer = new ProjectInstaller(new ProcessComposerRunner()),
     ) {}
 
     #[\Override]
@@ -75,6 +80,36 @@ final class NewProjectCommand implements Command
         ));
 
         $definition->addOption(new OptionDescriptor(
+            name: 'preset',
+            description: 'Application preset: minimal or api. The api preset installs its official recipes.',
+            acceptsValue: true,
+            default: 'minimal',
+        ));
+        $definition->addOption(new OptionDescriptor(
+            name: 'install',
+            description: 'Install dependencies before publishing a new project directory',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
+            name: 'no-install',
+            description: 'Generate only (the default in 5.x)',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
+            name: 'git',
+            description: 'Initialize Git and record the generated files if an identity is configured',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
+            name: 'no-git',
+            description: 'Do not initialize Git (the default in 5.x)',
+            acceptsValue: false,
+            default: false,
+        ));
+        $definition->addOption(new OptionDescriptor(
             name: 'force',
             description: 'Overwrite files that exist',
             shortcut: 'f',
@@ -86,28 +121,104 @@ final class NewProjectCommand implements Command
     #[\Override]
     public function execute(Input $input, Output $output): ExitCode
     {
-        $typed     = trim(InputValue::argument($input, 'directory'));
+        $typed  = trim(InputValue::argument($input, 'directory'));
+        $dryRun = InputValue::flag($input, 'dry-run');
+        $force  = InputValue::flag($input, 'force');
+        $setup  = self::setup($input, $output);
+        if ($setup === null) {
+            return ExitCode::Invalid;
+        }
+
+        if ($setup->staged() && !self::validSetupRequest(input: $input, name: $typed, force: $force, setup: $setup)) {
+            $output->errorOutput->writeln('Use --install or --git with a new directory name such as hello-api, without --force or contradictory switches.');
+
+            return ExitCode::Invalid;
+        }
+
         $directory = $typed === '.' ? rtrim((string) getcwd(), '/\\') : ScaffoldRunner::outputPath($typed);
-        $dryRun    = InputValue::flag($input, 'dry-run');
 
         try {
-            $files = new ProjectGenerator($this->generators->get(GeneratorTarget::Flow))->generate($directory, self::package($directory));
+            $generator = new ProjectGenerator($this->generators->get(GeneratorTarget::Flow));
+            $package   = self::package($directory);
 
-            ScaffoldRunner::write(files: $files, dryRun: $dryRun, force: InputValue::flag($input, 'force'), output: $output);
+            if ($setup->staged() && !$dryRun) {
+                $result = $this->installer->install(
+                    generate: static fn(string $stage): array => $generator->generate(directory: $stage, package: $package, preset: $setup->preset),
+                    target: $directory,
+                    output: $output,
+                    setup: $setup,
+                );
+                if (!$result->isSuccess()) {
+                    return $result;
+                }
+            } else {
+                ScaffoldRunner::write(files: $generator->generate(directory: $directory, package: $package, preset: $setup->preset), dryRun: $dryRun, force: $force, output: $output);
+            }
         } catch (ExceptionInterface $e) {
             return ScaffoldRunner::report($e, $output);
         }
 
-        if (!$dryRun) {
-            $output->writeln('');
-            $output->writeln('<info>✓</info> Application: ' . AnsiFormatter::escape($directory));
-            $output->writeln('');
-            $output->writeln('  cd ' . AnsiFormatter::escape($typed));
-            $output->writeln('  composer install');
-            $output->writeln('  composer serve');
+        if ($dryRun) {
+            self::preview($setup, $output);
+        } else {
+            self::nextSteps(directory: $directory, name: $typed, installed: $setup->composer, output: $output);
         }
 
         return ExitCode::Success;
+    }
+
+    private static function setup(Input $input, Output $output): ?ProjectSetup
+    {
+        $preset = ProjectPreset::fromFlag(InputValue::text(input: $input, option: 'preset', default: 'minimal'));
+        if ($preset === null) {
+            $output->errorOutput->writeln('Unknown preset. Choose --preset=minimal or --preset=api.');
+
+            return null;
+        }
+
+        if ($preset === ProjectPreset::Api && InputValue::flag($input, 'no-install')) {
+            $output->errorOutput->writeln('The API preset needs its installed package recipes. Omit --no-install or use --dry-run to preview.');
+
+            return null;
+        }
+
+        return new ProjectSetup(
+            composer: $preset === ProjectPreset::Api || InputValue::flag($input, 'install'),
+            git: InputValue::flag($input, 'git'),
+            preset: $preset,
+        );
+    }
+
+    private static function validSetupRequest(Input $input, string $name, bool $force, ProjectSetup $setup): bool
+    {
+        return !$force && ProjectInstaller::validName($name)
+            && !($setup->composer && InputValue::flag($input, 'no-install'))
+            && !($setup->git && InputValue::flag($input, 'no-git'));
+    }
+
+    private static function preview(ProjectSetup $setup, Output $output): void
+    {
+        if ($setup->composer) {
+            $output->writeln('Would install dependencies with Composer. No process was started.');
+        }
+        if ($setup->git) {
+            $output->writeln('Would initialize Git. No process was started.');
+        }
+        if ($setup->preset === ProjectPreset::Api) {
+            $output->writeln('Would apply the package recipes for kariricode/openapi and kariricode/rest-api.');
+        }
+    }
+
+    private static function nextSteps(string $directory, string $name, bool $installed, Output $output): void
+    {
+        $output->writeln('');
+        $output->writeln('<info>✓</info> Application: ' . AnsiFormatter::escape($directory));
+        $output->writeln('');
+        $output->writeln('  cd ' . AnsiFormatter::escape($name));
+        if (!$installed) {
+            $output->writeln('  composer install');
+        }
+        $output->writeln('  kcli serve');
     }
 
     /** app/<directory name>, lower case, with "-" for any run of other characters. */

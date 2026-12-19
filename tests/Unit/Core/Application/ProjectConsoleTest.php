@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Tests\Unit\Core\Application;
 
-use KaririCode\Cli\Integration\ProjectMigrations;
+use KaririCode\Cli\Integration\ProjectConsole;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
-#[CoversClass(ProjectMigrations::class)]
-final class ProjectMigrationsTest extends TestCase
+#[CoversClass(ProjectConsole::class)]
+final class ProjectConsoleTest extends TestCase
 {
     private string $root;
 
     protected function setUp(): void
     {
-        $this->root = sys_get_temp_dir() . '/kariri migrations ' . bin2hex(random_bytes(8));
+        $this->root = sys_get_temp_dir() . '/kariri project console ' . bin2hex(random_bytes(8));
         self::assertTrue(mkdir($this->root . '/bin', 0700, true));
     }
 
@@ -30,16 +30,18 @@ final class ProjectMigrationsTest extends TestCase
     }
 
     #[Test]
-    public function routesOnlyTheOrmCommandsAndTheirHelp(): void
+    public function routesOnlyAllowlistedProjectCommandsAndTheirHelp(): void
     {
-        foreach (['make:migration', 'migrate', 'migrate:status', 'migrate:rollback'] as $command) {
-            self::assertTrue(ProjectMigrations::supports([$command]));
+        foreach (['make:migration', 'migrate', 'migrate:status', 'migrate:rollback', 'openapi:export'] as $command) {
+            self::assertTrue(ProjectConsole::supports([$command]));
         }
-        self::assertTrue(ProjectMigrations::supports(['--no-interaction', 'migrate', '--dry-run']));
-        self::assertTrue(ProjectMigrations::supports(['help', 'migrate']));
-        self::assertFalse(ProjectMigrations::supports(['--version', 'migrate']));
-        self::assertFalse(ProjectMigrations::supports(['make:entity', 'migrate']));
-        self::assertFalse(ProjectMigrations::supports([]));
+        self::assertTrue(ProjectConsole::supports(['--no-interaction', 'migrate', '--dry-run']));
+        self::assertTrue(ProjectConsole::supports(['help', 'migrate']));
+        self::assertTrue(ProjectConsole::supports(['help', 'openapi:export']));
+        self::assertFalse(ProjectConsole::supports(['openapi:validate']));
+        self::assertFalse(ProjectConsole::supports(['--version', 'migrate']));
+        self::assertFalse(ProjectConsole::supports(['make:entity', 'migrate']));
+        self::assertFalse(ProjectConsole::supports([]));
     }
 
     #[Test]
@@ -66,11 +68,29 @@ final class ProjectMigrationsTest extends TestCase
     }
 
     #[Test]
+    public function exportsOpenApiWithoutAddingToEitherProjectStream(): void
+    {
+        file_put_contents($this->root . '/bin/console', <<<'PHP_FIXTURE'
+            <?php
+            if (array_slice($argv, 1) !== ['openapi:export', '--output=-']) {
+                exit(3);
+            }
+
+            echo '{"openapi":"3.1.2","paths":{}}', PHP_EOL;
+            PHP_FIXTURE);
+
+        $expected = [0, '{"openapi":"3.1.2","paths":{}}' . PHP_EOL, ''];
+
+        self::assertSame($expected, $this->runCli(['openapi:export', '--output=-']));
+        self::assertSame($expected, $this->runCli(['--project=' . $this->root, 'openapi:export', '--output=-']));
+    }
+
+    #[Test]
     public function dispatchReturnsTheProjectConsoleExitStatus(): void
     {
         file_put_contents($this->root . '/bin/console', '<?php exit(9);');
 
-        self::assertSame(9, ProjectMigrations::dispatch($this->root, ['migrate:status']));
+        self::assertSame(9, ProjectConsole::dispatch($this->root, ['migrate:status']));
     }
 
     #[Test]

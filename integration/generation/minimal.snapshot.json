@@ -1,0 +1,23 @@
+{
+    ".env.example": "1edfe08dd44fb34fc95d9b91b4b6d49a063ba2840c0331c12a3f7cdefc543d70",
+    ".gitignore": "8a417cf90bd3d508dfef98138c5ab349ef3b9609f3c427e4b9ec78aee9b88aec",
+    "README.md": "def965b7009435a078e5ab2592ad72d67dac3a91535a1fd23beece56521cdf2f",
+    "bin/console": "5bdf31f30854f3075c0c7029bbe9ddd5585a18697041c829dfcbb90235f31da2",
+    "composer.json": "b03ef55fa3bca58225f54e0f18bbc91552af33201285567c4c225126331aa6f6",
+    "config/commands.php": "291c7c979db776e7ded5d5b43d31b1151c4bf308a3211faa86e7f82bd65a8fc7",
+    "config/container.php": "6824296993edb623802f42b5cb2ed0ef472e4750d31d72b17471577d05b89968",
+    "config/http.php": "e2ca03bc032920c3468e8a9c62db75596e1bd2ffd5ab1629b1e99a22dd69dcc8",
+    "config/packages/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "config/routes.php": "c027616e2383faaca4ed8311a0e96f9d55511fa15031db1234730b0abf1747ab",
+    "devkit.php": "22e7db0078debfcdcce5d10a06280680508079372ebed3fdfd70f5bfb7b63227",
+    "phpstan.neon.dist": "771ee1136484ca86f2abc80bd360095ad04a43ee76ec373a9392994835e3aa21",
+    "phpunit.xml.dist": "a891211039125318c5d9c7b8c28dab2165ed806824deb98eece236fc69527ead",
+    "public/index.php": "23ae41e4cfe7e2fcc037c940085a3e5c34fd805e63a7b0b826d6704245881aa3",
+    "src/Flow/Subscribe/SubscribeConsole.php": "a8611be24b87ce08fd6e2201db25c3c4981d65f6e76ccace2822beab2d5dbd1a",
+    "src/Flow/Subscribe/SubscribeFlow.php": "441048d7e398070020368c10c31e8a29fcd055f582e5ad9bffcb1066dae31c49",
+    "src/Flow/Subscribe/SubscribeFlowProvider.php": "7f858b2f5a5fdece8feabcb46267ab6e5f44290f38329174c263bd41abfe5d43",
+    "src/Flow/Subscribe/SubscribeHttp.php": "85ed93dc212b11ff6c559ced3573b31a6bf0fe00332a7ec6460343eacb11cf8b",
+    "src/Flow/Subscribe/SubscribeInput.php": "50ed25c75395b7c23c7a5f8efdb3a7200dc00fe67c787eb799c1b9b1d020d89d",
+    "tests/ApplicationTest.php": "e936cce27e29da93f2beccaa309d11b5ac889eab31cc8df3b897606226daedf8",
+    "tests/Flow/SubscribeFlowTest.php": "cce8b6b8f19de814b0f25694e8a959dfc5533096424eac7e204a37e4f0602c06"
+}

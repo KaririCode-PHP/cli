@@ -55,7 +55,7 @@ final class NewProjectCommandTest extends TestCase
         self::assertSame(ExitCode::Success, $this->create($this->dir . '/hello-api', [])->exitCode);
         self::assertFileExists($this->dir . '/hello-api/public/index.php');
         self::assertFileExists($this->dir . '/hello-api/src/Flow/Subscribe/SubscribeFlow.php');
-        self::assertContains('  composer serve', $this->output->lines);
+        self::assertContains('  kcli serve', $this->output->lines);
 
         self::assertSame(ExitCode::Failure, $this->create($this->dir . '/hello-api', [])->exitCode);
         self::assertStringContainsString('[CLI_8940]', implode("\n", $this->output->lines));
