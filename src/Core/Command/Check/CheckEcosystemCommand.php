@@ -121,7 +121,7 @@ final class CheckEcosystemCommand implements Command
         $this->renderTable($results, $output);
         $output->writeln($failed === 0
             ? '<info>✓ All comparable packages meet their minimum. DEV is not verified.</info>'
-            : "<error>✗ {$failed} package(s) below the minimum or unknown to this CLI.</error>");
+            : "<e>✗ {$failed} package(s) below the minimum or unknown to this CLI.</e>");
 
         return $failed === 0 ? ExitCode::Success : ExitCode::Failure;
     }
@@ -132,7 +132,7 @@ final class CheckEcosystemCommand implements Command
         $lockFile = (string) getcwd() . '/composer.lock';
 
         if (!is_file($lockFile)) {
-            $output->writeln('<error>composer.lock not found — run from the project root after composer install.</error>');
+            $output->writeln('<e>composer.lock not found — run from the project root after composer install.</e>');
 
             return null;
         }
@@ -140,13 +140,13 @@ final class CheckEcosystemCommand implements Command
         try {
             $lock = json_decode((string) file_get_contents($lockFile), true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            $output->writeln("<error>composer.lock is not valid JSON: {$e->getMessage()}</error>");
+            $output->writeln("<e>composer.lock is not valid JSON: {$e->getMessage()}</e>");
 
             return null;
         }
 
         if (!is_array($lock)) {
-            $output->writeln('<error>composer.lock has an unexpected structure.</error>');
+            $output->writeln('<e>composer.lock has an unexpected structure.</e>');
 
             return null;
         }
@@ -248,7 +248,7 @@ final class CheckEcosystemCommand implements Command
         foreach ($results as $row) {
             $tag = match ($row['status']) {
                 'OK'       => 'info',
-                'OUTDATED' => 'error',
+                'OUTDATED' => 'e',
                 default    => 'comment',
             };
 

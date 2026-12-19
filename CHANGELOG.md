@@ -6,6 +6,29 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Added
 
+- `make:resource <Name> --fields=...` writes a REST resource on
+  kariricode/rest-api 2.2: the input and flow of `make:flow`, a JSON-file
+  store, a 404 exception, the resource (list with pages, add with 201 and
+  Location, show with ETag and 304, update with a merge patch or a JSON
+  Patch and If-Match, remove) and two tests; it prints the five routes
+  (ADR-018). New: `ResourceGenerator`, `GeneratorTarget::Resource`,
+  `InvalidFlowEdgeException::notCollectionPath()`.
+- `kcli new`: a file of `config/packages/` can return `middleware`, which
+  `config/http.php` resolves from the container and runs inside Problem
+  Details; a route can point to `[Class::class, 'method']` of a class with
+  `create()`.
+- `kcli add <package>` installs a package with Composer and applies the
+  recipe of its `extra.kariricode.recipe`: files, directories and variables
+  for `.env.example`; `kariricode.lock` records what was written.
+  `kcli remove <package>` reverts it and runs `composer remove`. A file
+  changed since `kcli add` stays unless `--force` (ADR-017). New:
+  `ComposerRunner`, `Recipe`, `InstalledRecipe`, `PackageReference`,
+  `CLI_8904` `InvalidPackageNameException` and `CLI_8921`
+  `InvalidRecipeException`.
+- `kcli new` writes `config/container.php` (kariricode/dependency-injection,
+  `.env` through kariricode/dotenv, the framework's `Application` and
+  `PackageManifest`), `config/packages/` for the files of the recipes,
+  whose commands `bin/console` adds, and `.env.example`.
 - `kcli new <directory>` creates a KaririCode application that runs as soon
   as Composer installs it and passes `kcode quality`: `composer.json`, an
   HTTP entry and pipeline on the framework's `HttpKernel` with

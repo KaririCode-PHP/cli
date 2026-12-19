@@ -81,7 +81,7 @@ final class ScaffoldRunner
      */
     public static function report(ExceptionInterface $failure, Output $output): ExitCode
     {
-        $output->writeln('<error>✗ ' . AnsiFormatter::escape($failure->getMessage()) . '</error>');
+        $output->writeln('<e>✗ ' . AnsiFormatter::escape($failure->getMessage()) . '</e>');
 
         if ($failure instanceof TargetFileExistsException || $failure instanceof WriteFailedException) {
             $output->writeln('  ' . AnsiFormatter::escape($failure->path));

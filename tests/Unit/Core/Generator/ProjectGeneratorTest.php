@@ -21,9 +21,9 @@ final class ProjectGeneratorTest extends TestCase
         $paths = array_map(static fn(GeneratedFile $file): string => str_replace(['\\', '/srv/hello-api/'], ['/', ''], $file->path), $files);
 
         self::assertSame([
-            'composer.json', 'public/index.php', 'bin/console', 'config/http.php', 'config/routes.php', 'config/commands.php',
+            'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/packages/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
             'src/Flow/Subscribe/SubscribeInput.php', 'src/Flow/Subscribe/SubscribeFlow.php', 'src/Flow/Subscribe/SubscribeHttp.php',
-            'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'phpunit.xml.dist', '.gitignore', 'README.md',
+            'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'phpunit.xml.dist', '.env.example', '.gitignore', 'README.md',
         ], $paths);
 
         foreach ($files as $file) {
@@ -31,7 +31,9 @@ final class ProjectGeneratorTest extends TestCase
                 \PhpToken::tokenize($file->content, TOKEN_PARSE);
             }
 
-            self::assertStringEndsWith("\n", $file->content, $file->path);
+            if ($file->content !== '') {
+                self::assertStringEndsWith("\n", $file->content, $file->path);
+            }
         }
     }
 

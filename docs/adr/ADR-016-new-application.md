@@ -27,7 +27,10 @@ install` and passes `kcode quality` as generated:
   `ProblemDetailsMiddleware` outermost and `RouterRequestHandler` at the
   end, whose resolver calls a handler class's `create()`;
 - `bin/console`: the console application with the commands of
-  `config/commands.php`;
+  `config/commands.php` and of the packages in `config/packages/`;
+- `config/container.php` and `.env.example`: kariricode/dependency-injection,
+  `.env` through kariricode/dotenv, the files of `config/packages/` that
+  `kcli add` writes (ADR-017) and the framework's `Application`;
 - `config/routes.php` (with `GET /health`) and `config/commands.php`, one
   line per edge;
 - a first flow, `Subscribe` (`email:email,name:string`, `POST

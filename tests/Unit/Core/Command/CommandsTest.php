@@ -172,11 +172,11 @@ final class CommandsTest extends TestCase
             '  kariricode/property-inspector            —            3.0.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/processor-pipeline            —            3.0.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/cache                         4.1.x-dev    4.1.0        <comment>DEV</comment>',
-            '  kariricode/console                       4.5.0        4.6.0        <error>OUTDATED</error>',
+            '  kariricode/console                       4.5.0        4.6.0        <e>OUTDATED</e>',
             '  kariricode/router                        —            4.1.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/database                      —            4.4.0        <comment>NOT INSTALLED</comment>',
             '',
-            '<error>✗ 1 package(s) below the minimum or unknown to this CLI.</error>',
+            '<e>✗ 1 package(s) below the minimum or unknown to this CLI.</e>',
         ], $this->output->lines);
     }
 
@@ -195,7 +195,7 @@ final class CommandsTest extends TestCase
     public function checkEcosystemReportsAMissingOrBrokenLock(): void
     {
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
-        self::assertSame(['<error>composer.lock not found — run from the project root after composer install.</error>'], $this->output->lines);
+        self::assertSame(['<e>composer.lock not found — run from the project root after composer install.</e>'], $this->output->lines);
 
         file_put_contents($this->dir . '/composer.lock', '{"packages": [');
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
@@ -203,7 +203,7 @@ final class CommandsTest extends TestCase
 
         file_put_contents($this->dir . '/composer.lock', '"text"');
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
-        self::assertSame(['<error>composer.lock has an unexpected structure.</error>'], $this->output->lines);
+        self::assertSame(['<e>composer.lock has an unexpected structure.</e>'], $this->output->lines);
 
         $this->writeLock([['name' => 'kariricode/console', 'version' => '4.1.0']], []);
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
@@ -236,7 +236,7 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::Failure, $this->runCommand('make:entity', ['path' => $this->dir], ['name' => 'Customer'])->exitCode);
 
         self::assertSame([
-            '<error>✗ [CLI_8940] A file already exists at the target path; pass --force to replace it.</error>',
+            '<e>✗ [CLI_8940] A file already exists at the target path; pass --force to replace it.</e>',
             '  ' . $this->dir . '/Customer.php',
         ], $this->output->lines);
     }

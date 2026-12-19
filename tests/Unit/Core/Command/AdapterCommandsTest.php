@@ -58,7 +58,7 @@ final class AdapterCommandsTest extends TestCase
         self::assertSame([[basename(__FILE__), 'json', true]], $dumper->calls);
 
         self::assertSame(ExitCode::Invalid, $this->runOn($application, 'inspect:ast', [], ['file' => __DIR__ . '/missing.php'])->exitCode);
-        self::assertSame(['<error>✗ The file does not exist or is not readable.</error>'], $this->output->lines);
+        self::assertSame(['<e>✗ The file does not exist or is not readable.</e>'], $this->output->lines);
     }
 
     #[Test]
