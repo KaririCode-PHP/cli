@@ -298,14 +298,13 @@ final class FlowGenerator implements Generator
     {
         return <<<'PHP'
 
+                private static function resolveFlow(BindableContainer $services): Flow
+                {
+                    $flow = $services->get(self::FLOW);
+                    \assert($flow instanceof Flow);
 
-                    private static function resolveFlow(BindableContainer $services): Flow
-                    {
-                        $flow = $services->get(self::FLOW);
-                        \assert($flow instanceof Flow);
-
-                        return $flow;
-                    }
+                    return $flow;
+                }
 
             PHP;
     }
