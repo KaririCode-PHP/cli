@@ -11,6 +11,7 @@ use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Core\Generator\ProjectGenerator;
 use KaririCode\Cli\Core\Recipe\ProcessComposerRunner;
 use KaririCode\Cli\Enum\GeneratorTarget;
+use KaririCode\Cli\Enum\ProjectPreset;
 use KaririCode\Cli\ValueObject\ProjectSetup;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
@@ -79,6 +80,12 @@ final class NewProjectCommand implements Command
         ));
 
         $definition->addOption(new OptionDescriptor(
+            name: 'preset',
+            description: 'Application preset: minimal or api. The api preset installs its official recipes.',
+            acceptsValue: true,
+            default: 'minimal',
+        ));
+        $definition->addOption(new OptionDescriptor(
             name: 'install',
             description: 'Install dependencies before publishing a new project directory',
             acceptsValue: false,
@@ -117,7 +124,10 @@ final class NewProjectCommand implements Command
         $typed  = trim(InputValue::argument($input, 'directory'));
         $dryRun = InputValue::flag($input, 'dry-run');
         $force  = InputValue::flag($input, 'force');
-        $setup  = new ProjectSetup(composer: InputValue::flag($input, 'install'), git: InputValue::flag($input, 'git'));
+        $setup  = self::setup($input, $output);
+        if ($setup === null) {
+            return ExitCode::Invalid;
+        }
 
         if ($setup->staged() && !self::validSetupRequest(input: $input, name: $typed, force: $force, setup: $setup)) {
             $output->errorOutput->writeln('Use --install or --git with a new directory name such as hello-api, without --force or contradictory switches.');
@@ -133,7 +143,7 @@ final class NewProjectCommand implements Command
 
             if ($setup->staged() && !$dryRun) {
                 $result = $this->installer->install(
-                    generate: static fn(string $stage): array => $generator->generate($stage, $package),
+                    generate: static fn(string $stage): array => $generator->generate(directory: $stage, package: $package, preset: $setup->preset),
                     target: $directory,
                     output: $output,
                     setup: $setup,
@@ -142,7 +152,7 @@ final class NewProjectCommand implements Command
                     return $result;
                 }
             } else {
-                ScaffoldRunner::write(files: $generator->generate($directory, $package), dryRun: $dryRun, force: $force, output: $output);
+                ScaffoldRunner::write(files: $generator->generate(directory: $directory, package: $package, preset: $setup->preset), dryRun: $dryRun, force: $force, output: $output);
             }
         } catch (ExceptionInterface $e) {
             return ScaffoldRunner::report($e, $output);
@@ -155,6 +165,28 @@ final class NewProjectCommand implements Command
         }
 
         return ExitCode::Success;
+    }
+
+    private static function setup(Input $input, Output $output): ?ProjectSetup
+    {
+        $preset = ProjectPreset::fromFlag(InputValue::text(input: $input, option: 'preset', default: 'minimal'));
+        if ($preset === null) {
+            $output->errorOutput->writeln('Unknown preset. Choose --preset=minimal or --preset=api.');
+
+            return null;
+        }
+
+        if ($preset === ProjectPreset::Api && InputValue::flag($input, 'no-install')) {
+            $output->errorOutput->writeln('The API preset needs its installed package recipes. Omit --no-install or use --dry-run to preview.');
+
+            return null;
+        }
+
+        return new ProjectSetup(
+            composer: $preset === ProjectPreset::Api || InputValue::flag($input, 'install'),
+            git: InputValue::flag($input, 'git'),
+            preset: $preset,
+        );
     }
 
     private static function validSetupRequest(Input $input, string $name, bool $force, ProjectSetup $setup): bool
@@ -171,6 +203,9 @@ final class NewProjectCommand implements Command
         }
         if ($setup->git) {
             $output->writeln('Would initialize Git. No process was started.');
+        }
+        if ($setup->preset === ProjectPreset::Api) {
+            $output->writeln('Would apply the package recipes for kariricode/openapi and kariricode/rest-api.');
         }
     }
 

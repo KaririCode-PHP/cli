@@ -174,6 +174,25 @@ If your Git identity is missing, the app is published with an empty Git
 history and an explanation. The default is `--no-git`; kcli changes no
 global configuration and never pushes the new project.
 
+### `new --preset=api` — A book catalog API
+
+```bash
+kcli new catalog --preset=api
+cd catalog
+kcli serve
+```
+
+Ask for HAL with `curl -H 'Accept: application/hal+json' http://127.0.0.1:8000/books`.
+Run `php bin/console openapi:export --output=-` to inspect the schema without
+writing a file. The resource receives RestApi's responder through the
+container. OpenAPI reads the same route registry, not a parallel route list.
+
+The explicit API choice installs its packages and applies their recipes before
+publication. Its package configuration and export command are not templates
+owned by the CLI. The API preset rejects `--no-install` rather than publishing
+an incomplete app; `--dry-run` previews without starting Composer. Use the
+default `minimal` preset for the 5.x generation-only behavior.
+
 ### `doctor` — Check the workstation
 
 Run `kcli doctor` before scaffolding. PHP, its required extensions and

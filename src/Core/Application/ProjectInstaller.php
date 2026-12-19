@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Application;
 
 use KaririCode\Cli\Contract\ComposerRunner;
+use KaririCode\Cli\Core\Recipe\PresetRecipes;
+use KaririCode\Cli\Enum\ProjectPreset;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\ProjectSetup;
 use KaririCode\Console\Contract\Output;
@@ -29,7 +31,7 @@ final readonly class ProjectInstaller
     /** @var list<string> */
     private const array INSTALL = ['install', '--no-interaction', '--no-progress', '--prefer-dist', '--no-plugins', '--no-scripts'];
 
-    public function __construct(private ComposerRunner $composer, private ProjectGit $git = new ProjectGit()) {}
+    public function __construct(private ComposerRunner $composer, private ProjectGit $git = new ProjectGit(), private PresetRecipes $recipes = new PresetRecipes()) {}
 
     public static function validName(string $name): bool
     {
@@ -90,6 +92,11 @@ final readonly class ProjectInstaller
         $output->writeln('2/3 Run the requested setup.');
         if ($setup->composer && !$this->installDependencies($stage, $output)) {
             return false;
+        }
+
+        if ($setup->preset !== ProjectPreset::Minimal) {
+            $output->writeln('Apply the preset recipes shipped by its installed packages.');
+            array_push($paths, ...$this->recipes->apply($stage, $setup->preset));
         }
 
         if (is_file($stage . '/composer.lock')) {

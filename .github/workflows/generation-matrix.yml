@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [minimal]
+        profile: [minimal, api]
         php: ['8.4']
     env:
       KCODE_VERSION: '1.9.0'
@@ -39,6 +39,14 @@ jobs:
           echo "${KCODE_SHA256}  $RUNNER_TEMP/kcode.phar" | sha256sum -c -
           sudo install -m 0755 "$RUNNER_TEMP/kcode.phar" /usr/local/bin/kcode
       - name: Verify the generated scaffold, HTTP and all four quality tools
-        run: php integration/generation/verify.php
+        env:
+          PRESET: ${{ matrix.profile }}
+        run: |
+          if [ "$PRESET" = api ]; then
+            php integration/generation/verify.php --preset=api
+          else
+            php integration/generation/verify.php
+          fi
       - name: Measure generation only
+        if: matrix.profile == 'minimal'
         run: php integration/generation/verify.php --measure

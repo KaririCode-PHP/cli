@@ -5,6 +5,7 @@ declare(strict_types=1);
 // CLI-only CI harness for a disposable Linux workspace, not an installed command.
 const CLI = __DIR__ . '/../../bin/kcli';
 const SNAPSHOT = __DIR__ . '/minimal.snapshot.json';
+const API_SNAPSHOT = __DIR__ . '/api.snapshot.json';
 
 function check(bool $condition, string $message): void
 {
@@ -22,11 +23,19 @@ function run(array $command, string $directory, string $stdout = '/dev/null'): v
     check($status === 0, implode(' ', $command) . " exited with status $status");
 }
 
-/** @return array<string, string> */
-function snapshot(string $root): array
+/**
+ * @param list<string> $excluded Installed outputs verified separately.
+ * @return array<string, string>
+ */
+function snapshot(string $root, array $excluded = []): array
 {
     $files = [];
-    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+    $tree = new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS);
+    $filter = new RecursiveCallbackFilterIterator(
+        $tree,
+        static fn(SplFileInfo $file): bool => !in_array(substr($file->getPathname(), strlen($root) + 1), $excluded, true),
+    );
+    $iterator = new RecursiveIteratorIterator($filter);
 
     foreach ($iterator as $file) {
         $relative = substr($file->getPathname(), strlen($root) + 1);
@@ -59,7 +68,7 @@ function removeTree(string $root): void
     rmdir($root);
 }
 
-function verifyHttp(string $project, string $log): void
+function verifyHttp(string $project, string $log, bool $api = false): void
 {
     // Run the installed-app command without a shell, in its own process group.
     // Port 8000 must be free so another process cannot satisfy the probe.
@@ -97,11 +106,19 @@ function verifyHttp(string $project, string $log): void
         run([...$curl, 'http://127.0.0.1:8000/health'], $project, $log . '.status');
         check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /health.');
         check(file_get_contents($log . '.body') === '{"status":"ok"}', 'Unexpected /health response.');
-        run([...$curl, '-H', 'Content-Type: application/json', '-d', '{"email":" maria@example.com ","name":"Maria"}',
-            'http://127.0.0.1:8000/subscriptions'], $project, $log . '.status');
-        check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /subscriptions.');
-        check(file_get_contents($log . '.body') === '{"email":"maria@example.com","name":"Maria"}', 'Unexpected subscription response.');
-        echo "Generated server passed /health and /subscriptions.\n";
+        if ($api) {
+            run([...$curl, '-H', 'Accept: application/hal+json', 'http://127.0.0.1:8000/books'], $project, $log . '.status');
+            check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /books.');
+            $body = json_decode((string) file_get_contents($log . '.body'), true, flags: JSON_THROW_ON_ERROR);
+            check(($body['_embedded']['books'][0]['sku'] ?? null) === 'BOOK-01', 'Expected the catalog in a HAL collection.');
+            echo "Generated API passed /health and /books.\n";
+        } else {
+            run([...$curl, '-H', 'Content-Type: application/json', '-d', '{"email":" maria@example.com ","name":"Maria"}',
+                'http://127.0.0.1:8000/subscriptions'], $project, $log . '.status');
+            check(file_get_contents($log . '.status') === '200', 'Expected HTTP 200 on /subscriptions.');
+            check(file_get_contents($log . '.body') === '{"email":"maria@example.com","name":"Maria"}', 'Unexpected subscription response.');
+            echo "Generated server passed /health and /subscriptions.\n";
+        }
     } finally {
         if (!posix_kill(-$pid, SIGTERM)) {
             proc_terminate($server);
@@ -213,6 +230,53 @@ function verify(array $arguments, string $work): void
     }
     verifyHttp($project, $work . '/serve.log');
     run(['composer', 'test'], $project, '/dev/stdout');
+    verifyQuality($project, $work);
+}
+
+function verifyApi(string $work, bool $update = false): void
+{
+    run([PHP_BINARY, CLI, 'new', 'catalog', '--preset=api', '--dry-run'], $work);
+    check(scandir($work) === ['.', '..'], 'API dry run changed the workspace.');
+    run([PHP_BINARY, CLI, 'new', 'catalog', '--preset=api'], $work, '/dev/stdout');
+    $project = $work . '/catalog';
+    check(!is_dir($project . '/src/Flow/Subscribe'), 'The API did not replace the sample flow.');
+    $recipes = json_decode((string) file_get_contents($project . '/kariricode.lock'), true, flags: JSON_THROW_ON_ERROR);
+    $excluded = ['vendor', 'composer.lock', 'kariricode.lock'];
+    foreach (['kariricode/openapi', 'kariricode/rest-api'] as $package) {
+        check(!empty($recipes[$package]['version']) && !empty($recipes[$package]['files']), 'Missing recipe evidence for ' . $package);
+        foreach ($recipes[$package]['files'] as $path => $hash) {
+            check(hash_file('sha256', $project . '/' . $path) === $hash, 'Recipe file differs from its lock: ' . $path);
+            $excluded[] = $path;
+        }
+    }
+
+    $files = snapshot($project, $excluded);
+    if ($update) {
+        $contents = json_encode($files, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        check(file_put_contents(API_SNAPSHOT, $contents) === strlen($contents), 'Could not update the API snapshot.');
+        return;
+    }
+    $expected = json_decode((string) file_get_contents(API_SNAPSHOT), true, flags: JSON_THROW_ON_ERROR);
+    $changed = array_diff_assoc($files, $expected) + array_diff_assoc($expected, $files);
+    check($changed === [], 'Review API snapshot differences: ' . implode(', ', array_keys($changed)));
+    echo count($files) . " API scaffold files match the snapshot.\n";
+
+    $openapi = $work . '/openapi.json';
+    run([PHP_BINARY, 'bin/console', 'openapi:export', '--output=-'], $project, $openapi);
+    $document = json_decode((string) file_get_contents($openapi), true, flags: JSON_THROW_ON_ERROR);
+    $operation = $document['paths']['/books']['get'] ?? null;
+    check(is_array($operation) && ($operation['operationId'] ?? null) === 'books.list'
+        && isset($operation['responses']['200'], $operation['responses']['406']), 'OpenAPI must describe the real route and its responses.');
+    check(!is_file($project . '/public/openapi.json'), 'Stdout export must not create the web document.');
+    echo "OpenAPI export and package recipe lock verified.\n";
+
+    verifyHttp($project, $work . '/serve.log', api: true);
+    run(['composer', 'test'], $project, '/dev/stdout');
+    verifyQuality($project, $work);
+}
+
+function verifyQuality(string $project, string $work): void
+{
     run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
 
     $phpstan = (string) file_get_contents($project . '/phpstan.neon.dist');
@@ -240,9 +304,14 @@ function verify(array $arguments, string $work): void
 
 $work = sys_get_temp_dir() . '/kcli-generation-' . bin2hex(random_bytes(8));
 try {
-    check(in_array(array_slice($argv, 1), [[], ['--measure'], ['--update-snapshot']], true), 'Usage: php verify.php [--measure|--update-snapshot]');
+    $args = array_slice($argv, 1);
+    check(in_array($args, [[], ['--measure'], ['--update-snapshot'], ['--preset=api'], ['--update-api-snapshot']], true), 'Usage: php verify.php [--measure|--update-snapshot|--preset=api|--update-api-snapshot]');
     check(mkdir($work, 0o700), 'Could not create a disposable workspace.');
-    verify(array_slice($argv, 1), $work);
+    if ($args === ['--preset=api'] || $args === ['--update-api-snapshot']) {
+        verifyApi($work, update: $args === ['--update-api-snapshot']);
+    } else {
+        verify($args, $work);
+    }
 } finally {
     if (is_dir($work)) {
         removeTree($work);
