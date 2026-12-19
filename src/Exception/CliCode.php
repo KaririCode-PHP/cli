@@ -37,16 +37,17 @@ use Override;
  */
 enum CliCode: int implements ErrorCode
 {
-    case InvalidClassName       = 8900;
-    case InvalidNamespace       = 8901;
-    case InvalidFieldDefinition = 8902;
-    case InvalidFlowEdge        = 8903;
-    case InvalidPackageName     = 8904;
-    case GeneratorNotFound      = 8920;
-    case InvalidRecipe          = 8921;
-    case TargetFileExists       = 8940;
-    case WriteFailed            = 8941;
-    case RegistrySealed         = 8942;
+    case InvalidClassName             = 8900;
+    case InvalidNamespace             = 8901;
+    case InvalidFieldDefinition       = 8902;
+    case InvalidFlowEdge              = 8903;
+    case InvalidPackageName           = 8904;
+    case GeneratorNotFound            = 8920;
+    case InvalidRecipe                = 8921;
+    case TargetFileExists             = 8940;
+    case WriteFailed                  = 8941;
+    case RegistrySealed               = 8942;
+    case ScaffoldToolchainUnavailable = 8943;
 
     #[Override]
     public static function prefix(): string

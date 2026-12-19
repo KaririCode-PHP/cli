@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: generation-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   generation:
     name: Generate / ${{ matrix.profile }} / PHP ${{ matrix.php }}
@@ -19,8 +23,8 @@ jobs:
         profile: [minimal, api]
         php: ['8.4']
     env:
-      KCODE_VERSION: '1.9.0'
-      KCODE_SHA256: a60e91f4e53086d371afae19967cfca9de83092665de304c2cfe7f8d24176d4b
+      KCODE_VERSION: '1.9.1'
+      KCODE_SHA256: af1dbe384f48608f66f9ab1ede4daa97fa38d9ee409a622127ed3253d8e72e5e
       NO_COLOR: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

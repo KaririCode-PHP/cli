@@ -39,9 +39,7 @@ final readonly class ApiStarter
 
         final readonly class {{class}}
         {
-            public function __construct(private Responder $responder)
-            {
-            }
+            public function __construct(private Responder $responder) {}
 
             #[Operation(summary: 'List books', tags: ['Catalog'])]
             #[Response(status: 200, description: 'The catalog in the negotiated representation')]
@@ -144,7 +142,9 @@ final readonly class ApiStarter
           from the installed packages' recipes. `kariricode.lock` records them.
         - `tests/BookCatalogTest.php` checks HAL and an unsupported media type.
           Use `kcode --no-docker init` and `kcode --no-docker quality` for the
-          full DevKit checks (PHPStan max, Psalm 1, style and tests).
+          full DevKit checks (PHPStan max, Psalm 1, style and tests). Commit
+          `devkit.lock` with the root tool configurations for reproducibility.
+          The scaffold does not attest to ARFA or ASVS compliance.
 
         To make your first change, add another in-memory book and update the
         test before replacing the fixture with your real data source. This

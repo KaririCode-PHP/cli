@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Generate root Psalm and PER Coding Style configuration and fail PHPUnit on
+  notices and deprecations in both project presets. Bundle a reproducible
+  DevKit lock and audit the application and toolchain dependencies in the
+  generation matrix.
+
 ## [5.4.0] — 2026-12-19
 
 ### Added

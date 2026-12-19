@@ -176,12 +176,14 @@ installs it:
 | `config/routes.php`, `config/commands.php` | One line per edge the application serves, plus `GET /health` |
 | `src/Flow/Subscribe/`, `tests/Flow/SubscribeFlowTest.php` | A first flow from `make:flow`: email and name in, trimmed and validated, `POST /subscriptions` and `subscribe` |
 | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and a 404 as Problem Details |
-| `devkit.php`, `phpstan.neon.dist`, `phpunit.xml.dist` | DevKit tooling, PHPStan maximum level, Psalm level 1 and the test suite |
+| `devkit.php`, `devkit.lock` | DevKit configuration and the resolved toolchain to commit with the application |
+| `phpstan.neon.dist`, `psalm.xml`, `.php-cs-fixer.dist.php`, `phpunit.xml.dist` | PHPStan maximum level, Psalm level 1, PER Coding Style and PHPUnit strict checks |
 | `.gitignore`, `README.md` | Local files to ignore and the application's own guide |
 
 After installing the application dependencies, run `kcode --no-docker init`
 and `kcode --no-docker quality` from the application directory. The generation
-matrix runs all four checks; the strict configuration includes source and tests.
+matrix runs all four checks, audits both dependency locks and scans the
+scaffold for credentials. Those checks are not an ARFA or ASVS assessment.
 Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
 router, 422 from the flow, 500 for the rest, which is also logged. The
 Composer name is `app/` and the directory's name in lower case; `.` creates

@@ -58,8 +58,7 @@ final readonly class ResourceTemplate
             {
                 public function __construct(
                     private string \$file,
-                ) {
-                }
+                ) {}
 
                 public static function create(): self
                 {
@@ -245,8 +244,7 @@ final readonly class ResourceTemplate
                     private Preconditions \$preconditions = new Preconditions(),
                     private RequestPageLinks \$pages = new RequestPageLinks(),
                     private ProblemDetails \$problems = new ProblemDetails(),
-                ) {
-                }
+                ) {}
 
                 public static function create(?{$this->name}Store \$store = null): self
                 {

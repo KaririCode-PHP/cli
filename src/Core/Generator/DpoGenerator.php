@@ -128,8 +128,7 @@ final class DpoGenerator implements Generator
         {
             public function __construct(
         {$properties}
-            ) {
-            }
+            ) {}
         }
 
         PHP;
