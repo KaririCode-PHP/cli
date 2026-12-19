@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Tests\Unit\Core\Generator;
 
+use KaririCode\Cli\Contract\Generator;
 use KaririCode\Cli\Core\Generator\FlowGenerator;
 use KaririCode\Cli\Core\Generator\ProjectGenerator;
 use KaririCode\Cli\ValueObject\GeneratedFile;
+use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -22,7 +24,7 @@ final class ProjectGeneratorTest extends TestCase
 
         self::assertSame([
             'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/packages/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
-            'src/Flow/Subscribe/SubscribeInput.php', 'src/Flow/Subscribe/SubscribeFlow.php', 'src/Flow/Subscribe/SubscribeHttp.php',
+            'src/Flow/Subscribe/SubscribeInput.php', 'src/Flow/Subscribe/SubscribeFlow.php', 'src/Flow/Subscribe/SubscribeFlowProvider.php', 'src/Flow/Subscribe/SubscribeHttp.php',
             'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'phpunit.xml.dist', 'devkit.php', 'phpstan.neon.dist', '.env.example', '.gitignore', 'README.md',
         ], $paths);
 
@@ -35,6 +37,30 @@ final class ProjectGeneratorTest extends TestCase
                 self::assertStringEndsWith("\n", $file->content, $file->path);
             }
         }
+    }
+
+    #[Test]
+    public function aCustomFlowWithoutAProviderKeepsItsLegacyWiring(): void
+    {
+        $legacy = new class implements Generator {
+            public string $type {
+                get => 'Flow';
+            }
+
+            /** @return list<GeneratedFile> */
+            public function generate(GeneratorContext $context): array
+            {
+                return array_values(array_filter(
+                    (new FlowGenerator())->generate($context),
+                    static fn(GeneratedFile $file): bool => $file->label !== 'Flow provider',
+                ));
+            }
+        };
+
+        $files   = (new ProjectGenerator($legacy))->generate('/srv/hello-api', 'app/hello-api');
+        $byLabel = array_column($files, 'content', 'label');
+        self::assertStringNotContainsString('SubscribeFlowProvider', $byLabel['Container']);
+        self::assertStringContainsString('SubscribeConsole::create()', $byLabel['Commands']);
     }
 
     #[Test]

@@ -374,7 +374,8 @@ Writes five files, checked together before any is written:
 
 ```text
 src/Flow/PlaceOrder/PlaceOrderInput.php     DPO with the sanitizer and validator attributes of each field
-src/Flow/PlaceOrder/PlaceOrderFlow.php      Flow: preparation (wire types, then the attributes) and the handle stage
+src/Flow/PlaceOrder/PlaceOrderFlow.php      Your business stage; no HTTP, console or engine setup
+src/Flow/PlaceOrder/PlaceOrderFlowProvider.php  Container wiring: typed input preparation, the shared flow and edges
 src/Flow/PlaceOrder/PlaceOrderHttp.php      PSR-15 handler: JSON in, 200 JSON or 422 RFC 9457 Problem Details out
 src/Flow/PlaceOrder/PlaceOrderConsole.php   orders:place, one argument per field, exit 65 on invalid input
 tests/Flow/PlaceOrderFlowTest.php           runs the flow and both edges against the real packages
@@ -387,6 +388,18 @@ Both edges call the same flow, so the business rule lives once, in
 because the edge decodes the JSON body. The application needs
 kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1,
 kariricode/validator 4.2 and kariricode/sanitizer 3.2.
+
+The generated flow keeps business behavior in `handle()`. Infrastructure is
+wired through the provider's `BindableContainer` contract. Register
+`new PlaceOrderFlowProvider()` in `$providers` in `config/container.php`.
+Add the HTTP class to `config/routes.php` and the console class ID
+(`PlaceOrderConsole::class`) to `config/commands.php`, as printed by `make:flow`.
+On an older starter that only accepts console instances, register the
+provider and command ID via a `config/packages/` declaration (with
+`providers` and `commands` keys) instead. Also bind the shared
+`PropertyInspector` and `PropertyChangeApplier` contracts once in that
+app's container, as the current starter does, so the package providers
+can supply the attribute processors. Existing generated files are not rewritten.
 
 ### `make:resource` — REST resource
 

@@ -19,9 +19,8 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * Files, under `<path>/<Name>/` and the tests directory:
  *   - `<Name>Input`: the input DPO, from DpoGenerator with `mapInput: false`;
- *   - `<Name>Flow`: the Flow, whose preparation reads the wire payload into
- *     the input, applies its #[Sanitize] and #[Validate] rules, and whose
- *     stage `handle()` holds the business rule;
+ *   - `<Name>Flow`: the business stage, independent of transport and preparation;
+ *   - `<Name>FlowProvider`: the composition of preparation, the stage and optional edges;
  *   - `<Name>Http`, with option `http` (`METHOD:/path`): a FlowHandler that
  *     decodes the JSON body and answers 200 with JSON, or RFC 9457 on rejection;
  *   - `<Name>Console`, with option `console` (command name): a FlowCommand
@@ -107,7 +106,17 @@ final class FlowGenerator implements Generator
 
         $files = [
             new GeneratedFile(path: $input->path, content: $input->content, label: 'Flow input'),
-            new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'Flow.php', content: $this->flow(name: $name, namespace: $namespace, fields: $context->fields), label: 'Flow'),
+            new GeneratedFile(path: $directory . \DIRECTORY_SEPARATOR . $name . 'Flow.php', content: self::flow(name: $name, namespace: $namespace), label: 'Flow'),
+            new GeneratedFile(
+                path: $directory . \DIRECTORY_SEPARATOR . $name . 'FlowProvider.php',
+                content: $this->provider(
+                    name: $name,
+                    namespace: $namespace,
+                    fields: $context->fields,
+                    bindings: self::edgeBindings(name: $name, http: $http !== null, console: $console !== null),
+                ),
+                label: 'Flow provider',
+            ),
         ];
 
         if ($http !== null) {
@@ -128,8 +137,29 @@ final class FlowGenerator implements Generator
         return $files;
     }
 
+    private static function flow(string $name, string $namespace): string
+    {
+        return <<<PHP
+            <?php
+
+            declare(strict_types=1);
+
+            namespace {$namespace};
+
+            /** The business stage of {$name}; every transport uses this rule. */
+            final readonly class {$name}Flow
+            {
+                public static function handle({$name}Input \$input): {$name}Input
+                {
+                    return \$input;
+                }
+            }
+
+            PHP;
+    }
+
     /** @param list<FieldDescriptor> $fields */
-    private function flow(string $name, string $namespace, array $fields): string
+    private function provider(string $name, string $namespace, array $fields, string $bindings): string
     {
         $reads     = '';
         $checks    = [];
@@ -154,6 +184,7 @@ final class FlowGenerator implements Generator
         $construct = implode(', ', $arguments);
         $body      = $reads . "\n        if (" . implode(' || ', $checks) . ") {\n            return [\n" . $errors . "            ];\n        }\n\n";
         $helper    = self::WRONG_TYPE;
+        $resolve   = $bindings === '' ? '' : self::resolveFlowTemplate();
 
         return <<<PHP
             <?php
@@ -162,6 +193,8 @@ final class FlowGenerator implements Generator
 
             namespace {$namespace};
 
+            use KaririCode\\Contract\\DI\\BindableContainer;
+            use KaririCode\\Contract\\DI\\ServiceProvider;
             use KaririCode\\Contract\\Result\\ValidationResult;
             use KaririCode\\Framework\\Core\\Flow\\Flow;
             use KaririCode\\Framework\\Core\\Pipeline\\Stage;
@@ -176,45 +209,54 @@ final class FlowGenerator implements Generator
             use KaririCode\\Validator\\Core\\AttributeValidator;
             use KaririCode\\Validator\\Core\\ValidatorEngine;
 
-            /**
-             * {$name}: one ARFA flow; the HTTP, console and other edges run this same flow.
-             *
-             * The preparation reads the wire payload into {$name}Input, applies its
-             * #[Sanitize] rules and then its #[Validate] rules; a rejected input never
-             * reaches handle(), the stage that holds the business rule.
-             */
-            final readonly class {$name}Flow
+            /** Wires {$name} at the application boundary, not in the business stage. */
+            final readonly class {$name}FlowProvider implements ServiceProvider
             {
-                private function __construct(
-                    private AttributeSanitizer \$sanitizer,
-                    private AttributeValidator \$validator,
-                ) {
+                public const string FLOW = self::class . ':flow';
+
+                #[\\Override]
+                public function register(BindableContainer \$container): void
+                {
+                    \$container->bind(abstract: self::FLOW, concrete: self::fromContainer(...), singleton: true);
+            {$bindings}    }
+
+                #[\\Override]
+                public function boot(): void
+                {
+                }
+            {$resolve}
+                private static function fromContainer(BindableContainer \$services): Flow
+                {
+                    \$sanitizer = \$services->get(AttributeSanitizer::class);
+                    \$validator = \$services->get(AttributeValidator::class);
+                    \\assert(\$sanitizer instanceof AttributeSanitizer && \$validator instanceof AttributeValidator);
+
+                    return self::compose(sanitizer: \$sanitizer, validator: \$validator);
                 }
 
-                public static function create(): Flow
+                /** Standalone composition for direct tests and the one-edge resource factory. */
+                public static function standalone(): Flow
                 {
                     \$inspector = new ReflectionPropertyInspector();
-                    \$preparation = new self(
-                        sanitizer: new AttributeSanitizer(new SanitizerEngine(), \$inspector, new ReflectionChangeApplier()),
+
+                    return self::compose(
+                        sanitizer: new AttributeSanitizer(engine: new SanitizerEngine(), inspector: \$inspector, applier: new ReflectionChangeApplier()),
                         validator: new AttributeValidator(new ValidatorEngine(), \$inspector),
                     );
+                }
 
+                private static function compose(AttributeSanitizer \$sanitizer, AttributeValidator \$validator): Flow
+                {
                     return new Flow(
                         preparation: new Preparation(
-                            sanitize: \$preparation->sanitize(...),
-                            validate: \$preparation->validate(...),
+                            sanitize: static fn (array \$payload): {$name}Input|array => self::sanitize(\$payload, \$sanitizer),
+                            validate: static fn ({$name}Input|array \$clean): ValidationResult|array => \$clean instanceof {$name}Input ? \$validator->validate(\$clean) : \$clean,
                             transform: static fn (mixed \$clean): mixed => \$clean,
                             construct: static fn (mixed \$ready): mixed => \$ready,
                         ),
-                        pipeline: new StatePipeline([Stage::data('handle', self::handle(...))]),
+                        pipeline: new StatePipeline([Stage::data('handle', {$name}Flow::handle(...))]),
                         retention: RetentionPolicy::disabled(),
                     );
-                }
-
-                /** The business rule of {$name}: write it here. */
-                public static function handle({$name}Input \$input): {$name}Input
-                {
-                    return \$input;
                 }
 
                 /**
@@ -224,24 +266,45 @@ final class FlowGenerator implements Generator
                  *
                  * @return {$name}Input|list<PreparationError>
                  */
-                public function sanitize(array \$payload): {$name}Input|array
+                private static function sanitize(array \$payload, AttributeSanitizer \$sanitizer): {$name}Input|array
                 {
-            {$body}        \$input = \$this->sanitizer->sanitize(new {$name}Input({$construct}))->object;
+            {$body}        \$input = \$sanitizer->sanitize(new {$name}Input({$construct}))->object;
                     \\assert(\$input instanceof {$name}Input);
 
                     return \$input;
                 }
 
-                /**
-                 * @param {$name}Input|list<PreparationError> \$clean
-                 *
-                 * @return ValidationResult|list<PreparationError>
-                 */
-                public function validate({$name}Input|array \$clean): ValidationResult|array
-                {
-                    return \$clean instanceof {$name}Input ? \$this->validator->validate(\$clean) : \$clean;
-                }
             {$helper}}
+
+            PHP;
+    }
+
+    private static function edgeBindings(string $name, bool $http, bool $console): string
+    {
+        $bindings = '';
+
+        if ($http) {
+            $bindings .= "        \$container->bind(abstract: {$name}Http::class, concrete: static fn (BindableContainer \$services): {$name}Http => new {$name}Http(self::resolveFlow(\$services)), singleton: true);\n";
+        }
+
+        if ($console) {
+            $bindings .= "        \$container->bind(abstract: {$name}Console::class, concrete: static fn (BindableContainer \$services): \\KaririCode\\Framework\\Integration\\Console\\FlowCommand => {$name}Console::create(self::resolveFlow(\$services)), singleton: true);\n";
+        }
+
+        return $bindings;
+    }
+
+    private static function resolveFlowTemplate(): string
+    {
+        return <<<'PHP'
+
+                private static function resolveFlow(BindableContainer $services): Flow
+                {
+                    $flow = $services->get(self::FLOW);
+                    \assert($flow instanceof Flow);
+
+                    return $flow;
+                }
 
             PHP;
     }
@@ -316,22 +379,19 @@ final class FlowGenerator implements Generator
              * The JSON body is the payload; a completed run answers 200 with the
              * stage's result as JSON, a rejected one 422 as RFC 9457 problem details.
              * Route it with kariricode/router: `(new RouteRegistry())->{$registry}('{$path}', {$name}Http::class)`,
-             * with a resolver that returns {$name}Http::create() for that target.
+             * and register {$name}FlowProvider in your application's container.
              */
             final readonly class {$name}Http
             {
-                private function __construct(
-                    private FlowHandler \$handler,
-                ) {
-                }
+                private FlowHandler \$handler;
 
-                public static function create(?Flow \$flow = null): self
+                public function __construct(Flow \$flow)
                 {
-                    return new self(new FlowHandler(
-                        flow: \$flow ?? {$name}Flow::create(),
+                    \$this->handler = new FlowHandler(
+                        flow: \$flow,
                         decode: self::decode(...),
                         encode: self::encode(...),
-                    ));
+                    );
                 }
 
                 public function __invoke(ServerRequestInterface \$request): ResponseInterface
@@ -411,12 +471,12 @@ final class FlowGenerator implements Generator
              */
             final readonly class {$name}Console
             {
-                public static function create(?Flow \$flow = null): FlowCommand
+                public static function create(Flow \$flow): FlowCommand
                 {
                     return new FlowCommand(
                         name: '{$command}',
                         description: 'Runs the {$name} flow.',
-                        edge: new FlowEdge(flow: \$flow ?? {$name}Flow::create(), decode: self::decode(...), encode: self::encode(...)),
+                        edge: new FlowEdge(flow: \$flow, decode: self::decode(...), encode: self::encode(...)),
                         configure: static function (InputDefinition \$definition): void {
             {$arguments}            },
                     );
@@ -460,7 +520,7 @@ final class FlowGenerator implements Generator
         $validPayload = self::validPayload($fields);
         $wrongPayload = self::wrongPayload($fields);
         $fieldNames   = '[' . implode(', ', $names) . ']';
-        $uses         = ["use {$namespace}\\{$name}Flow;", "use {$namespace}\\{$name}Input;"];
+        $uses         = ["use {$namespace}\\{$name}FlowProvider;", "use {$namespace}\\{$name}Input;"];
         $cases        = '';
 
         if ($http !== null) {
@@ -475,7 +535,7 @@ final class FlowGenerator implements Generator
                     #[Test]
                     public function theHttpEdgeAnswersJsonOrProblemDetails(): void
                     {
-                        \$edge = {$name}Http::create();
+                        \$edge = new {$name}Http({$name}FlowProvider::standalone());
                         \$accepted = \$edge(new ServerRequest('{$method}', '{$path}', ['Content-Type' => 'application/json'], Stream::fromString(json_encode({$validPayload}, JSON_THROW_ON_ERROR))));
                         \$rejected = \$edge(new ServerRequest('{$method}', '{$path}', ['Content-Type' => 'application/json'], Stream::fromString('{}')));
 
@@ -499,7 +559,7 @@ final class FlowGenerator implements Generator
                     #[Test]
                     public function theConsoleEdgeRunsTheSameFlow(): void
                     {
-                        \$console = ConsoleServiceProvider::buildApplication()->add({$name}Console::create());
+                        \$console = ConsoleServiceProvider::buildApplication()->add({$name}Console::create({$name}FlowProvider::standalone()));
                         \$result = \$console->run('{$console}', new ArrayInput({$consolePayload}), new BufferedOutput());
 
                         self::assertSame(ExitCode::Success, \$result->exitCode);
@@ -525,7 +585,7 @@ final class FlowGenerator implements Generator
                 #[Test]
                 public function acceptsAValidPayload(): void
                 {
-                    \$result = {$name}Flow::create()->run({$validPayload});
+                    \$result = {$name}FlowProvider::standalone()->run({$validPayload});
 
                     self::assertFalse(\$result->isRejected());
                     self::assertInstanceOf({$name}Input::class, \$result->run?->state->data);
@@ -534,7 +594,7 @@ final class FlowGenerator implements Generator
                 #[Test]
                 public function rejectsEachFieldWhoseWireTypeIsWrong(): void
                 {
-                    \$result = {$name}Flow::create()->run({$wrongPayload});
+                    \$result = {$name}FlowProvider::standalone()->run({$wrongPayload});
 
                     self::assertTrue(\$result->isRejected());
                     self::assertSame({$fieldNames}, array_map(static fn (\\KaririCode\\Framework\\Core\\Preparation\\PreparationError \$error): string => \$error->field, \$result->errors));

@@ -130,7 +130,7 @@ final readonly class ProjectGenerator
 
         use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Message\ServerRequest;
-        use PHPUnit\Framework\Attributes\Test;
+        {{subscription-test-import}}use PHPUnit\Framework\Attributes\Test;
         use PHPUnit\Framework\TestCase;
 
         final class {{class}} extends TestCase
@@ -153,7 +153,7 @@ final readonly class ProjectGenerator
                 self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
             }
 
-            private static function kernel(): HttpKernel
+        {{subscription-test}}    private static function kernel(): HttpKernel
             {
                 $kernel = require \dirname(__DIR__) . '/config/http.php';
                 self::assertInstanceOf(HttpKernel::class, $kernel);
@@ -161,6 +161,26 @@ final readonly class ProjectGenerator
                 return $kernel;
             }
         }
+
+        PHP;
+
+    private const string SUBSCRIPTION_TEST = <<<'PHP'
+            #[Test]
+            public function resolvesTheRegisteredSubscriptionFlow(): void
+            {
+                $response = self::kernel()->handle(new ServerRequest(
+                    'POST',
+                    '/subscriptions',
+                    ['Content-Type' => 'application/json'],
+                    Stream::fromString('{"email":" Ana@Example.COM ","name":" Ana "}'),
+                ));
+
+                self::assertSame(200, $response->getStatusCode());
+                self::assertSame(
+                    ['email' => 'ana@example.com', 'name' => 'Ana'],
+                    json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR),
+                );
+            }
 
         PHP;
 
@@ -180,11 +200,13 @@ final readonly class ProjectGenerator
 
         /** @var array{container: Container, commands: list<string>, middleware: list<string>} $services */
         $services = require dirname(__DIR__) . '/config/container.php';
-        /** @var list<Command> $commands */
+        /** @var list<Command|class-string> $commands */
         $commands = require dirname(__DIR__) . '/config/commands.php';
         $application = ConsoleServiceProvider::buildApplication(name: '{{name}}', version: '0.1.0');
 
-        foreach ($commands as $command) {
+        foreach ($commands as $entry) {
+            $command = is_string($entry) ? $services['container']->get($entry) : $entry;
+            assert($command instanceof Command);
             $application->add($command);
         }
 
@@ -204,14 +226,18 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
-        use KaririCode\Contract\DI\ServiceProvider;
+        {{subscribe-provider-import}}use KaririCode\Contract\DI\ServiceProvider;
         use KaririCode\Contract\Environment\EnvironmentResolver;
+        use KaririCode\Contract\Inspection\PropertyChangeApplier;
+        use KaririCode\Contract\Inspection\PropertyInspector;
         use KaririCode\DependencyInjection\Core\Container;
         use KaririCode\Dotenv\Dotenv;
         use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
         use KaririCode\Framework\Core\Application\Application;
         use KaririCode\Framework\Core\Discovery\PackageManifest;
         use KaririCode\Framework\Enum\Environment;
+        use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
+        use KaririCode\PropertyInspector\Core\ReflectionPropertyInspector;
 
         // The services of the application: .env first, then one file per package
         // in config/packages/ (kcli add writes it, kcli remove deletes it), each
@@ -222,7 +248,7 @@ final readonly class ProjectGenerator
         $dotenv->safeLoad();
         $environment = new DotenvEnvironmentResolver($dotenv);
 
-        $providers = [];
+        $providers = [{{subscribe-provider}}];
         $commands = [];
         $middleware = [];
         $packages = glob(__DIR__ . '/packages/*.php');
@@ -241,6 +267,9 @@ final readonly class ProjectGenerator
         }
 
         $container = new Container();
+        $container->bind(abstract: PropertyInspector::class, concrete: ReflectionPropertyInspector::class, singleton: true);
+        $container->bind(abstract: PropertyChangeApplier::class, concrete: ReflectionChangeApplier::class, singleton: true);
+
         Application::create(
             basePath: $root,
             environment: Environment::fromResolver($environment),
@@ -280,7 +309,7 @@ final readonly class ProjectGenerator
         // One line per console edge. kcli make:flow <Name> --console=name writes
         // the edge; add its line here.
         return [
-            SubscribeConsole::create(),
+            {{subscribe-command}},
         ];
 
         PHP;
@@ -393,8 +422,9 @@ final readonly class ProjectGenerator
 
         | Path | What it holds |
         |---|---|
-        | `src/Flow/Subscribe/SubscribeFlow.php` | The flow; the business rule goes in `handle()` |
+        | `src/Flow/Subscribe/SubscribeFlow.php` | The business stage; the rule goes in `handle()` |
         | `src/Flow/Subscribe/SubscribeInput.php` | The input and its sanitizer and validator attributes |
+        | `src/Flow/Subscribe/SubscribeFlowProvider.php` | Composition of the preparation, business stage and edges |
         | `src/Flow/Subscribe/SubscribeHttp.php` | The HTTP edge: JSON in, JSON or Problem Details out |
         | `src/Flow/Subscribe/SubscribeConsole.php` | The console edge |
         | `config/routes.php`, `config/commands.php` | Which edges the application serves |
@@ -436,7 +466,7 @@ final readonly class ProjectGenerator
         ```
 
         Then add `->post('/orders', PlaceOrderHttp::class)` to `config/routes.php`
-        and `PlaceOrderConsole::create()` to `config/commands.php`.
+        and `PlaceOrderConsole::class` to `config/commands.php`. Add `new PlaceOrderFlowProvider()` to `$providers` in `config/container.php`, and import each class in its config file.
 
         MD;
 
@@ -460,22 +490,23 @@ final readonly class ProjectGenerator
     /** @return list<GeneratedFile> */
     public function generate(string $directory, string $package, ProjectPreset $preset = ProjectPreset::Minimal): array
     {
-        $name    = substr($package, (int) strpos($package, '/') + 1);
-        $api     = $preset === ProjectPreset::Api;
-        $starter = $api ? ApiStarter::files($directory) : $this->subscribe($directory);
-        $readme  = $api ? ApiStarter::README : self::README;
+        $name     = substr($package, (int) strpos($package, '/') + 1);
+        $api      = $preset === ProjectPreset::Api;
+        $starter  = $api ? ApiStarter::files($directory) : $this->subscribe($directory);
+        $readme   = $api ? ApiStarter::README : self::README;
+        $provided = !$api && array_any($starter, static fn(GeneratedFile $file): bool => str_ends_with($file->path, 'SubscribeFlowProvider.php'));
 
         return [
             new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package, $preset), label: 'Composer manifest'),
             new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
             new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
-            new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::CONTAINER, label: 'Container'),
+            new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::container($provided), label: 'Container'),
             new GeneratedFile(path: self::path($directory, 'config/packages/.gitkeep'), content: '', label: 'Package files'),
             new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
             new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::routes($preset), label: 'Routes'),
-            new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: $api ? "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n" : self::COMMANDS, label: 'Commands'),
+            new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: $api ? "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n" : self::commands($provided), label: 'Commands'),
             ...$starter,
-            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: str_replace('{{class}}', 'ApplicationTest', self::APPLICATION_TEST), label: 'Application test'),
+            new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: self::applicationTest($provided), label: 'Application test'),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
             new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
@@ -498,6 +529,28 @@ final readonly class ProjectGenerator
             options: ['http' => 'POST:/subscriptions', 'console' => 'subscribe', 'tests' => self::path($directory, 'tests/Flow'), 'tests-namespace' => 'App\\Tests\\Flow'],
         ));
 
+    }
+
+    private static function container(bool $provided): string
+    {
+        return strtr(self::CONTAINER, [
+            '{{subscribe-provider-import}}' => $provided ? "use App\\Flow\\Subscribe\\SubscribeFlowProvider;\n" : '',
+            '{{subscribe-provider}}'        => $provided ? 'new SubscribeFlowProvider()' : '',
+        ]);
+    }
+
+    private static function applicationTest(bool $provided): string
+    {
+        return strtr(self::APPLICATION_TEST, [
+            '{{class}}'                    => 'ApplicationTest',
+            '{{subscription-test-import}}' => $provided ? "use KaririCode\\Http\\Core\\Message\\Stream;\n" : '',
+            '{{subscription-test}}'        => $provided ? self::SUBSCRIPTION_TEST . "\n\n" : '',
+        ]);
+    }
+
+    private static function commands(bool $provided): string
+    {
+        return str_replace('{{subscribe-command}}', $provided ? 'SubscribeConsole::class' : 'SubscribeConsole::create()', self::COMMANDS);
     }
 
     private static function routes(ProjectPreset $preset): string

@@ -48,7 +48,7 @@ final class MakeFlowCommandTest extends TestCase
         self::assertSame(ExitCode::Success, $result->exitCode);
         self::assertSame([], glob($this->dir . '/*') ?: []);
 
-        foreach (['PlaceOrderInput', 'PlaceOrderFlow', 'PlaceOrderHttp', 'PlaceOrderConsole', 'PlaceOrderFlowTest'] as $class) {
+        foreach (['PlaceOrderInput', 'PlaceOrderFlow', 'PlaceOrderFlowProvider', 'PlaceOrderHttp', 'PlaceOrderConsole', 'PlaceOrderFlowTest'] as $class) {
             self::assertMatchesRegularExpression("/final (readonly )?class {$class}\\b/", $printed);
         }
     }
@@ -61,6 +61,8 @@ final class MakeFlowCommandTest extends TestCase
         self::assertSame(ExitCode::Success, $result->exitCode);
         self::assertFileExists($this->dir . '/src/Flow/PlaceOrder/PlaceOrderInput.php');
         self::assertFileExists($this->dir . '/src/Flow/PlaceOrder/PlaceOrderFlow.php');
+        self::assertFileExists($this->dir . '/src/Flow/PlaceOrder/PlaceOrderFlowProvider.php');
+        self::assertStringContainsString('App\\Flow\\PlaceOrder\\PlaceOrderFlowProvider', implode("\n", $this->output->lines));
         self::assertFileExists($this->dir . '/tests/Flow/PlaceOrderFlowTest.php');
         self::assertFileDoesNotExist($this->dir . '/src/Flow/PlaceOrder/PlaceOrderHttp.php');
     }
