@@ -110,13 +110,66 @@ function verifyHttp(string $project, string $log): void
     }
 }
 
+function verifyGit(string $work): void
+{
+    $global = $work . '/git-config';
+    $keys = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GIT_DIR', 'GIT_INDEX_FILE'];
+    $original = [];
+    foreach ($keys as $key) {
+        $original[$key] = getenv($key);
+    }
+
+    putenv('GIT_CONFIG_GLOBAL=' . $global);
+    putenv('GIT_CONFIG_NOSYSTEM=1');
+
+    try {
+        file_put_contents($global, "[user]\n\tname = Scaffold Fixture\n\temail = scaffold@example.invalid\n");
+        putenv('GIT_DIR=' . $work . '/do-not-use');
+        putenv('GIT_INDEX_FILE=' . $work . '/do-not-use-index');
+        run([PHP_BINARY, CLI, 'new', 'tracked', '--git', '--no-install'], $work, '/dev/stdout');
+        putenv('GIT_DIR');
+        putenv('GIT_INDEX_FILE');
+
+        $project = $work . '/tracked';
+        check(!file_exists($work . '/do-not-use') && !file_exists($work . '/do-not-use-index'), 'Git wrote outside the new project.');
+        check(!is_dir($project . '/vendor'), 'Git-only mode installed dependencies.');
+        run(['git', 'log', '-1', '--format=%an <%ae>%n%s'], $project, $work . '/git-message');
+        check(trim((string) file_get_contents($work . '/git-message')) === "Scaffold Fixture <scaffold@example.invalid>\nInitialize KaririCode project", 'Unexpected initial commit.');
+        run(['git', 'ls-files'], $project, $work . '/git-files');
+        $files = file($work . '/git-files', FILE_IGNORE_NEW_LINES);
+        check(is_array($files) && in_array('.env.example', $files, true) && !in_array('.env.local', $files, true), 'Unexpected environment files in the initial commit.');
+        run(['git', 'check-ignore', '.env', '.env.local'], $project, $work . '/git-ignored');
+        check(file($work . '/git-ignored', FILE_IGNORE_NEW_LINES) === ['.env', '.env.local'], 'Local environment files need to be ignored.');
+
+        run([PHP_BINARY, CLI, 'new', 'installed', '--git', '--install'], $work);
+        run(['git', 'ls-files'], $work . '/installed', $work . '/git-installed-files');
+        $installed = file($work . '/git-installed-files', FILE_IGNORE_NEW_LINES);
+        check(is_array($installed) && in_array('composer.lock', $installed, true), 'The installed app should commit its dependency lock.');
+        check(array_filter($installed, static fn(string $path): bool => str_starts_with($path, 'vendor/')) === [], 'Vendor files must not be in Git.');
+
+        file_put_contents($global, '');
+        run([PHP_BINARY, CLI, 'new', 'uncommitted', '--git'], $work, $work . '/git-uncommitted');
+        run(['git', 'status', '--porcelain=v2', '--branch'], $work . '/uncommitted', $work . '/git-status');
+        check(str_starts_with((string) file_get_contents($work . '/git-status'), '# branch.oid (initial)'), 'Git should initialize without committing when there is no identity.');
+        check(str_contains((string) file_get_contents($work . '/git-uncommitted'), 'no commit was created'), 'Missing identity should explain why no commit was made.');
+
+        run([PHP_BINARY, CLI, 'new', 'untracked', '--no-git'], $work);
+        check(!is_dir($work . '/untracked/.git'), '--no-git must not initialize Git.');
+        echo "Git-only, Git with Composer, no-identity and disabled-Git paths verified.\n";
+    } finally {
+        foreach ($original as $key => $value) {
+            putenv($value === false ? $key : $key . '=' . $value);
+        }
+    }
+}
+
 /** @param list<string> $arguments */
 function verify(array $arguments, string $work): void
 {
     $command = [PHP_BINARY, CLI, 'new', 'app'];
     $project = $work . '/app';
 
-    run([...$command, '--install', '--dry-run'], $work);
+    run([...$command, '--install', '--git', '--dry-run'], $work);
     check(scandir($work) === ['.', '..'], 'Dry run changed the empty workspace.');
     run($command, $work, '/dev/stdout');
     $files = snapshot($project);
@@ -148,6 +201,9 @@ function verify(array $arguments, string $work): void
         return;
     }
 
+    check(mkdir($work . '/git-fixtures', 0o700), 'Could not create Git fixtures.');
+    verifyGit($work . '/git-fixtures');
+    removeTree($work . '/git-fixtures');
     removeTree($project);
     run([...$command, '--install'], $work, '/dev/stdout');
     check(is_file($project . '/composer.lock'), 'Expected Composer to produce an application lock.');

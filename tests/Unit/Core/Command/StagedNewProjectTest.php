@@ -183,6 +183,8 @@ final class StagedNewProjectTest extends TestCase
         yield 'reserved Windows name' => ['NUL', ['install' => true]];
         yield 'force' => ['app', ['install' => true, 'force' => true]];
         yield 'contradictory flags' => ['app', ['install' => true, 'no-install' => true]];
+        yield 'contradictory Git flags' => ['app', ['git' => true, 'no-git' => true]];
+        yield 'Git with force' => ['app', ['git' => true, 'force' => true]];
     }
 
     /** @param array<string, bool> $options */
