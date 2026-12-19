@@ -155,6 +155,14 @@ Composer name is `app/` and the directory's name in lower case; `.` creates
 the application in the current directory. Existing files are not replaced
 without `--force`.
 
+### `doctor` — Check the workstation
+
+Run `kcli doctor` before scaffolding. PHP, its required extensions and
+Composer must be available; Git and Docker are optional. Missing items
+include a remedy. Use `kcli doctor --format=json` for automation. The check
+only looks for launchers on PATH; it does not run them, inspect a Docker
+daemon, or install anything.
+
 ### `serve` — Local development
 
 From the generated project directory, after `composer install`:

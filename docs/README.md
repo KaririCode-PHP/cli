@@ -24,6 +24,7 @@
 | [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
 | [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed |
 | [ADR-020](adr/ADR-020-local-development-server.md) | One Local Development Server Command | Proposed |
+| [ADR-021](adr/ADR-021-read-only-environment-check.md) | Check the Workstation Without Running Its Tools | Proposed |
 
 ## Quality and security
 - [Competitive scorecard](competitive-scorecard.md): project creation baseline and proof required per capability.

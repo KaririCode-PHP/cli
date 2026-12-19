@@ -39,6 +39,7 @@ application or an adapter package and bound in its container:
 | `add`, `remove` | `kcli add` runs `composer require` and writes the recipe of `extra.kariricode.recipe` and `kariricode.lock`; `kcli remove` reverts what the lock records and runs `composer remove` | 0; 1 |
 | `new` | `<directory>/` with `composer.json`, `public/index.php`, `bin/console`, `config/routes.php`, `config/commands.php`, the `Subscribe` flow of `make:flow`, `devkit.php`, `phpstan.neon.dist`, `phpunit.xml.dist`, `.gitignore` and `README.md` | 0; 1 |
 | `serve` | Foreground PHP development server on loopback; `--port` defaults to 8000 | 0 normal exit; 1 missing project, dependencies or process failure; 2 invalid port |
+| `doctor` | Read-only environment checks; text or `--format=json` | 0 required checks pass; 1 prerequisites missing; 2 invalid format |
 | `make:flow` | `<path>/<Name>/` with the input, the flow and the edges `--http` and `--console` select, plus `<tests>/<Name>FlowTest.php` | 0; 1 |
 | `make:resource` | `<path>/<Name>/` with the input and flow of `make:flow`, `<Name>Store`, `<Name>NotFoundException` and `<Name>Resource`, plus `<tests>/<Name>FlowTest.php` and `<Name>ResourceTest.php`; prints the five routes (ADR-018) |
 | `make:operation` (deprecated) | A new `operation-<Name>/` directory with the files `--http`, `--console` and `--test` select | 0 done or dry run; 1 the directory cannot be created or a write fails; 2 invalid name |
