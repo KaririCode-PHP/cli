@@ -1,0 +1,61 @@
+{
+    "schema_version": "1.0",
+    "required": [
+        "composer-audit",
+        "composer-audit-toolchain",
+        "gitleaks",
+        "psalm-taint",
+        "semgrep",
+        "semgrep-config"
+    ],
+    "providers": [
+        {
+            "id": "composer-audit",
+            "version": "REVIEW_REQUIRED",
+            "path": "/replace/with/verified/tool",
+            "sha256": "REVIEW_REQUIRED",
+            "timeout_ms": 120000,
+            "output_bytes": 4194304
+        },
+        {
+            "id": "composer-audit-toolchain",
+            "version": "REVIEW_REQUIRED",
+            "path": "/replace/with/verified/tool",
+            "sha256": "REVIEW_REQUIRED",
+            "timeout_ms": 120000,
+            "output_bytes": 4194304
+        },
+        {
+            "id": "gitleaks",
+            "version": "REVIEW_REQUIRED",
+            "path": "/replace/with/verified/tool",
+            "sha256": "REVIEW_REQUIRED",
+            "timeout_ms": 120000,
+            "output_bytes": 4194304
+        },
+        {
+            "id": "psalm-taint",
+            "version": "REVIEW_REQUIRED",
+            "path": "/replace/with/verified/tool",
+            "sha256": "REVIEW_REQUIRED",
+            "timeout_ms": 300000,
+            "output_bytes": 16777216
+        },
+        {
+            "id": "semgrep",
+            "version": "REVIEW_REQUIRED",
+            "path": "/replace/with/verified/tool",
+            "sha256": "REVIEW_REQUIRED",
+            "timeout_ms": 300000,
+            "output_bytes": 16777216
+        },
+        {
+            "id": "semgrep-config",
+            "version": "REVIEW_REQUIRED",
+            "path": "/replace/with/verified/tool",
+            "sha256": "REVIEW_REQUIRED",
+            "timeout_ms": 300000,
+            "output_bytes": 16777216
+        }
+    ]
+}

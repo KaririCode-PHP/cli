@@ -25,7 +25,8 @@ final class ProjectGeneratorTest extends TestCase
         self::assertSame([
             'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/packages/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
             'src/Flow/Subscribe/SubscribeInput.php', 'src/Flow/Subscribe/SubscribeFlow.php', 'src/Flow/Subscribe/SubscribeFlowProvider.php', 'src/Flow/Subscribe/SubscribeHttp.php',
-            'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'bin/security-check', 'SECURITY.md', 'tests/SecurityBoundaryTest.php', 'phpunit.xml.dist', 'devkit.php', 'devkit.lock', 'phpstan.neon.dist', 'psalm.xml', '.php-cs-fixer.dist.php', '.env.example', '.gitignore', 'README.md',
+            'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'bin/security-check', 'SECURITY.md',
+            'security/owner.env.example', 'security/providers.example.json', 'security/policy.example.json', 'tests/SecurityBoundaryTest.php', 'phpunit.xml.dist', 'devkit.php', 'devkit.lock', 'phpstan.neon.dist', 'psalm.xml', '.php-cs-fixer.dist.php', '.env.example', '.gitignore', 'README.md',
         ], $paths);
 
         foreach ($files as $file) {
@@ -33,7 +34,9 @@ final class ProjectGeneratorTest extends TestCase
                 \PhpToken::tokenize($file->content, TOKEN_PARSE);
             }
 
-            if ($file->content !== '') {
+            if ($file->label === 'Owner policy example') {
+                self::assertSame('{"minimum_blocking_severity":"medium","schema_version":"1.0"}', $file->content);
+            } elseif ($file->content !== '') {
                 self::assertStringEndsWith("\n", $file->content, $file->path);
             }
         }
