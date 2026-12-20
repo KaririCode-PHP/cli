@@ -113,15 +113,18 @@ final readonly class ProjectGenerator
                 new ProblemDetailsMiddleware(report: static function (Throwable $error) use ($services): void {
                     // Keep the event useful without copying exception text, stack, or input into logs.
                     $type = get_debug_type($error);
+                    $report = static function (mixed $logger) use ($type): bool {
+                        if (! $logger instanceof LoggerInterface) {
+                            return false;
+                        }
+                        $logger->error('Unexpected HTTP failure', ['error.type' => $type]);
+
+                        return true;
+                    };
                     try {
                         $container = $services['container'];
-                        if ($container->has(LoggerInterface::class)) {
-                            $logger = $container->get(LoggerInterface::class);
-                            if ($logger instanceof LoggerInterface) {
-                                $logger->error('Unexpected HTTP failure', ['error.type' => $type]);
-
-                                return;
-                            }
+                        if ($container->has(LoggerInterface::class) && $report($container->get(LoggerInterface::class))) {
+                            return;
                         }
                     } catch (Throwable) {
                         // A failed log sink must not replace the generic Problem Details response.

@@ -154,7 +154,20 @@ final class SpecConformanceTest extends TestCase
         foreach ($this->sources() as $file => $code) {
             preg_match_all('/catch\s*\(\s*([\\\\\w]+)/', self::withoutComments($code), $matches);
 
+            $generatedLogSink = 0;
             foreach ($matches[1] as $type) {
+                if ($type === 'Throwable' && basename($file) === 'ProjectGenerator.php') {
+                    // This template boundary contains only an optional sink.
+                    // A logger can throw any Throwable; the HTTP failure still
+                    // needs a safe diagnostic and a generic response.
+                    self::assertSame(1, ++$generatedLogSink);
+                    self::assertMatchesRegularExpression(
+                        '/catch \(Throwable\) \{\s*\/\/ A failed log sink[^\n]+\n\s*\}\s*error_log\(/',
+                        $code,
+                        'The generated reporter must keep its local safe-log fallback.',
+                    );
+                    continue;
+                }
                 self::assertContains($type, self::REVIEWED_CATCHES, "{$file} catches {$type}");
             }
         }
