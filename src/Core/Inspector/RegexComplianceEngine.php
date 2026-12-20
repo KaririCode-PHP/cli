@@ -126,7 +126,16 @@ final class RegexComplianceEngine implements ComplianceEngine
             // Forward slashes on every platform: on Windows the iterator joins
             // with a backslash, and reports would differ between machines.
             $relative = str_replace('\\', '/', substr($file, strlen(rtrim($directory, '/\\')) + 1));
-            array_push($rows, ...$this->scanFile($relative, (string) file_get_contents($file)));
+            $source = file_get_contents($file);
+            if ($source === false || $source === '') {
+                return new InspectionResult(
+                    componentName: self::COMPONENT,
+                    rows: $rows,
+                    summary: ['error' => 'Unreadable or empty PHP source: ' . $relative, 'engine' => $this->name],
+                );
+            }
+
+            array_push($rows, ...$this->scanFile($relative, $source));
         }
 
         $p0 = count(array_filter($rows, static fn(array $row): bool => $row['severity'] === 'P0'));
@@ -139,7 +148,7 @@ final class RegexComplianceEngine implements ComplianceEngine
                 'p0_violations' => $p0,
                 'p1_violations' => count($rows) - $p0,
                 'total'         => count($rows),
-                'status'        => $rows === [] ? 'COMPLIANT' : 'VIOLATIONS FOUND',
+                'status'        => $files === [] ? 'INCOMPLETE' : ($rows === [] ? 'NO STATIC VIOLATIONS DETECTED' : 'VIOLATIONS FOUND'),
                 'engine'        => $this->name,
             ],
         );
