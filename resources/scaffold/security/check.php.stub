@@ -54,11 +54,79 @@ function perform(array $command, string $directory): void
     }
 }
 
-/** @return array{string, string, array<string, mixed>} */
-function ownerDocument(string $name, string $repository): array
+/** @return array{string, string} */
+function ownerPair(string $name, string $default, string $repository): array
 {
-    $path = realpath(environment($name));
-    $expected = environment($name . '_SHA256');
+    $path = getenv($name);
+    $pin = getenv($name . '_SHA256');
+    if ($path !== false) {
+        return requirePair($path, $pin, $name);
+    }
+
+    $override = getenv('KCODE_ASVS_OWNER_INPUTS_DIR');
+    $directory = realpath($override === false ? '/etc/kcode/asvs' : $override);
+    if ($directory === false || !is_dir($directory) || $directory === $repository
+        || str_starts_with($directory, $repository . DIRECTORY_SEPARATOR)) {
+        incomplete('provision a trusted ASVS owner directory outside the checkout or set ' . $name . ' and its independent digest.');
+    }
+
+    $defaultPath = $directory . '/' . $default . '.json';
+    if ($pin !== false) {
+        return requirePair(ownerInputFile($defaultPath, $directory), $pin, $name);
+    }
+
+    $dotEnv = $directory . '/.env';
+    if (file_exists($dotEnv) || is_link($dotEnv)) {
+        $file = ownerInputFile($dotEnv, $directory);
+        $raw = file_get_contents($file, length: 16_385);
+        $values = is_string($raw) && strlen($raw) <= 16_384 ? @parse_ini_string($raw, false, INI_SCANNER_RAW) : false;
+        if (!is_array($values)) {
+            incomplete('invalid trusted ASVS .env file.');
+        }
+        if (array_key_exists($name, $values)) {
+            return requirePair($values[$name], $values[$name . '_SHA256'] ?? null, $name);
+        }
+        if (array_key_exists($name . '_SHA256', $values)) {
+            return requirePair(ownerInputFile($defaultPath, $directory), $values[$name . '_SHA256'], $name);
+        }
+    }
+
+    $path = ownerInputFile($defaultPath, $directory);
+    $sidecar = ownerInputFile($directory . '/' . $default . '.sha256', $directory);
+    $pin = file_get_contents($sidecar, length: 67);
+    if (!is_string($pin) || preg_match('/\A[0-9a-f]{64}(?:\r?\n)?\z/', $pin) !== 1) {
+        incomplete('invalid independent SHA-256 in the trusted ASVS owner directory.');
+    }
+
+    return [$path, rtrim($pin, "\r\n")];
+}
+
+/** @return array{string, string} */
+function requirePair(mixed $path, mixed $pin, string $name): array
+{
+    if (!is_string($path) || $path === '' || !is_string($pin) || $pin === '') {
+        incomplete('set both ' . $name . ' and ' . $name . '_SHA256 in the same trusted source.');
+    }
+
+    return [$path, $pin];
+}
+
+function ownerInputFile(string $path, string $directory): string
+{
+    $actual = realpath($path);
+    if ($actual === false || !str_starts_with($actual, $directory . DIRECTORY_SEPARATOR)
+        || !is_file($actual) || !is_readable($actual)) {
+        incomplete('a required ASVS owner file is unavailable in the trusted owner directory.');
+    }
+
+    return $actual;
+}
+
+/** @return array{string, string, array<string, mixed>} */
+function ownerDocument(string $name, string $default, string $repository): array
+{
+    [$input, $expected] = ownerPair($name, $default, $repository);
+    $path = realpath($input);
     if ($path === false || !is_file($path) || !is_readable($path) || str_starts_with($path, $repository . DIRECTORY_SEPARATOR)
         || preg_match('/\A[0-9a-f]{64}\z/', $expected) !== 1) {
         incomplete('owner configuration and policy must be trusted files outside the checkout with independently pinned SHA-256 digests.');
@@ -82,17 +150,14 @@ if (PHP_OS_FAMILY !== 'Linux') {
     incomplete('run the official provider gate on trusted Linux infrastructure.');
 }
 $root = dirname(__DIR__);
-environment('KCODE_ASVS_CONFIG');
-environment('KCODE_ASVS_POLICY');
-$evidenceInput = environment('KCODE_ASVS_EVIDENCE_DIR');
 $repository = capture(['git', 'rev-parse', '--show-toplevel'], $root);
 if ($repository === '' || capture(['git', 'status', '--porcelain', '--untracked-files=all'], $repository) !== '') {
     incomplete('the assessment must use a clean, committed checkout.');
 }
 $revision = capture(['git', 'rev-parse', 'HEAD'], $repository);
 $digest = capture(['git', 'archive', '--format=tar', $revision], $repository, digest: true);
-[$config, $configSha, $providerDocument] = ownerDocument('KCODE_ASVS_CONFIG', $repository);
-[$policy, $policySha, $policyDocument] = ownerDocument('KCODE_ASVS_POLICY', $repository);
+[$config, $configSha, $providerDocument] = ownerDocument('KCODE_ASVS_CONFIG', basename($root) . '.config', $repository);
+[$policy, $policySha, $policyDocument] = ownerDocument('KCODE_ASVS_POLICY', 'policy', $repository);
 $required = $providerDocument['required'] ?? null;
 if (!is_array($required) || !array_is_list($required)) {
     incomplete('an explicit required-provider list is missing.');
@@ -105,7 +170,7 @@ foreach (REQUIRED_PROVIDERS as $id) {
 if (!in_array($policyDocument['minimum_blocking_severity'] ?? null, ['medium', 'low', 'info'], true)) {
     incomplete('the owner policy must block medium severity or lower.');
 }
-$evidence = realpath($evidenceInput);
+$evidence = realpath(environment('KCODE_ASVS_EVIDENCE_DIR'));
 if ($evidence === false || !is_dir($evidence) || !is_writable($evidence) || $evidence === $repository
     || str_starts_with($evidence, $repository . DIRECTORY_SEPARATOR)
     || file_exists($evidence . '/security-evidence.json') || is_link($evidence . '/security-evidence.json')
