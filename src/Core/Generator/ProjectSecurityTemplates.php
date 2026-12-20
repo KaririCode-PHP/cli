@@ -36,6 +36,9 @@ final class ProjectSecurityTemplates
         return [
             new GeneratedFile(path: $root . '/bin/security-check', content: self::read('check.php.stub'), label: 'Mandatory security gate'),
             new GeneratedFile(path: $root . '/SECURITY.md', content: self::read('SECURITY.md'), label: 'Security policy and evidence guide'),
+            new GeneratedFile(path: $root . '/security/owner.env.example', content: self::read('owner.env.example'), label: 'Owner digest example'),
+            new GeneratedFile(path: $root . '/security/providers.example.json', content: self::read('providers.example.json'), label: 'Security providers example'),
+            new GeneratedFile(path: $root . '/security/policy.example.json', content: self::read('policy.example.json'), label: 'Owner policy example'),
             new GeneratedFile(path: $root . '/tests/SecurityBoundaryTest.php', content: self::read('SecurityBoundaryTest.php.stub'), label: 'Fail-closed security test'),
         ];
     }
