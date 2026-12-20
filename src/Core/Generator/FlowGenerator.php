@@ -221,9 +221,7 @@ final class FlowGenerator implements Generator
             {$bindings}    }
 
                 #[\\Override]
-                public function boot(): void
-                {
-                }
+                public function boot(): void {}
             {$resolve}
                 private static function fromContainer(BindableContainer \$services): Flow
                 {
@@ -249,10 +247,10 @@ final class FlowGenerator implements Generator
                 {
                     return new Flow(
                         preparation: new Preparation(
-                            sanitize: static fn (array \$payload): {$name}Input|array => self::sanitize(\$payload, \$sanitizer),
-                            validate: static fn ({$name}Input|array \$clean): ValidationResult|array => \$clean instanceof {$name}Input ? \$validator->validate(\$clean) : \$clean,
-                            transform: static fn (mixed \$clean): mixed => \$clean,
-                            construct: static fn (mixed \$ready): mixed => \$ready,
+                            sanitize: static fn(array \$payload): {$name}Input|array => self::sanitize(\$payload, \$sanitizer),
+                            validate: static fn({$name}Input|array \$clean): ValidationResult|array => \$clean instanceof {$name}Input ? \$validator->validate(\$clean) : \$clean,
+                            transform: static fn(mixed \$clean): mixed => \$clean,
+                            construct: static fn(mixed \$ready): mixed => \$ready,
                         ),
                         pipeline: new StatePipeline([Stage::data('handle', {$name}Flow::handle(...))]),
                         retention: RetentionPolicy::disabled(),
@@ -284,11 +282,11 @@ final class FlowGenerator implements Generator
         $bindings = '';
 
         if ($http) {
-            $bindings .= "        \$container->bind(abstract: {$name}Http::class, concrete: static fn (BindableContainer \$services): {$name}Http => new {$name}Http(self::resolveFlow(\$services)), singleton: true);\n";
+            $bindings .= "        \$container->bind(abstract: {$name}Http::class, concrete: static fn(BindableContainer \$services): {$name}Http => new {$name}Http(self::resolveFlow(\$services)), singleton: true);\n";
         }
 
         if ($console) {
-            $bindings .= "        \$container->bind(abstract: {$name}Console::class, concrete: static fn (BindableContainer \$services): \\KaririCode\\Framework\\Integration\\Console\\FlowCommand => {$name}Console::create(self::resolveFlow(\$services)), singleton: true);\n";
+            $bindings .= "        \$container->bind(abstract: {$name}Console::class, concrete: static fn(BindableContainer \$services): \\KaririCode\\Framework\\Integration\\Console\\FlowCommand => {$name}Console::create(self::resolveFlow(\$services)), singleton: true);\n";
         }
 
         return $bindings;
@@ -597,7 +595,7 @@ final class FlowGenerator implements Generator
                     \$result = {$name}FlowProvider::standalone()->run({$wrongPayload});
 
                     self::assertTrue(\$result->isRejected());
-                    self::assertSame({$fieldNames}, array_map(static fn (\\KaririCode\\Framework\\Core\\Preparation\\PreparationError \$error): string => \$error->field, \$result->errors));
+                    self::assertSame({$fieldNames}, array_map(static fn(\\KaririCode\\Framework\\Core\\Preparation\\PreparationError \$error): string => \$error->field, \$result->errors));
                 }
             {$cases}}
 

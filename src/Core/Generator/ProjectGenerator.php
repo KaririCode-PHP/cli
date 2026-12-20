@@ -8,6 +8,7 @@ use KaririCode\Cli\Contract\Generator;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\Enum\ProjectPreset;
+use KaririCode\Cli\Exception\ScaffoldToolchainUnavailableException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 
@@ -25,7 +26,7 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * Thread-safety: stateless.
  *
- * Side effects: none; ScaffoldRunner::write() writes the files.
+ * Side effects: reads the bundled DevKit lock; ScaffoldRunner writes the files.
  *
  * Example:
  *
@@ -62,17 +63,13 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
-        use KaririCode\DependencyInjection\Core\Container;
         use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Middleware\ProblemDetailsMiddleware;
         use KaririCode\Http\Integration\RouterRequestHandler;
-        use KaririCode\Router\Core\RouteRegistry;
         use Psr\Http\Server\MiddlewareInterface;
 
-        /** @var RouteRegistry $routes */
         $routes = require __DIR__ . '/routes.php';
 
-        /** @var array{container: Container, commands: list<string>, middleware: list<string>} $services */
         $services = require __DIR__ . '/container.php';
 
         // The middleware of the packages that kcli add installed (config/packages/).
@@ -322,7 +319,9 @@ final readonly class ProjectGenerator
                  cacheDirectory=".phpunit.cache"
                  colors="true"
                  failOnRisky="true"
-                 failOnWarning="true">
+                 failOnWarning="true"
+                 failOnNotice="true"
+                 failOnDeprecation="true">
             <testsuites>
                 <testsuite name="application">
                     <directory>tests</directory>
@@ -365,6 +364,34 @@ final readonly class ProjectGenerator
             tmpDir: .kcode/build/.phpstan
 
         NEON;
+
+    private const string PSALM = <<<'XML'
+        <?xml version="1.0"?>
+        <psalm errorLevel="1"
+               resolveFromConfigFile="true"
+               findUnusedCode="false"
+               cacheDirectory=".kcode/build/psalm"
+               xmlns="https://getpsalm.org/schema/config">
+            <projectFiles>
+                <directory name="src"/>
+                <directory name="tests"/>
+            </projectFiles>
+        </psalm>
+
+        XML;
+
+    private const string CODING_STYLE = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        $finder = PhpCsFixer\Finder::create()->in([__DIR__ . '/src', __DIR__ . '/tests']);
+
+        return (new PhpCsFixer\Config())
+            ->setRules(['@PER-CS3x0' => true])
+            ->setFinder($finder);
+
+        PHP;
 
     private const string README = <<<'MD'
         # {{name}}
@@ -416,7 +443,9 @@ final readonly class ProjectGenerator
         PHPStan runs at its maximum level and Psalm at level 1, on both
         application source and tests. The HTTP smoke test exercises the boot
         files separately. DevKit keeps its toolchain in the ignored `.kcode/`
-        directory and uses the generated PHPUnit configuration.
+        directory. Commit `devkit.lock` with the root tool configurations so the
+        same check uses the same versions on another machine. The scaffold does
+        not attest to ARFA or ASVS compliance.
 
         ## Where things are
 
@@ -509,11 +538,25 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: self::applicationTest($provided), label: 'Application test'),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
+            new GeneratedFile(path: self::path($directory, 'devkit.lock'), content: self::toolchainLock(), label: 'DevKit toolchain lock'),
             new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
+            new GeneratedFile(path: self::path($directory, 'psalm.xml'), content: self::PSALM, label: 'Psalm level-one configuration'),
+            new GeneratedFile(path: self::path($directory, '.php-cs-fixer.dist.php'), content: self::CODING_STYLE, label: 'PER coding style configuration'),
             new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
             new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
             new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, $readme), label: 'Read me'),
         ];
+    }
+
+    private static function toolchainLock(): string
+    {
+        $lock = @file_get_contents(__DIR__ . '/../../../resources/scaffold/devkit.lock');
+
+        if ($lock === false || $lock === '') {
+            throw ScaffoldToolchainUnavailableException::bundledLockUnavailable();
+        }
+
+        return $lock;
     }
 
     /** @return list<GeneratedFile> */

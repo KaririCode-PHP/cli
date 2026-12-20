@@ -279,12 +279,29 @@ function verifyApi(string $work, bool $update = false): void
 
 function verifyQuality(string $project, string $work): void
 {
+    $lock = $project . '/devkit.lock';
+    check(is_file($lock), 'The scaffold must contain a DevKit lock.');
+    $expectedHash = hash_file('sha256', $lock);
     run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
+    check($expectedHash !== false && hash_file('sha256', $project . '/.kcode/composer.lock') === $expectedHash,
+        'DevKit must install the committed lock without resolving a different toolchain.');
+    run(['composer', 'validate', '--strict'], $project, '/dev/stdout');
+    run(['composer', 'audit', '--locked', '--abandoned=fail'], $project, '/dev/stdout');
+    run(['composer', 'audit', '--locked', '--abandoned=fail', '--working-dir=.kcode'], $project, '/dev/stdout');
+    run(['kcode', '--no-docker', 'secret:scan', '--self-test'], $project, '/dev/stdout');
+    run(['kcode', '--no-docker', 'secret:scan'], $project, '/dev/stdout');
 
     $phpstan = (string) file_get_contents($project . '/phpstan.neon.dist');
-    $psalm = (string) file_get_contents($project . '/.kcode/psalm.xml');
+    $psalm = (string) file_get_contents($project . '/psalm.xml');
     check(preg_match('/^\h*level:\h+max\h*$/m', $phpstan) === 1, 'The scaffold must configure PHPStan at max.');
     check(str_contains($psalm, 'errorLevel="1"'), 'The scaffold must configure Psalm at level 1.');
+    $phpunit = (string) file_get_contents($project . '/phpunit.xml.dist');
+    foreach (['failOnRisky', 'failOnWarning', 'failOnNotice', 'failOnDeprecation'] as $attribute) {
+        check(str_contains($phpunit, $attribute . '="true"'), 'The scaffold must enable PHPUnit ' . $attribute . '.');
+    }
+    $style = (string) file_get_contents($project . '/.php-cs-fixer.dist.php');
+    check(str_contains($style, '@PER-CS3x0'), 'The scaffold must configure PER Coding Style.');
+
 
     $reportPath = $work . '/quality.json';
     try {

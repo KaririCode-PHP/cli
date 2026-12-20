@@ -58,8 +58,7 @@ final class DpoGeneratorGoldenTest extends TestCase
             {
                 public function __construct(
                     // TODO: Add fields
-                ) {
-                }
+                ) {}
             }
 
             PHP;
@@ -109,8 +108,7 @@ final class DpoGeneratorGoldenTest extends TestCase
                     public string $email,
                     public string $nickName = 'anon',
                     public int $age = 18,
-                ) {
-                }
+                ) {}
             }
 
             PHP;
