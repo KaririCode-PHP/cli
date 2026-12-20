@@ -34,7 +34,7 @@ final readonly class PresetRecipes
 
         foreach (array_keys($preset->recipes()) as $package) {
             $directory = $root . '/vendor/' . $package;
-            $recipe    = self::read($directory);
+            $recipe    = self::read($directory, $package);
             $version   = RecipeLock::installedVersion(project: $root, package: $package);
             if ($version === '') {
                 throw InvalidRecipeException::malformed();
@@ -53,7 +53,7 @@ final readonly class PresetRecipes
         return $paths;
     }
 
-    private static function read(string $directory): Recipe
+    private static function read(string $directory, string $package): Recipe
     {
         $path = $directory . '/composer.json';
         if (!is_readable($path)) {
@@ -69,7 +69,7 @@ final readonly class PresetRecipes
         }
 
         foreach ($recipe->files as $source => $target) {
-            if (!self::allowed($source, $target)) {
+            if (!self::allowed($package, $source, $target)) {
                 throw InvalidRecipeException::malformed();
             }
         }
@@ -82,8 +82,14 @@ final readonly class PresetRecipes
         return is_array($map) ? ($map[$key] ?? null) : null;
     }
 
-    private static function allowed(string $source, string $target): bool
+    private static function allowed(string $package, string $source, string $target): bool
     {
+        if ($package === 'kariricode/openapi'
+            && $source === 'recipe/OpenApiExportTest.php'
+            && $target === 'tests/OpenApiExportTest.php') {
+            return true;
+        }
+
         return str_starts_with($source, 'recipe/')
             && preg_match('#\A(?:config/packages/|src/Console/)[a-zA-Z0-9_-]+\.php\z#', $target) === 1;
     }

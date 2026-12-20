@@ -4,6 +4,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Require OpenAPI 3.1.4 or newer for the API preset and verify full mutation
+  for both unmodified generated applications in the generation matrix.
+
 ### Tests
 
 - Reconcile the generated subscription console with the HTTP contract, and

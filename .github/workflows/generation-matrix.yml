@@ -34,7 +34,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, posix, pcntl
-          coverage: none
+          coverage: pcov
           tools: composer:v2
       - run: composer install --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
       - name: Install pinned DevKit
@@ -42,7 +42,7 @@ jobs:
           curl --retry 3 --retry-all-errors --retry-max-time 60 --connect-timeout 10 --max-time 30 -fsSLo "$RUNNER_TEMP/kcode.phar" "https://github.com/KaririCode-PHP/devkit/releases/download/v${KCODE_VERSION}/kcode.phar"
           echo "${KCODE_SHA256}  $RUNNER_TEMP/kcode.phar" | sha256sum -c -
           sudo install -m 0755 "$RUNNER_TEMP/kcode.phar" /usr/local/bin/kcode
-      - name: Verify the generated scaffold, HTTP and all four quality tools
+      - name: Verify scaffold HTTP, quality and full mutation testing
         env:
           PRESET: ${{ matrix.profile }}
         run: |

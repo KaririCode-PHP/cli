@@ -41,7 +41,7 @@ enum ProjectPreset
     public function recipes(): array
     {
         return $this === self::Api ? [
-            'kariricode/openapi'  => '^3.1.2',
+            'kariricode/openapi'  => '^3.1.4',
             'kariricode/rest-api' => '^2.3',
         ] : [];
     }
