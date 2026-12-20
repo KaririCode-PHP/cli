@@ -127,6 +127,61 @@ function verifyHttp(string $project, string $log, bool $api = false): void
     }
 }
 
+function verifyErrorResponse(string $project): void
+{
+    $routes = $project . '/config/routes.php';
+    $original = (string) file_get_contents($routes);
+    $package = $project . '/config/packages/generation-error-proof.php';
+    check(!file_exists($package), 'Unexpected preexisting failure fixture.');
+
+    try {
+        file_put_contents($routes, rtrim(rtrim($original), ';') . <<<'PHP'
+
+            ->get('/generation-test-failure', static function (): never {
+                throw new class('internal-fixture-exception') extends RuntimeException {};
+            });
+
+        PHP);
+        file_put_contents($package, <<<'PHP'
+        <?php
+
+        use KaririCode\Contract\DI\BindableContainer;
+        use KaririCode\Contract\DI\ServiceProvider;
+        use Psr\Log\AbstractLogger;
+        use Psr\Log\LoggerInterface;
+
+        return static fn (): array => ['providers' => [new class implements ServiceProvider {
+            public function register(BindableContainer $container): void
+            {
+                $mode = getenv('KCLI_GENERATION_FIXTURE_LOGGER');
+                if ($mode === 'fallback') {
+                    return;
+                }
+                $container->instance(LoggerInterface::class, new class($mode === 'logger-failure') extends AbstractLogger {
+                    public function __construct(private readonly bool $fails) {}
+                    public function log($level, string|Stringable $message, array $context = []): void
+                    {
+                        if ($this->fails) {
+                            throw new RuntimeException('internal-fixture-logger');
+                        }
+                        error_log('fixture-psr3 ' . $message . ' ' . json_encode($context, JSON_THROW_ON_ERROR));
+                    }
+                });
+            }
+
+            public function boot(): void {}
+        }]];
+        PHP);
+        foreach (['fallback', 'logger', 'logger-failure'] as $mode) {
+            run([PHP_BINARY, __DIR__ . '/verify-error-response.php', $project, $mode], $project);
+        }
+        echo "Generated error responses and safe PSR-3/fallback reporting verified.\n";
+    } finally {
+        unlink($package);
+        file_put_contents($routes, $original);
+    }
+}
+
 function verifyGit(string $work): void
 {
     $global = $work . '/git-config';
@@ -231,6 +286,7 @@ function verify(array $arguments, string $work): void
     verifyHttp($project, $work . '/serve.log');
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
+    verifyErrorResponse($project);
 }
 
 function verifyApi(string $work, bool $update = false): void
@@ -275,6 +331,7 @@ function verifyApi(string $work, bool $update = false): void
     check(is_file($project . '/tests/Resource/InventoryItemResourceTest.php'), 'Expected a generated resource test.');
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
+    verifyErrorResponse($project);
 }
 
 function verifyQuality(string $project, string $work): void

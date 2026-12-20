@@ -7,7 +7,7 @@
     "composer.json": "2db461e135fff558c9ae8d12b8ef41069da2443aa4e2b05adb114438aac9e0f3",
     "config/commands.php": "50b842500050094116202088109abfac734d2fd9341eb14b25dd870fc63936f3",
     "config/container.php": "fdeaca5b43a7761ada300bdc1c73908cb7a2cc352feca1dcf746b9a83105f207",
-    "config/http.php": "67d2d6bdcac2f9d70cbf31e7c3fcaedc4e4845d531fba1dfa2a275b18520251e",
+    "config/http.php": "cb9707465d5da85931bb8f59e6d90a262c9830e70334457bfc8da51f2628b4bc",
     "config/packages/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "config/routes.php": "71eb880b83fdbfc59eba491e43d6bf3db0a4685fd6051381b1dab4cf9406e4dd",
     "devkit.lock": "32b411944c602659cad1d3cb4abd9b5e8e7c4aeba51ea9f5126eb2342e854805",
