@@ -70,6 +70,12 @@ final readonly class ApiStarter
 
         namespace App\Tests;
 
+        use App\Console\OpenApiExportCommand;
+        use KaririCode\Console\Contract\Command;
+        use KaririCode\Console\Core\Input\ArgvInput;
+        use KaririCode\Console\Core\Output\BufferedOutput;
+        use KaririCode\Console\Provider\ConsoleServiceProvider;
+        use KaririCode\DependencyInjection\Core\Container;
         use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Message\ServerRequest;
         use PHPUnit\Framework\Attributes\Test;
@@ -85,7 +91,9 @@ final readonly class ApiStarter
 
                 self::assertSame(200, $response->getStatusCode());
                 self::assertStringStartsWith('application/hal+json', $response->getHeaderLine('Content-Type'));
-                self::assertStringContainsString('"BOOK-01"', (string) $response->getBody());
+                self::assertStringContainsString('"sku":"BOOK-01"', (string) $response->getBody());
+                self::assertStringContainsString('"name":"Designing APIs"', (string) $response->getBody());
+                self::assertStringContainsString('"priceInCents":1290', (string) $response->getBody());
                 self::assertStringContainsString('"/books"', (string) $response->getBody());
             }
 
@@ -97,6 +105,34 @@ final readonly class ApiStarter
 
                 self::assertSame(406, $response->getStatusCode());
                 self::assertStringStartsWith('application/problem+json', $response->getHeaderLine('Content-Type'));
+            }
+
+            #[Test]
+            public function thePublishedCatalogOperationMatchesTheHttpContract(): void
+            {
+                /** @var array{container: Container, commands: list<string>} $services */
+                $services = require \dirname(__DIR__) . '/config/container.php';
+                self::assertContains(OpenApiExportCommand::class, $services['commands']);
+                $command = $services['container']->get(OpenApiExportCommand::class);
+                self::assertInstanceOf(Command::class, $command);
+                $console = ConsoleServiceProvider::buildApplication()->add($command);
+                $output = new BufferedOutput();
+
+                self::assertSame(0, $console->dispatch(new ArgvInput(['openapi:export', '--output=-']), $output));
+                $document = self::jsonObject(json_decode($output->buffer, true, flags: JSON_THROW_ON_ERROR));
+                $paths = self::jsonObject($document['paths'] ?? null);
+                $route = self::jsonObject($paths['/books'] ?? null);
+                $operation = self::jsonObject($route['get'] ?? null);
+                self::assertSame('books.list', $operation['operationId'] ?? null);
+                self::assertSame([200, 406], array_keys(self::jsonObject($operation['responses'] ?? null)));
+            }
+
+            /** @return array<array-key, mixed> */
+            private static function jsonObject(mixed $value): array
+            {
+                self::assertIsArray($value);
+
+                return $value;
             }
 
             private static function kernel(): HttpKernel

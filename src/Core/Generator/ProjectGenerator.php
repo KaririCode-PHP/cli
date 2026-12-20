@@ -144,7 +144,7 @@ final readonly class ProjectGenerator
 
         namespace App\Tests;
 
-        use KaririCode\Framework\Core\Http\HttpKernel;
+        {{subscription-console-imports}}use KaririCode\Framework\Core\Http\HttpKernel;
         use KaririCode\Http\Core\Message\ServerRequest;
         {{subscription-test-import}}use PHPUnit\Framework\Attributes\Test;
         use PHPUnit\Framework\TestCase;
@@ -180,6 +180,16 @@ final readonly class ProjectGenerator
 
         PHP;
 
+    private const string SUBSCRIPTION_CONSOLE_IMPORTS = <<<'PHP'
+        use KaririCode\Console\Contract\Command;
+        use KaririCode\Console\Core\Application as ConsoleApplication;
+        use KaririCode\Console\Core\Input\ArrayInput;
+        use KaririCode\Console\Core\Output\BufferedOutput;
+        use KaririCode\Console\Enum\ExitCode;
+        use KaririCode\Console\Provider\ConsoleServiceProvider;
+        use KaririCode\DependencyInjection\Core\Container;
+        PHP;
+
     private const string SUBSCRIPTION_TEST = <<<'PHP'
             #[Test]
             public function resolvesTheRegisteredSubscriptionFlow(): void
@@ -188,14 +198,105 @@ final readonly class ProjectGenerator
                     'POST',
                     '/subscriptions',
                     ['Content-Type' => 'application/json'],
-                    Stream::fromString('{"email":" Ana@Example.COM ","name":" Ana "}'),
+                    Stream::fromString('{"email":" Ana@Example.COM ","name":" Élodie "}'),
                 ));
 
                 self::assertSame(200, $response->getStatusCode());
+                self::assertSame('application/json; charset=utf-8', $response->getHeaderLine('Content-Type'));
+                self::assertStringContainsString('Élodie', (string) $response->getBody());
                 self::assertSame(
-                    ['email' => 'ana@example.com', 'name' => 'Ana'],
+                    ['email' => 'ana@example.com', 'name' => 'Élodie'],
                     json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR),
                 );
+            }
+
+            #[Test]
+            public function theRegisteredConsoleReturnsTheNormalizedSubscription(): void
+            {
+                $console = self::subscriptionConsole();
+                $output = new BufferedOutput();
+
+                $result = $console->run('subscribe', new ArrayInput(['email' => ' Ana@Example.COM ', 'name' => ' Élodie ']), $output);
+
+                self::assertSame(ExitCode::Success, $result->exitCode);
+                self::assertStringContainsString('Élodie', $output->buffer);
+                self::assertSame(
+                    ['email' => 'ana@example.com', 'name' => 'Élodie'],
+                    json_decode($output->buffer, true, flags: JSON_THROW_ON_ERROR),
+                );
+            }
+
+            #[Test]
+            public function theConsoleRejectsAnOmittedArgumentBeforeRunningTheFlow(): void
+            {
+                $output = new BufferedOutput();
+                $result = self::subscriptionConsole()->run('subscribe', new ArrayInput(['email' => 'ana@example.com']), $output);
+
+                self::assertSame(ExitCode::Invalid, $result->exitCode);
+                self::assertStringContainsString('name', $output->buffer);
+            }
+
+            #[Test]
+            public function bothRegisteredEdgesRejectAnInvalidEmail(): void
+            {
+                $response = self::kernel()->handle(new ServerRequest(
+                    'POST',
+                    '/subscriptions',
+                    ['Content-Type' => 'application/json'],
+                    Stream::fromString('{"email":"not-an-email","name":"Ana"}'),
+                ));
+                self::assertSame(422, $response->getStatusCode());
+                self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
+
+                $output = new BufferedOutput();
+                $result = self::subscriptionConsole()->run('subscribe', new ArrayInput(['email' => 'not-an-email', 'name' => 'Ana']), $output);
+
+                self::assertNotSame(ExitCode::Success, $result->exitCode);
+                self::assertStringContainsString('email', $output->buffer);
+            }
+
+            #[Test]
+            public function reportsMissingAndWrongTypeFieldsIndividually(): void
+            {
+                $kernel = self::kernel();
+                foreach ([
+                    ['{"email":"ana@example.com"}', 'The name is required.'],
+                    ['{"email":"ana@example.com","name":1}', 'The name must be text.'],
+                    ['{"email":1,"name":"Ana"}', 'The email must be text.'],
+                ] as [$body, $message]) {
+                    $response = $kernel->handle(new ServerRequest('POST', '/subscriptions', ['Content-Type' => 'application/json'], Stream::fromString($body)));
+                    self::assertSame(422, $response->getStatusCode());
+                    self::assertStringContainsString($message, (string) $response->getBody());
+                }
+            }
+
+            #[Test]
+            public function appliesTheMaximumNameLengthInclusively(): void
+            {
+                $kernel = self::kernel();
+                foreach ([255 => 200, 256 => 422] as $length => $status) {
+                    $body = json_encode(['email' => 'ana@example.com', 'name' => str_repeat('A', $length)], JSON_THROW_ON_ERROR);
+                    $response = $kernel->handle(new ServerRequest('POST', '/subscriptions', ['Content-Type' => 'application/json'], Stream::fromString($body)));
+
+                    self::assertSame($status, $response->getStatusCode());
+                }
+            }
+
+            private static function subscriptionConsole(): ConsoleApplication
+            {
+                /** @var array{container: Container} $services */
+                $services = require \dirname(__DIR__) . '/config/container.php';
+                /** @var list<class-string> $commands */
+                $commands = require \dirname(__DIR__) . '/config/commands.php';
+                $console = ConsoleServiceProvider::buildApplication();
+
+                foreach ($commands as $command) {
+                    $entry = $services['container']->get($command);
+                    self::assertInstanceOf(Command::class, $entry);
+                    $console->add($entry);
+                }
+
+                return $console;
             }
 
         PHP;
@@ -369,10 +470,44 @@ final readonly class ProjectGenerator
                 'phpstan' => '2.3.7',
                 'psalm' => '6.19.1',
                 'php-cs-fixer' => '3.95.27',
+                'infection/infection' => '0.35.5',
             ],
         ];
 
         PHP;
+
+    private const string INFECTION = <<<'JSON'
+        {
+            "$schema": ".kcode/vendor/infection/infection/resources/schema.json",
+            "phpUnit": {
+                "customPath": ".kcode/vendor/bin/phpunit"
+            },
+            "source": {
+                "directories": ["src"]
+            },
+            "tmpDir": ".kcode/build/infection",
+            "minMsi": 80,
+            "minCoveredMsi": 80
+        }
+
+        JSON;
+
+    private const string MUTATION_README = <<<'MD'
+        ## Mutation testing
+
+        With PCOV or Xdebug enabled for CLI PHP, use the locked DevKit
+        toolchain to mutate the application code in `src/`:
+
+        ```bash
+        kcode --no-docker init
+        kcode --no-docker run infection --with-uncovered --threads=1 --no-progress
+        ```
+
+        The generated `infection.json.dist` requires 80% for both MSI and
+        covered-code MSI. If either score falls short, strengthen the tests
+        for the behavior that escaped. Generating this configuration does
+        not mean the generated project's mutation gate has passed.
+        MD;
 
     private const string PHPSTAN = <<<'NEON'
         parameters:
@@ -559,12 +694,13 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.lock'), content: self::toolchainLock(), label: 'DevKit toolchain lock'),
+            new GeneratedFile(path: self::path($directory, 'infection.json.dist'), content: self::INFECTION, label: 'Mutation configuration'),
             new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
             new GeneratedFile(path: self::path($directory, 'psalm.xml'), content: self::PSALM, label: 'Psalm level-one configuration'),
             new GeneratedFile(path: self::path($directory, '.php-cs-fixer.dist.php'), content: self::CODING_STYLE, label: 'PER coding style configuration'),
             new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
             new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
-            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
+            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . self::MUTATION_README . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
         ];
     }
 
@@ -605,9 +741,10 @@ final readonly class ProjectGenerator
     private static function applicationTest(bool $provided): string
     {
         return strtr(self::APPLICATION_TEST, [
-            '{{class}}'                    => 'ApplicationTest',
-            '{{subscription-test-import}}' => $provided ? "use KaririCode\\Http\\Core\\Message\\Stream;\n" : '',
-            '{{subscription-test}}'        => $provided ? self::SUBSCRIPTION_TEST . "\n\n" : '',
+            '{{class}}'                        => 'ApplicationTest',
+            '{{subscription-console-imports}}' => $provided ? self::SUBSCRIPTION_CONSOLE_IMPORTS . "\n" : '',
+            '{{subscription-test-import}}'     => $provided ? "use KaririCode\\Http\\Core\\Message\\Stream;\n" : '',
+            '{{subscription-test}}'            => $provided ? self::SUBSCRIPTION_TEST . "\n\n" : '',
         ]);
     }
 

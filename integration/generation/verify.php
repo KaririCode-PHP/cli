@@ -380,6 +380,7 @@ function verify(array $arguments, string $work): void
     }
     verifyHttp($project, $work . '/serve.log');
     run(['composer', 'test'], $project, '/dev/stdout');
+    verifyScaffoldMutation($project, $work);
     verifyQuality($project, $work);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
@@ -393,6 +394,8 @@ function verifyApi(string $work, bool $update = false): void
     $project = $work . '/catalog';
     check(!is_dir($project . '/src/Flow/Subscribe'), 'The API did not replace the sample flow.');
     $recipes = json_decode((string) file_get_contents($project . '/kariricode.lock'), true, flags: JSON_THROW_ON_ERROR);
+    check(isset($recipes['kariricode/openapi']['files']['tests/OpenApiExportTest.php']),
+        'The API preset must install the published OpenAPI export test through its recipe.');
     $excluded = ['vendor', 'composer.lock', 'kariricode.lock'];
     foreach (['kariricode/openapi', 'kariricode/rest-api'] as $package) {
         check(!empty($recipes[$package]['version']) && !empty($recipes[$package]['files']), 'Missing recipe evidence for ' . $package);
@@ -423,6 +426,7 @@ function verifyApi(string $work, bool $update = false): void
     echo "OpenAPI export and package recipe lock verified.\n";
 
     verifyHttp($project, $work . '/serve.log', api: true);
+    verifyScaffoldMutation($project, $work);
     run([PHP_BINARY, CLI, 'make:resource', 'InventoryItem', '--fields=title:string,price:int'], $project, '/dev/stdout');
     check(is_file($project . '/tests/Resource/InventoryItemResourceTest.php'), 'Expected a generated resource test.');
     run(['composer', 'test'], $project, '/dev/stdout');
@@ -431,7 +435,7 @@ function verifyApi(string $work, bool $update = false): void
     verifyMandatorySecurity($project, $work);
 }
 
-function verifyQuality(string $project, string $work): void
+function verifyScaffoldMutation(string $project, string $work): void
 {
     $lock = $project . '/devkit.lock';
     check(is_file($lock), 'The scaffold must contain a DevKit lock.');
@@ -439,6 +443,32 @@ function verifyQuality(string $project, string $work): void
     run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
     check($expectedHash !== false && hash_file('sha256', $project . '/.kcode/composer.lock') === $expectedHash,
         'DevKit must install the committed lock without resolving a different toolchain.');
+    $mutation = json_decode((string) file_get_contents($project . '/infection.json.dist'), true, flags: JSON_THROW_ON_ERROR);
+    check(($mutation['minMsi'] ?? null) === 80 && ($mutation['minCoveredMsi'] ?? null) === 80
+        && ($mutation['source'] ?? null) === ['directories' => ['src']]
+        && ($mutation['tmpDir'] ?? null) === '.kcode/build/infection'
+        && ($mutation['phpUnit']['customPath'] ?? null) === '.kcode/vendor/bin/phpunit',
+        'The scaffold must configure mutation thresholds for all application source, use the locked PHPUnit and isolate temporary coverage.');
+    run(['kcode', '--no-docker', 'run', 'infection', '--version'], $project, $work . '/infection-version.txt');
+    check(str_contains((string) file_get_contents($work . '/infection-version.txt'), '0.35.5'),
+        'The pinned Infection runner must be available from the installed toolchain.');
+    $summary = $work . '/scaffold-mutation.json';
+    run([
+        'kcode', '--no-docker', 'run', 'infection', '--threads=1', '--with-uncovered',
+        '--no-progress', '--logger-summary-json=' . $summary,
+    ], $project, '/dev/stdout');
+    $result = json_decode((string) file_get_contents($summary), true, flags: JSON_THROW_ON_ERROR);
+    $stats = $result['stats'] ?? [];
+    check(($stats['totalMutantsCount'] ?? 0) > 0 && ($stats['msi'] ?? 0) >= 80
+        && ($stats['coveredCodeMsi'] ?? 0) >= 80, 'Both scaffold mutation thresholds must pass on a nonempty campaign.');
+    foreach (['errorCount', 'syntaxErrorCount', 'timeOutCount', 'ignoredCount', 'skippedCount'] as $count) {
+        check(($stats[$count] ?? null) === 0, "Unexpected scaffold mutation result: $count");
+    }
+    echo "Scaffold mutation: " . file_get_contents($summary) . "\n";
+}
+
+function verifyQuality(string $project, string $work): void
+{
     run(['composer', 'validate', '--strict'], $project, '/dev/stdout');
     run(['composer', 'audit', '--locked', '--abandoned=fail'], $project, '/dev/stdout');
     run(['composer', 'audit', '--locked', '--abandoned=fail', '--working-dir=.kcode'], $project, '/dev/stdout');

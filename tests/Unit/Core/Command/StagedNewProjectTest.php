@@ -69,6 +69,10 @@ final class StagedNewProjectTest extends TestCase
         self::assertSame(ExitCode::Success, $this->dispatch($composer, ['install' => true]));
         self::assertFileExists('app/vendor/autoload.php');
         self::assertSame(['.', '..', 'app'], scandir('.'));
+        self::assertContains('1/3 Generate the application in a private staging directory.', $this->output->lines);
+        self::assertContains('2/3 Run the requested setup.', $this->output->lines);
+        self::assertContains('Install dependencies with Composer; scripts and plugins are disabled.', $this->output->lines);
+        self::assertContains('3/3 Publish the project.', $this->output->lines);
         self::assertNotContains('  composer install', $this->output->lines);
         self::assertContains('  kcli serve', $this->output->lines);
         self::assertContains('  cd app', $this->output->lines);
@@ -76,11 +80,19 @@ final class StagedNewProjectTest extends TestCase
     }
 
     #[Test]
-    public function missingAutoloadAndComposerFailureNeverPublish(): void
+    public function rejectsFailedComposerEvenWithAutoloadAndSuccessfulComposerWithoutAutoload(): void
     {
         foreach ([1, 0] as $status) {
             $composer = $this->createMock(ComposerRunner::class);
-            $composer->expects(self::once())->method('run')->willReturn($status);
+            $composer->expects(self::once())->method('run')->willReturnCallback(
+                static function (array $arguments, string $stage) use ($status): int {
+                    if ($status !== 0) {
+                        self::writeAutoload($stage);
+                    }
+
+                    return $status;
+                },
+            );
 
             self::assertSame(ExitCode::Failure, $this->dispatch($composer, ['install' => true]));
             self::assertSame(['.', '..'], scandir('.'));
@@ -100,6 +112,10 @@ final class StagedNewProjectTest extends TestCase
         self::assertSame(ExitCode::Failure, $this->dispatch($composer, ['install' => true]));
         self::assertSame(['.', '..', 'keep.txt'], scandir('app'));
         self::assertSame('keep', file_get_contents('app/keep.txt'));
+        self::assertContains(
+            'The project destination already exists. Choose a new directory name; staged installation does not overwrite it.',
+            $this->output->lines,
+        );
     }
 
     #[Test]
@@ -140,9 +156,18 @@ final class StagedNewProjectTest extends TestCase
         $composer = $this->createMock(ComposerRunner::class);
         $composer->expects(self::never())->method('run');
 
-        self::assertSame(ExitCode::Failure, $this->dispatch($composer, ['install' => true]));
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, ['install' => true], 'App'));
         self::assertSame('preserve', file_get_contents('.kcli-install-app/owned'));
         self::assertDirectoryDoesNotExist('app');
+        self::assertContains(
+            'Could not reserve the project name. Verify the parent is writable and that another kcli install is not running.',
+            $this->output->lines,
+        );
+        $cwd = str_replace('\\', '/', (string) getcwd());
+        self::assertContains(
+            'Check this reservation directory: ' . $cwd . '/.kcli-install-app',
+            array_map(static fn(string $line): string => str_replace('\\', '/', $line), $this->output->lines),
+        );
     }
 
     #[Test]
@@ -162,6 +187,10 @@ final class StagedNewProjectTest extends TestCase
 
         self::assertSame(ExitCode::Failure, $status);
         self::assertSame(['.', '..'], scandir('.'));
+        self::assertContains(
+            'A generator returned a path outside the staging directory. No project was published.',
+            $this->output->lines,
+        );
     }
 
     #[Test]
