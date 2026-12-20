@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- New HTTP scaffolds log the exception type, never the raw message or stack.
+  Reuse a configured PSR-3 logger when available and preserve a generic
+  Problem Details response if the log sink fails. Existing apps are unchanged.
+
 ### Fixed
 
 - Generate root Psalm and PER Coding Style configuration and fail PHPUnit on
