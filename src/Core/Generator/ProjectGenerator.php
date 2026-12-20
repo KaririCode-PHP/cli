@@ -646,7 +646,7 @@ final readonly class ProjectGenerator
             'autoload'     => ['psr-4' => ['App\\' => 'src/']],
             'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
             'scripts'      => [
-                'serve' => ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public'],
+                'serve'    => ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public'],
                 'test'     => 'phpunit',
                 'security' => '@php bin/security-check',
             ],
