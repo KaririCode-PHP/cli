@@ -369,10 +369,44 @@ final readonly class ProjectGenerator
                 'phpstan' => '2.3.7',
                 'psalm' => '6.19.1',
                 'php-cs-fixer' => '3.95.27',
+                'infection/infection' => '0.35.5',
             ],
         ];
 
         PHP;
+
+    private const string INFECTION = <<<'JSON'
+        {
+            "$schema": ".kcode/vendor/infection/infection/resources/schema.json",
+            "phpUnit": {
+                "customPath": ".kcode/vendor/bin/phpunit"
+            },
+            "source": {
+                "directories": ["src"]
+            },
+            "tmpDir": ".kcode/build/infection",
+            "minMsi": 80,
+            "minCoveredMsi": 80
+        }
+
+        JSON;
+
+    private const string MUTATION_README = <<<'MD'
+        ## Mutation testing
+
+        With PCOV or Xdebug enabled for CLI PHP, use the locked DevKit
+        toolchain to mutate the application code in `src/`:
+
+        ```bash
+        kcode --no-docker init
+        kcode --no-docker run infection --with-uncovered --threads=1 --no-progress
+        ```
+
+        The generated `infection.json.dist` requires 80% for both MSI and
+        covered-code MSI. If either score falls short, strengthen the tests
+        for the behavior that escaped. Generating this configuration does
+        not mean the generated project's mutation gate has passed.
+        MD;
 
     private const string PHPSTAN = <<<'NEON'
         parameters:
@@ -559,12 +593,13 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.lock'), content: self::toolchainLock(), label: 'DevKit toolchain lock'),
+            new GeneratedFile(path: self::path($directory, 'infection.json.dist'), content: self::INFECTION, label: 'Mutation configuration'),
             new GeneratedFile(path: self::path($directory, 'phpstan.neon.dist'), content: self::PHPSTAN, label: 'PHPStan maximum-level configuration'),
             new GeneratedFile(path: self::path($directory, 'psalm.xml'), content: self::PSALM, label: 'Psalm level-one configuration'),
             new GeneratedFile(path: self::path($directory, '.php-cs-fixer.dist.php'), content: self::CODING_STYLE, label: 'PER coding style configuration'),
             new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
             new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
-            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
+            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . self::MUTATION_README . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
         ];
     }
 

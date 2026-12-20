@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- New minimal and API projects can run mutation testing with the pinned DevKit
+  toolchain. The generated Infection configuration includes all application
+  source and sets both mutation score floors to 80%; generation alone does not
+  attest that either floor has been reached.
+
 ### Security
 
 - Generated applications include a mandatory ASVS security entry point

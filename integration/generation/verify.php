@@ -388,6 +388,15 @@ function verifyQuality(string $project, string $work): void
     run(['kcode', '--no-docker', 'init'], $project, '/dev/stdout');
     check($expectedHash !== false && hash_file('sha256', $project . '/.kcode/composer.lock') === $expectedHash,
         'DevKit must install the committed lock without resolving a different toolchain.');
+    $mutation = json_decode((string) file_get_contents($project . '/infection.json.dist'), true, flags: JSON_THROW_ON_ERROR);
+    check(($mutation['minMsi'] ?? null) === 80 && ($mutation['minCoveredMsi'] ?? null) === 80
+        && ($mutation['source'] ?? null) === ['directories' => ['src']]
+        && ($mutation['tmpDir'] ?? null) === '.kcode/build/infection'
+        && ($mutation['phpUnit']['customPath'] ?? null) === '.kcode/vendor/bin/phpunit',
+        'The scaffold must configure mutation thresholds for all application source, use the locked PHPUnit and isolate temporary coverage.');
+    run(['kcode', '--no-docker', 'run', 'infection', '--version'], $project, $work . '/infection-version.txt');
+    check(str_contains((string) file_get_contents($work . '/infection-version.txt'), '0.35.5'),
+        'The pinned Infection runner must be available from the installed toolchain.');
     run(['composer', 'validate', '--strict'], $project, '/dev/stdout');
     run(['composer', 'audit', '--locked', '--abandoned=fail'], $project, '/dev/stdout');
     run(['composer', 'audit', '--locked', '--abandoned=fail', '--working-dir=.kcode'], $project, '/dev/stdout');
