@@ -36,6 +36,26 @@ pins once during owner provisioning, not during candidate assessment.
 
 Required providers: `composer-audit`, `composer-audit-toolchain`, `psalm-taint`, `semgrep`, `semgrep-config`, `gitleaks`. The repository does not supply tools or owner policy on your behalf. Keep evidence on the trusted runner; keep its digest separately when verifying a release.
 
+## Prepare the owner inputs once
+
+The scaffold writes `security/providers.example.json`,
+`security/policy.example.json` and `security/owner.env.example` to help
+prepare a trusted runner. These files are examples, never scan inputs.
+In the owner directory, copy the examples to the final paths, supply and
+verify the six real executable paths, versions and hashes, and review the
+policy. The provider example deliberately has invalid placeholder digests.
+The DevKit requires the final policy JSON in canonical order with no final
+newline; for the example Medium policy its exact bytes are:
+
+```text
+{"minimum_blocking_severity":"medium","schema_version":"1.0"}
+```
+
+After approving the final documents, obtain the SHA-256 values with
+`sha256sum <app-directory>.config.json policy.json` and put those values
+in the protected runner's `.env` or its digest sidecars. Do this during
+owner provisioning, not inside the application install or assessment.
+
 ## Scope and release review
 
 - Assets: request data, configuration and secrets, published endpoint behavior, package locks and generated security evidence.

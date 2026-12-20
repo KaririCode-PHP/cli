@@ -184,6 +184,16 @@ function verifyErrorResponse(string $project): void
 
 function verifyMandatorySecurity(string $project, string $work): void
 {
+    $model = json_decode((string) file_get_contents($project . '/security/providers.example.json'), true, flags: JSON_THROW_ON_ERROR);
+    check($model['required'] === ['composer-audit', 'composer-audit-toolchain', 'gitleaks', 'psalm-taint', 'semgrep', 'semgrep-config'],
+        'The owner example must list all required providers.');
+    check(array_unique(array_column($model['providers'], 'sha256')) === ['REVIEW_REQUIRED'],
+        'The scaffold must not claim approved executable digests.');
+    check(parse_ini_file($project . '/security/owner.env.example', false, INI_SCANNER_RAW) === [
+        'KCODE_ASVS_CONFIG_SHA256' => '', 'KCODE_ASVS_POLICY_SHA256' => '',
+    ], 'The owner environment example must contain blank pins.');
+    check(!file_exists($project . '/.env') && !file_exists($project . '/security/.env'), 'Scaffolding must not activate owner inputs.');
+
     $environment = array_filter(getenv(), static fn(string $name): bool => !str_starts_with($name, 'KCODE_ASVS_'), ARRAY_FILTER_USE_KEY);
     rejectSecurity($project, $work, $environment, ['--', '--only=composer-audit'], 'use composer security without bypass or provider-selection flags');
 

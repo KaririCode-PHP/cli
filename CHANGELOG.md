@@ -8,6 +8,7 @@ All notable changes to this package are documented here. The format follows [Kee
 
 - Resolve generated ASVS gate inputs from a trusted runner directory by default,
   with digest-only overrides for default paths and complete pairs for custom paths.
+- Generate review-only examples for providers, policy and the trusted runner environment.
 
 - Generated applications include a mandatory ASVS security entry point
   (`composer security`), a fail-closed test and a security guide. Missing
