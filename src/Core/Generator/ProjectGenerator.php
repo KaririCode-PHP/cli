@@ -198,13 +198,14 @@ final readonly class ProjectGenerator
                     'POST',
                     '/subscriptions',
                     ['Content-Type' => 'application/json'],
-                    Stream::fromString('{"email":" Ana@Example.COM ","name":" Ana "}'),
+                    Stream::fromString('{"email":" Ana@Example.COM ","name":" Élodie "}'),
                 ));
 
                 self::assertSame(200, $response->getStatusCode());
                 self::assertSame('application/json; charset=utf-8', $response->getHeaderLine('Content-Type'));
+                self::assertStringContainsString('Élodie', (string) $response->getBody());
                 self::assertSame(
-                    ['email' => 'ana@example.com', 'name' => 'Ana'],
+                    ['email' => 'ana@example.com', 'name' => 'Élodie'],
                     json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR),
                 );
             }
@@ -215,13 +216,24 @@ final readonly class ProjectGenerator
                 $console = self::subscriptionConsole();
                 $output = new BufferedOutput();
 
-                $result = $console->run('subscribe', new ArrayInput(['email' => ' Ana@Example.COM ', 'name' => ' Ana ']), $output);
+                $result = $console->run('subscribe', new ArrayInput(['email' => ' Ana@Example.COM ', 'name' => ' Élodie ']), $output);
 
                 self::assertSame(ExitCode::Success, $result->exitCode);
+                self::assertStringContainsString('Élodie', $output->buffer);
                 self::assertSame(
-                    ['email' => 'ana@example.com', 'name' => 'Ana'],
+                    ['email' => 'ana@example.com', 'name' => 'Élodie'],
                     json_decode($output->buffer, true, flags: JSON_THROW_ON_ERROR),
                 );
+            }
+
+            #[Test]
+            public function theConsoleRejectsAnOmittedArgumentBeforeRunningTheFlow(): void
+            {
+                $output = new BufferedOutput();
+                $result = self::subscriptionConsole()->run('subscribe', new ArrayInput(['email' => 'ana@example.com']), $output);
+
+                self::assertSame(ExitCode::Invalid, $result->exitCode);
+                self::assertStringContainsString('name', $output->buffer);
             }
 
             #[Test]

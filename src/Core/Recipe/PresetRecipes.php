@@ -69,7 +69,7 @@ final readonly class PresetRecipes
         }
 
         foreach ($recipe->files as $source => $target) {
-            if (!self::allowed($package, $source, $target)) {
+            if (!self::allowed(package: $package, source: $source, target: $target)) {
                 throw InvalidRecipeException::malformed();
             }
         }
