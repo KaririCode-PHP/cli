@@ -15,11 +15,17 @@ By default the gate reads `/etc/kcode/asvs/<app-directory>.config.json` and
 Keep this directory read-only to the assessment account. The project `.env`
 is never loaded by the gate.
 
-A protected `.env` in that owner directory can override either pair using
-absolute paths and literal `NAME=value` assignments. An explicit process
-environment pair takes precedence over that file. Supply both values of an
-override in the same source; incomplete pairs fail instead of using defaults.
-The gate will not create a policy or compute an approval digest on your behalf.
+For a single application using the default document paths, put only the
+two approved SHA-256 values in the protected runner's `.env`:
+`KCODE_ASVS_CONFIG_SHA256` and `KCODE_ASVS_POLICY_SHA256`. Process
+environment values take precedence. For multiple applications with
+distinct config digests, use per-app digest files or separate jobs with an
+explicit config digest for each app.
+
+To override a document path, supply the absolute path and its approved
+digest together in the same trusted source. A path without its pin fails.
+The protected file uses literal `NAME=value` assignments. Compute the
+pins once during owner provisioning, not during candidate assessment.
 
 - `KCODE_ASVS_OWNER_INPUTS_DIR` (optional): owner-controlled directory, defaults to `/etc/kcode/asvs`.
 

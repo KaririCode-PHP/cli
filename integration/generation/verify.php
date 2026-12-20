@@ -230,8 +230,20 @@ function verifyMandatorySecurity(string $project, string $work): void
     file_put_contents($owner . '/.env', "KCODE_ASVS_POLICY=$policy\nKCODE_ASVS_POLICY_SHA256=" . hash_file('sha256', $policy) . "\n");
     rejectSecurity($project, $work, $defaults, [], 'required provider composer-audit-toolchain');
     rejectSecurity($project, $work, [...$defaults, 'KCODE_ASVS_POLICY' => $policy], [], 'set both KCODE_ASVS_POLICY and KCODE_ASVS_POLICY_SHA256');
-    unlink($owner . '/.env');
     unlink($owner . '/policy.sha256');
+    unlink($owner . '/' . basename($project) . '.config.sha256');
+    $pins = [
+        'KCODE_ASVS_CONFIG_SHA256' => hash_file('sha256', $config),
+        'KCODE_ASVS_POLICY_SHA256' => hash_file('sha256', $policy),
+    ];
+    file_put_contents($owner . '/.env', "KCODE_ASVS_CONFIG_SHA256=" . $pins['KCODE_ASVS_CONFIG_SHA256'] . "\n"
+        . "KCODE_ASVS_POLICY_SHA256=" . $pins['KCODE_ASVS_POLICY_SHA256'] . "\n");
+    rejectSecurity($project, $work, $defaults, [], 'required provider composer-audit-toolchain');
+    rejectSecurity($project, $work, [...$defaults, ...$pins, 'KCODE_ASVS_CONFIG_SHA256' => str_repeat('0', 64)], [], 'an owner document did not match its independent digest');
+    unlink($owner . '/.env');
+    rejectSecurity($project, $work, [...$defaults, ...$pins], [], 'required provider composer-audit-toolchain');
+    file_put_contents($owner . '/' . basename($project) . '.config.sha256', $pins['KCODE_ASVS_CONFIG_SHA256'] . "\n");
+
     check(symlink($project . '/composer.lock', $owner . '/policy.sha256'), 'Could not link the untrusted pin fixture.');
     rejectSecurity($project, $work, $defaults, [], 'a required ASVS owner file is unavailable');
 

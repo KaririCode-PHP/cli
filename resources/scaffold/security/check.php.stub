@@ -59,7 +59,7 @@ function ownerPair(string $name, string $default, string $repository): array
 {
     $path = getenv($name);
     $pin = getenv($name . '_SHA256');
-    if ($path !== false || $pin !== false) {
+    if ($path !== false) {
         return requirePair($path, $pin, $name);
     }
 
@@ -70,6 +70,11 @@ function ownerPair(string $name, string $default, string $repository): array
         incomplete('provision a trusted ASVS owner directory outside the checkout or set ' . $name . ' and its independent digest.');
     }
 
+    $defaultPath = $directory . '/' . $default . '.json';
+    if ($pin !== false) {
+        return requirePair(ownerInputFile($defaultPath, $directory), $pin, $name);
+    }
+
     $dotEnv = $directory . '/.env';
     if (file_exists($dotEnv) || is_link($dotEnv)) {
         $file = ownerInputFile($dotEnv, $directory);
@@ -78,12 +83,15 @@ function ownerPair(string $name, string $default, string $repository): array
         if (!is_array($values)) {
             incomplete('invalid trusted ASVS .env file.');
         }
-        if (array_key_exists($name, $values) || array_key_exists($name . '_SHA256', $values)) {
-            return requirePair($values[$name] ?? null, $values[$name . '_SHA256'] ?? null, $name);
+        if (array_key_exists($name, $values)) {
+            return requirePair($values[$name], $values[$name . '_SHA256'] ?? null, $name);
+        }
+        if (array_key_exists($name . '_SHA256', $values)) {
+            return requirePair(ownerInputFile($defaultPath, $directory), $values[$name . '_SHA256'], $name);
         }
     }
 
-    $path = ownerInputFile($directory . '/' . $default . '.json', $directory);
+    $path = ownerInputFile($defaultPath, $directory);
     $sidecar = ownerInputFile($directory . '/' . $default . '.sha256', $directory);
     $pin = file_get_contents($sidecar, length: 67);
     if (!is_string($pin) || preg_match('/\A[0-9a-f]{64}(?:\r?\n)?\z/', $pin) !== 1) {
