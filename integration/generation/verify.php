@@ -185,13 +185,24 @@ function verifyErrorResponse(string $project): void
 function verifyMandatorySecurity(string $project, string $work): void
 {
     $environment = array_filter(getenv(), static fn(string $name): bool => !str_starts_with($name, 'KCODE_ASVS_'), ARRAY_FILTER_USE_KEY);
-    rejectSecurity($project, $work, $environment, [], 'set KCODE_ASVS_CONFIG');
     rejectSecurity($project, $work, $environment, ['--', '--only=composer-audit'], 'use composer security without bypass or provider-selection flags');
 
     run(['git', 'init', '-q'], $project);
     run(['git', 'add', '.'], $project);
     run(['git', '-c', 'user.name=Security Fixture', '-c', 'user.email=scaffold@example.invalid', '-c', 'commit.gpgsign=false',
         'commit', '-qm', 'Security fixture source'], $project);
+    $owner = $work . '/asvs-owner';
+    check(mkdir($owner, 0o700), 'Could not create the external ASVS fixture directory.');
+    $defaults = [...$environment, 'KCODE_ASVS_OWNER_INPUTS_DIR' => $owner];
+    rejectSecurity($project, $work, $defaults, [], 'a required ASVS owner file is unavailable');
+    $projectEnv = $project . '/.env';
+    file_put_contents($projectEnv, "KCODE_ASVS_CONFIG=/candidate-config.json\n");
+    try {
+        rejectSecurity($project, $work, $defaults, [], 'a required ASVS owner file is unavailable');
+    } finally {
+        unlink($projectEnv);
+    }
+
     $config = $work . '/owner-config.json';
     $policy = $work . '/owner-policy.json';
     $directory = $work . '/guard-output';
@@ -206,6 +217,24 @@ function verifyMandatorySecurity(string $project, string $work): void
     ];
     rejectSecurity($project, $work, [...$environment, ...$trusted], [], 'required provider composer-audit-toolchain');
     rejectSecurity($project, $work, [...$environment, ...$trusted, 'KCODE_ASVS_POLICY_SHA256' => str_repeat('0', 64)], [], 'an owner document did not match its independent digest');
+    foreach ([basename($project) . '.config' => $config, 'policy' => $policy] as $stem => $file) {
+        copy($file, $owner . '/' . $stem . '.json');
+        file_put_contents($owner . '/' . $stem . '.sha256', hash_file('sha256', $file) . "\n");
+    }
+    rejectSecurity($project, $work, $defaults, [], 'required provider composer-audit-toolchain');
+    file_put_contents($owner . '/.env', "KCODE_ASVS_POLICY=$policy\n");
+    rejectSecurity($project, $work, $defaults, [], 'set both KCODE_ASVS_POLICY and KCODE_ASVS_POLICY_SHA256');
+    file_put_contents($owner . '/.env', 'KCODE_ASVS_POLICY_SHA256=' . str_repeat('0', 64) . "\n", FILE_APPEND);
+    rejectSecurity($project, $work, $defaults, [], 'an owner document did not match its independent digest');
+    rejectSecurity($project, $work, [...$defaults, ...$trusted], [], 'required provider composer-audit-toolchain');
+    file_put_contents($owner . '/.env', "KCODE_ASVS_POLICY=$policy\nKCODE_ASVS_POLICY_SHA256=" . hash_file('sha256', $policy) . "\n");
+    rejectSecurity($project, $work, $defaults, [], 'required provider composer-audit-toolchain');
+    rejectSecurity($project, $work, [...$defaults, 'KCODE_ASVS_POLICY' => $policy], [], 'set both KCODE_ASVS_POLICY and KCODE_ASVS_POLICY_SHA256');
+    unlink($owner . '/.env');
+    unlink($owner . '/policy.sha256');
+    check(symlink($project . '/composer.lock', $owner . '/policy.sha256'), 'Could not link the untrusted pin fixture.');
+    rejectSecurity($project, $work, $defaults, [], 'a required ASVS owner file is unavailable');
+
     check(scandir($directory) === ['.', '..'], 'An incomplete fixture produced a security report.');
     echo "Generated security gate refuses missing inputs, provider subsets, bypass flags and a mismatched policy.\n";
 }

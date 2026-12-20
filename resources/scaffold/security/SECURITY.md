@@ -6,7 +6,22 @@ This scaffold is not an ASVS attestation. ASVS 5.0 is required for release; sele
 
 Run `composer security` on a clean Linux checkout after installing the committed lock. This is the required **automated** security gate, not a replacement for an ASVS assessment. It fails closed when inputs or tools are missing and has no opt-out. It checks the toolchain lock, secret scanning, a nonempty fail-closed test group and the six required DevKit providers. The phase does not run active or remote vulnerability probes.
 
-Supply these inputs from a protected release job, not from the candidate:
+Provision these inputs in the trusted runner, never in the candidate checkout.
+
+By default the gate reads `/etc/kcode/asvs/<app-directory>.config.json` and
+`/etc/kcode/asvs/policy.json`, with corresponding `.config.sha256` and
+`policy.sha256` files containing the independently pinned digests. Set
+`KCODE_ASVS_OWNER_INPUTS_DIR` to use another owner-controlled directory.
+Keep this directory read-only to the assessment account. The project `.env`
+is never loaded by the gate.
+
+A protected `.env` in that owner directory can override either pair using
+absolute paths and literal `NAME=value` assignments. An explicit process
+environment pair takes precedence over that file. Supply both values of an
+override in the same source; incomplete pairs fail instead of using defaults.
+The gate will not create a policy or compute an approval digest on your behalf.
+
+- `KCODE_ASVS_OWNER_INPUTS_DIR` (optional): owner-controlled directory, defaults to `/etc/kcode/asvs`.
 
 - `KCODE_ASVS_CONFIG`, `KCODE_ASVS_CONFIG_SHA256`: external owner-approved DevKit provider configuration and its independently obtained digest.
 - `KCODE_ASVS_POLICY`, `KCODE_ASVS_POLICY_SHA256`: external owner-approved policy and its independently obtained digest. Medium and higher findings must block.
