@@ -163,7 +163,11 @@ final class StagedNewProjectTest extends TestCase
             'Could not reserve the project name. Verify the parent is writable and that another kcli install is not running.',
             $this->output->lines,
         );
-        self::assertContains('Check this reservation directory: ' . $this->directory . '/.kcli-install-app', $this->output->lines);
+        $cwd = str_replace('\\', '/', (string) getcwd());
+        self::assertContains(
+            'Check this reservation directory: ' . $cwd . '/.kcli-install-app',
+            array_map(static fn(string $line): string => str_replace('\\', '/', $line), $this->output->lines),
+        );
     }
 
     #[Test]
