@@ -21,6 +21,6 @@
     "public/index.php": "23ae41e4cfe7e2fcc037c940085a3e5c34fd805e63a7b0b826d6704245881aa3",
     "src/Resource/BookCatalog.php": "a595c2906439ba20708aff7d909061fd563fc3d551df099133a0d672198866b3",
     "tests/ApplicationTest.php": "d252b3681d61fca34e286b3d4bd0f28d2c28a544ddd8c6c8263c9fa4a196d982",
-    "tests/BookCatalogTest.php": "a14774682501524608aaac8571600b876ca51265f8729c6d613add238861f0aa",
+    "tests/BookCatalogTest.php": "4b3fff91b553fed4df431068b14e03dc3fead9dba9600454bd925ae379b9811c",
     "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3"
 }

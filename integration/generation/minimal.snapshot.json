@@ -24,7 +24,7 @@
     "src/Flow/Subscribe/SubscribeFlowProvider.php": "fe8268d91527bd512bba4a27f9d68e1f00e6a3256fc003f6fd4b23c7e01787e6",
     "src/Flow/Subscribe/SubscribeHttp.php": "85ed93dc212b11ff6c559ced3573b31a6bf0fe00332a7ec6460343eacb11cf8b",
     "src/Flow/Subscribe/SubscribeInput.php": "8b48d0a452011ea82d7d9babb3b4b64ee1e522f5c9cd8d60b595df74d3b8b241",
-    "tests/ApplicationTest.php": "ea5de4b90432258eb7052938eeaa329d861bb0a41be13bdf13e9ed8b8616f4d0",
+    "tests/ApplicationTest.php": "a0df33a629696e3ca125d5078ef799dbff3b888a4cad70a5edf64014daaae6a6",
     "tests/Flow/SubscribeFlowTest.php": "849b98749ccfad38ca6e16e09224423ab384c2f995d0ea20312121d31c16b46b",
     "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3"
 }

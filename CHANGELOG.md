@@ -4,6 +4,11 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Tests
+
+- Reconcile the generated subscription console with the HTTP contract, and
+  verify the catalog response and its exported OpenAPI operation.
+
 ### Added
 
 - New minimal and API projects can run mutation testing with the pinned DevKit
