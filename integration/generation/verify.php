@@ -182,6 +182,50 @@ function verifyErrorResponse(string $project): void
     }
 }
 
+function verifyMandatorySecurity(string $project, string $work): void
+{
+    $environment = array_filter(getenv(), static fn(string $name): bool => !str_starts_with($name, 'KCODE_ASVS_'), ARRAY_FILTER_USE_KEY);
+    rejectSecurity($project, $work, $environment, [], 'set KCODE_ASVS_CONFIG');
+    rejectSecurity($project, $work, $environment, ['--', '--only=composer-audit'], 'use composer security without bypass or provider-selection flags');
+
+    run(['git', 'init', '-q'], $project);
+    run(['git', 'add', '.'], $project);
+    run(['git', '-c', 'user.name=Security Fixture', '-c', 'user.email=scaffold@example.invalid', '-c', 'commit.gpgsign=false',
+        'commit', '-qm', 'Security fixture source'], $project);
+    $config = $work . '/owner-config.json';
+    $policy = $work . '/owner-policy.json';
+    $directory = $work . '/guard-output';
+    check(mkdir($directory, 0o700), 'Could not create the private fixture report directory.');
+    // Deliberately incomplete fixture documents. No external tool is run.
+    file_put_contents($config, '{"required":["composer-audit"]}');
+    file_put_contents($policy, '{"minimum_blocking_severity":"medium"}');
+    $trusted = [
+        'KCODE_ASVS_CONFIG' => $config, 'KCODE_ASVS_CONFIG_SHA256' => hash_file('sha256', $config),
+        'KCODE_ASVS_POLICY' => $policy, 'KCODE_ASVS_POLICY_SHA256' => hash_file('sha256', $policy),
+        'KCODE_ASVS_EVIDENCE_DIR' => $directory,
+    ];
+    rejectSecurity($project, $work, [...$environment, ...$trusted], [], 'required provider composer-audit-toolchain');
+    rejectSecurity($project, $work, [...$environment, ...$trusted, 'KCODE_ASVS_POLICY_SHA256' => str_repeat('0', 64)], [], 'an owner document did not match its independent digest');
+    check(scandir($directory) === ['.', '..'], 'An incomplete fixture produced a security report.');
+    echo "Generated security gate refuses missing inputs, provider subsets, bypass flags and a mismatched policy.\n";
+}
+
+/** @param array<string,string|false> $environment @param list<string> $arguments */
+function rejectSecurity(string $project, string $work, array $environment, array $arguments, string $reason): void
+{
+    $output = $work . '/mandatory-security.txt';
+    $process = proc_open(
+        ['composer', '--no-ansi', 'security', ...$arguments],
+        [0 => ['file', '/dev/null', 'r'], 1 => ['file', $output, 'w'], 2 => ['redirect', 1]],
+        $pipes,
+        $project,
+        $environment,
+    );
+    check(is_resource($process), 'Could not start the generated security gate.');
+    check(proc_close($process) === 2, 'Invalid owner inputs must leave security incomplete.');
+    check(str_contains((string) file_get_contents($output), 'Security evidence incomplete: ' . $reason), 'Unexpected security gate diagnostic.');
+}
+
 function verifyGit(string $work): void
 {
     $global = $work . '/git-config';
@@ -287,6 +331,7 @@ function verify(array $arguments, string $work): void
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
     verifyErrorResponse($project);
+    verifyMandatorySecurity($project, $work);
 }
 
 function verifyApi(string $work, bool $update = false): void
@@ -332,6 +377,7 @@ function verifyApi(string $work, bool $update = false): void
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
     verifyErrorResponse($project);
+    verifyMandatorySecurity($project, $work);
 }
 
 function verifyQuality(string $project, string $work): void
