@@ -72,6 +72,12 @@ For a minimal starter, use `kcli new app --install`, then run `kcli serve`
 from `app/`. Plain `kcli new app` only writes files; it does not install
 dependencies or initialize Git. Add `--git` if you want a local repository.
 
+Both profiles generate a `SECURITY.md`, a fail-closed test and the
+required `composer security` release check. Run it on a trusted Linux
+runner with independently pinned owner documents, as the generated
+security guide describes. Local development does not need those
+credentials or tools. Generation does not declare an ASVS level.
+
 ## Overview
 
 | Area | Commands | Notes |

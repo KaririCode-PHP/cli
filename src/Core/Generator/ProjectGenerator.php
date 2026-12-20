@@ -555,6 +555,7 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: $api ? "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n" : self::commands($provided), label: 'Commands'),
             ...$starter,
             new GeneratedFile(path: self::path($directory, 'tests/ApplicationTest.php'), content: self::applicationTest($provided), label: 'Application test'),
+            ...ProjectSecurityTemplates::files($directory),
             new GeneratedFile(path: self::path($directory, 'phpunit.xml.dist'), content: self::PHPUNIT, label: 'PHPUnit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.php'), content: self::DEVKIT, label: 'DevKit configuration'),
             new GeneratedFile(path: self::path($directory, 'devkit.lock'), content: self::toolchainLock(), label: 'DevKit toolchain lock'),
@@ -563,7 +564,7 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, '.php-cs-fixer.dist.php'), content: self::CODING_STYLE, label: 'PER coding style configuration'),
             new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
             new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
-            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, $readme), label: 'Read me'),
+            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
         ];
     }
 
@@ -645,8 +646,9 @@ final readonly class ProjectGenerator
             'autoload'     => ['psr-4' => ['App\\' => 'src/']],
             'autoload-dev' => ['psr-4' => ['App\\Tests\\' => 'tests/']],
             'scripts'      => [
-                'serve' => ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public'],
-                'test'  => 'phpunit',
+                'serve'    => ['Composer\\Config::disableProcessTimeout', '@php -S 127.0.0.1:8000 -t public'],
+                'test'     => 'phpunit',
+                'security' => '@php bin/security-check',
             ],
             'config'            => ['sort-packages' => true],
             'minimum-stability' => 'stable',

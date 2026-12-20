@@ -2,9 +2,11 @@
     ".env.example": "1edfe08dd44fb34fc95d9b91b4b6d49a063ba2840c0331c12a3f7cdefc543d70",
     ".gitignore": "8a417cf90bd3d508dfef98138c5ab349ef3b9609f3c427e4b9ec78aee9b88aec",
     ".php-cs-fixer.dist.php": "4d8eae7445e4865d5b60e7dab7348df229c138ebc442d6930603e6eba2700b7d",
-    "README.md": "6332c9e924d60b129a1b2ad9f13d3aab841c1005f5288be07e341f00d90bf470",
+    "README.md": "f5917e90da98909a9352cd36de48cbc272c014129d08f9a1f0400c4232bf844e",
+    "SECURITY.md": "bba0f79423c39912556e000eebcdc6bc26524619d847e6390874cd60e07a544f",
     "bin/console": "bd741bf52e826f975a5f13a587b0fbdf2df82ae9df705af4d8addc44f52987c0",
-    "composer.json": "2db461e135fff558c9ae8d12b8ef41069da2443aa4e2b05adb114438aac9e0f3",
+    "bin/security-check": "84091bfcba8e4a9071c4138394670219ecaaf729e646172f8221c9590651998c",
+    "composer.json": "00a65c17e12da2c5157aeb8c39859deb79801a40d23256b17ab93a8a7865797b",
     "config/commands.php": "50b842500050094116202088109abfac734d2fd9341eb14b25dd870fc63936f3",
     "config/container.php": "fdeaca5b43a7761ada300bdc1c73908cb7a2cc352feca1dcf746b9a83105f207",
     "config/http.php": "cb9707465d5da85931bb8f59e6d90a262c9830e70334457bfc8da51f2628b4bc",
@@ -18,5 +20,6 @@
     "public/index.php": "23ae41e4cfe7e2fcc037c940085a3e5c34fd805e63a7b0b826d6704245881aa3",
     "src/Resource/BookCatalog.php": "a595c2906439ba20708aff7d909061fd563fc3d551df099133a0d672198866b3",
     "tests/ApplicationTest.php": "d252b3681d61fca34e286b3d4bd0f28d2c28a544ddd8c6c8263c9fa4a196d982",
-    "tests/BookCatalogTest.php": "a14774682501524608aaac8571600b876ca51265f8729c6d613add238861f0aa"
+    "tests/BookCatalogTest.php": "a14774682501524608aaac8571600b876ca51265f8729c6d613add238861f0aa",
+    "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3"
 }

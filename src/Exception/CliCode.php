@@ -48,6 +48,7 @@ enum CliCode: int implements ErrorCode
     case WriteFailed                  = 8941;
     case RegistrySealed               = 8942;
     case ScaffoldToolchainUnavailable = 8943;
+    case ScaffoldSecurityUnavailable  = 8944;
 
     #[Override]
     public static function prefix(): string

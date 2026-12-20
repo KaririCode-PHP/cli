@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Security
 
+- Generated applications include a mandatory ASVS security entry point
+  (`composer security`), a fail-closed test and a security guide. Missing
+  owner policy or provider evidence blocks the check; no level is claimed
+  by generation alone.
+
+### Security
+
 - New HTTP scaffolds log the exception type, never the raw message or stack.
   Reuse a configured PSR-3 logger when available and preserve a generic
   Problem Details response if the log sink fails. Existing apps are unchanged.
