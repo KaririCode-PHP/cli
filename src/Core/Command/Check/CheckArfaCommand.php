@@ -123,6 +123,14 @@ final class CheckArfaCommand implements Command
 
         $this->renderer->render(result: $filtered, output: $output, format: $format);
 
+        if (isset($result->summary['error']) || !isset($result->summary['p0_violations'], $result->summary['p1_violations']) || (int) ($result->summary['files_scanned'] ?? 0) < 1) {
+            if (!$this->renderer->isMachineFormat($format)) {
+                $output->writeln('<e>Static assessment incomplete</e>');
+            }
+
+            return ExitCode::Failure;
+        }
+
         $p0 = (int) ($result->summary['p0_violations'] ?? 0);
         $p1 = (int) ($result->summary['p1_violations'] ?? 0);
 
@@ -145,7 +153,7 @@ final class CheckArfaCommand implements Command
         } elseif ($p1 > 0) {
             $output->writeln("<comment>⚠ {$p1} P1 violation(s) — review recommended</comment>");
         } else {
-            $output->writeln('<info>✓ Fully compliant with ARFA 1.3 / Spec V4.3.3</info>');
+            $output->writeln('<info>✓ No violations detected by the static ARFA 1.3 / Spec V4.3.3 checks; behavioral conformance not assessed</info>');
         }
 
         return $exitCode;
