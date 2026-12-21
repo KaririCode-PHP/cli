@@ -27,6 +27,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Tests
 
+- Cover inspection through a selected project adapter and pin the labels and
+  default paths exposed by all generator targets.
+
 - Verify that the API preset copies both package recipes and records their installed
   versions and file digests. Check that an empty scaffold cannot publish a project.
 

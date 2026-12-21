@@ -192,3 +192,35 @@ The official API generation script (`php integration/generation/verify.php
 --preset=api`) exited zero locally: 27 files matched its snapshots, its DevKit
 quality run passed (18 tests, 107 assertions), and its separate 73-mutant
 campaign reached 87.67% MSI and 92.75% Covered Code MSI.
+
+## Project inspection and generator targets
+
+The test-only follow-up starts at `bc1278b`. It dispatches both inspection
+ports against a local fixture, exercises the real CLI JSON result, and checks
+that missing, malformed, noisy or unsupported adapters do not write data to
+stdout. It also checks the public label and default relative path of each of
+the 16 generator targets.
+
+The negative CLI cases capture the child process's stderr and assert on it:
+Infection 0.35.5 stops its initial PHPUnit process on the first stderr output.
+These subprocess checks prove the CLI responses but do not contribute
+line coverage from the child. Neither production nor mutation configuration
+changed.
+
+| Measure | Baseline | Follow-up |
+| --- | ---: | ---: |
+| Tests / assertions | 330 / 3,058 | 336 / 3,115 |
+| Line coverage | 89.92% | 91.91% |
+| Generated mutants | 3,335 | 3,335 |
+| Killed by PHPUnit | 2,447 | 2,507 |
+| Escaped covered | 439 | 442 |
+| Uncovered | 384 | 321 |
+| Syntax errors / timeouts | 64 / 1 | 64 / 1 |
+| Full MSI | 75.32% | 77.12% |
+| Covered Code MSI | 85.12% | 85.34% |
+
+The full campaign had 34 fewer uncovered mutants in `GeneratorTarget` and 29
+fewer in `ProjectInspection`. The three additional covered escapes reflect
+newly exercised inspection code; they are not test kills. The same 80% floor
+remains unmet. Local `composer check`, coverage execution, Specification Check
+and the static performance audit passed.
