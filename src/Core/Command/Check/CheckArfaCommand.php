@@ -50,6 +50,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 #[AsCommand(name: 'check:arfa', description: 'Scan source tree for ARFA 1.3 / Spec V4.3.3 violations')]
 final class CheckArfaCommand implements Command
 {
+    private const array STATIC_ASSESSMENT = ['assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'];
+
     public string $name {
         get => 'check:arfa';
     }
@@ -86,6 +88,11 @@ final class CheckArfaCommand implements Command
         ));
 
         $definition->addOption(new OptionDescriptor(
+            name: 'domain-namespace',
+            description: 'With --engine=ast, restrict E-001 checks to this declared namespace and its children',
+        ));
+
+        $definition->addOption(new OptionDescriptor(
             name: 'severity',
             description: 'Minimum severity to list: P1 (all, default) or P0 (build-breaking only)',
             default: 'P1',
@@ -108,8 +115,21 @@ final class CheckArfaCommand implements Command
         $failOnP1  = InputValue::flag($input, 'fail-on-p1');
 
         $requested = InputValue::text(input: $input, option: 'engine', default: 'configured');
-        $engine    = $this->selectEngine($requested);
-        $result    = $engine === null
+        $domain    = $this->domainNamespaceInput($input->getOption('domain-namespace'));
+        $error     = $this->domainNamespaceError($domain, $requested);
+        if ($error !== null) {
+            $this->renderIncomplete(
+                result: new InspectionResult(componentName: 'ARFA static checks', rows: [], summary: ['error' => $error]),
+                output: $output,
+                format: $format,
+                engine: $requested,
+            );
+
+            return ExitCode::Failure;
+        }
+
+        $engine = $this->selectEngine($requested, $domain !== null ? ltrim($domain, '\\') : null);
+        $result = $engine === null
             ? $this->unavailableEngine($requested)
             : (new ArfaComplianceInspector(sourcePath: $path, engine: $engine))->inspect();
         if (!$this->hasValidSummary($result)) {
@@ -124,7 +144,7 @@ final class CheckArfaCommand implements Command
             rows: $threshold === ViolationSeverity::P0
                 ? array_values(array_filter($result->rows, static fn(array $row): bool => $row['severity'] === 'P0'))
                 : $result->rows,
-            summary: $result->summary,
+            summary: [...$result->summary, ...self::STATIC_ASSESSMENT],
         );
 
         $this->renderer->render(result: $filtered, output: $output, format: $format);
@@ -132,12 +152,32 @@ final class CheckArfaCommand implements Command
         return $this->verdict(result: $result, output: $output, format: $format, failOnP1: $failOnP1);
     }
 
-    private function selectEngine(string $requested): ?ComplianceEngine
+    private function domainNamespaceInput(mixed $value): ?string
+    {
+        return $value === null ? null : (is_string($value) ? $value : '');
+    }
+
+    private function domainNamespaceError(?string $domain, string $engine): ?string
+    {
+        if ($domain === null) {
+            return null;
+        }
+        if ($engine !== 'ast') {
+            return '--domain-namespace requires --engine=ast.';
+        }
+        if (preg_match('~\A(?:\x5c)?[A-Za-z_][A-Za-z0-9_]*(?:\x5c[A-Za-z_][A-Za-z0-9_]*)*\z~', $domain) !== 1) {
+            return 'Invalid --domain-namespace. Use a PHP namespace prefix such as App\\Domain.';
+        }
+
+        return null;
+    }
+
+    private function selectEngine(string $requested, ?string $domainNamespace): ?ComplianceEngine
     {
         return match ($requested) {
             'configured' => $this->engine,
             'regex'      => new RegexComplianceEngine(),
-            'ast'        => AstComplianceEngine::fromInstallation(),
+            'ast'        => AstComplianceEngine::fromInstallation($domainNamespace),
             default      => null,
         };
     }
@@ -246,6 +286,7 @@ final class CheckArfaCommand implements Command
                     'status' => 'INCOMPLETE',
                     'error'  => is_string($error) ? $error : 'Missing or inconsistent static scan evidence.',
                     'engine' => $engine,
+                    ...self::STATIC_ASSESSMENT,
                 ],
             ),
             output: $output,

@@ -10,13 +10,20 @@ use KaririCode\Parser\Core\AST\Decl\ClassNode;
 use KaririCode\Parser\Core\AST\Decl\EnumNode;
 use KaririCode\Parser\Core\AST\Decl\InterfaceNode;
 use KaririCode\Parser\Core\AST\Decl\MethodNode;
+use KaririCode\Parser\Core\AST\Decl\NamespaceNode;
 use KaririCode\Parser\Core\AST\Decl\ParamNode;
+use KaririCode\Parser\Core\AST\Decl\PropertyNode;
 use KaririCode\Parser\Core\AST\Decl\TraitNode;
 use KaririCode\Parser\Core\AST\Decl\TypeNode;
+use KaririCode\Parser\Core\AST\Expr\FunctionCallNode;
 use KaririCode\Parser\Core\AST\Expr\LiteralNode;
+use KaririCode\Parser\Core\AST\Expr\NamedArgumentNode;
+use KaririCode\Parser\Core\AST\Expr\NameNode;
+use KaririCode\Parser\Core\AST\Expr\NewNode;
 use KaririCode\Parser\Core\AST\Node;
 use KaririCode\Parser\Core\AST\Stmt\BlockNode;
 use KaririCode\Parser\Core\AST\Stmt\DeclareNode;
+use KaririCode\Parser\Core\AST\Stmt\ThrowNode;
 use KaririCode\Parser\Enum\TokenKind;
 use KaririCode\Parser\Enum\Visibility;
 use KaririCode\Parser\ValueObject\Comment;
@@ -46,7 +53,15 @@ final class AstRuleVisitor implements NodeVisitor
 
     private bool $atRoot = true;
 
-    public function __construct(private readonly string $file) {}
+    private ?string $namespace = null;
+
+    private int $domainTypes = 0;
+
+    public function __construct(
+        private readonly string $file,
+        private readonly ?string $domainNamespace = null,
+        private readonly string $source = '',
+    ) {}
 
     #[\Override]
     public function enterNode(Node $node): ?Node
@@ -64,7 +79,13 @@ final class AstRuleVisitor implements NodeVisitor
             $node instanceof ParamNode         => $this->checkParameter($node),
             default                            => null,
         };
+        if ($node instanceof ThrowNode) {
+            $this->checkThrow($node);
+        } elseif ($node instanceof FunctionCallNode) {
+            $this->checkPattern($node);
+        }
         $this->checkDocumentation($node);
+        $this->checkDomainScope($node);
 
         return null;
     }
@@ -72,13 +93,121 @@ final class AstRuleVisitor implements NodeVisitor
     #[\Override]
     public function leaveNode(Node $node): ?Node
     {
+        // An unbraced namespace has no children in the AST: following siblings
+        // stay in it until the next namespace. A braced namespace ends here.
+        if ($node instanceof NamespaceNode && ($this->source[$node->span()->endOffset - 1] ?? null) === '}') {
+            $this->namespace = null;
+        }
+
         return null;
+    }
+
+    public function domainTypes(): int
+    {
+        return $this->domainTypes;
+    }
+
+    private function checkDomainScope(Node $node): void
+    {
+        if ($this->domainNamespace === null) {
+            return;
+        }
+        if ($node instanceof NamespaceNode) {
+            $this->namespace = $node->name();
+
+            return;
+        }
+        if ($this->matchesDomain() && ($node instanceof ClassNode || $node instanceof EnumNode || $node instanceof InterfaceNode || $node instanceof TraitNode)) {
+            $this->checkDeclaredDomainType($node);
+        }
+    }
+
+    private function matchesDomain(): bool
+    {
+        if ($this->namespace === null || $this->domainNamespace === null) {
+            return false;
+        }
+
+        $domain = strtolower($this->domainNamespace);
+        $actual = strtolower($this->namespace);
+
+        return $actual === $domain || str_starts_with($actual, $domain . '\\');
+    }
+
+    private function checkDeclaredDomainType(ClassNode|EnumNode|InterfaceNode|TraitNode $type): void
+    {
+        if ($type instanceof ClassNode && $type->isAnonymous()) {
+            return;
+        }
+
+        ++$this->domainTypes;
+        foreach ($type->members() as $member) {
+            if ($member instanceof MethodNode && $member->visibility() === Visibility::Public) {
+                $this->checkConversions($member);
+            }
+        }
     }
 
     /** @return list<array{code: string, severity: string, file: string, line: string, message: string}> */
     public function findings(): array
     {
         return $this->rows;
+    }
+
+    public function checkMarkers(string $source): void
+    {
+        foreach (\PhpToken::tokenize($source) as $token) {
+            if ($token->id === T_COMMENT && str_starts_with($token->text, '// ──') && mb_strlen(rtrim($token->text)) !== 72) {
+                $this->add(code: 'V17', message: 'Section marker is not 72 columns', line: $token->line);
+            }
+        }
+    }
+
+    private function checkThrow(ThrowNode $node): void
+    {
+        $expression = $node->expression();
+        $class      = $expression instanceof NewNode ? $expression->class_() : null;
+        if (!$class instanceof NameNode) {
+            return;
+        }
+
+        $name = strtolower(ltrim($class->name(), '\\'));
+        if (in_array($name, ['exception', 'errorexception', 'runtimeexception', 'logicexception', 'invalidargumentexception', 'domainexception', 'unexpectedvalueexception'], true)) {
+            $this->add(code: 'V16', message: 'Review generic exception ' . $class->name(), line: $node->span()->start->line);
+        }
+    }
+
+    private function checkPattern(FunctionCallNode $node): void
+    {
+        $callee = $node->callee();
+        if (!$callee instanceof NameNode || !str_starts_with(strtolower(ltrim($callee->name(), '\\')), 'preg_')) {
+            return;
+        }
+
+        $argument = $this->patternArgument($node);
+        if (!$argument instanceof LiteralNode) {
+            return;
+        }
+
+        $pattern = substr($argument->value(), 1, -1);
+        if (preg_match('/\A([\/~#%!@]).*(?<!\\\\)\$\1(?![a-z]*m)[a-z]*\z/is', $pattern) === 1) {
+            $this->add(code: 'V12', message: 'Regex anchored with $ instead of \z', line: $argument->span()->start->line);
+        }
+    }
+
+    private function patternArgument(FunctionCallNode $node): ?Node
+    {
+        foreach ($node->arguments() as $index => $argument) {
+            if ($argument instanceof NamedArgumentNode) {
+                if ($argument->name() === 'pattern') {
+                    return $argument->value();
+                }
+            } elseif ($index === 0) {
+                return $argument;
+            }
+        }
+
+        return null;
     }
 
     private function checkStrictTypes(BlockNode $node): void
@@ -109,6 +238,14 @@ final class AstRuleVisitor implements NodeVisitor
 
     private function checkClass(ClassNode $node): void
     {
+        if ($node->isReadonly()) {
+            foreach ($node->members() as $member) {
+                if ($member instanceof PropertyNode && $member->hooks() !== []) {
+                    $this->add(code: 'V14', message: 'Property hook in a readonly class (E-040)', line: $member->span()->start->line, severity: 'P0');
+                }
+            }
+        }
+
         if (!$node->isAnonymous() && ++$this->namedClasses === 2) {
             $this->add(code: 'V09', message: 'More than one class in one file', line: $node->span()->start->line);
         }
@@ -130,8 +267,31 @@ final class AstRuleVisitor implements NodeVisitor
 
     private function checkMethod(MethodNode $node): void
     {
-        if ($node->visibility() === Visibility::Public && $node->params() === [] && preg_match('/\Aget[A-Z]/', $node->name()) === 1) {
+        if ($node->visibility() !== Visibility::Public) {
+            return;
+        }
+
+        if ($this->domainNamespace === null) {
+            $this->checkConversions($node);
+        }
+        if ($node->params() === [] && preg_match('/\Aget[A-Z]/', $node->name()) === 1) {
             $this->add(code: 'V13', message: 'Getter method; expose a property instead', line: $node->span()->start->line);
+        }
+    }
+
+    private function checkConversions(MethodNode $node): void
+    {
+        if (strtolower($node->name()) === 'jsonserialize') {
+            $this->add(code: 'V07', message: 'Review public jsonSerialize() on a potential domain type (E-001)', line: $node->span()->start->line);
+        }
+
+        $code = match (strtolower($node->name())) {
+            'toarray'   => 'V04a',
+            'fromarray' => 'V04b',
+            default     => null,
+        };
+        if ($code !== null) {
+            $this->add(code: $code, message: $node->name() . '() on a potential domain type (E-001)', line: $node->span()->start->line, severity: 'P0');
         }
     }
 
