@@ -69,7 +69,7 @@ final class CommandsTest extends TestCase
 
         file_put_contents($this->dir . '/A.php', "<?php\n\ndeclare(strict_types=1);\n\n" . self::DOC . "final class A {}\n");
         self::assertSame(ExitCode::Success, $this->runCommand('check:arfa', ['path' => $this->dir])->exitCode);
-        self::assertStringContainsString('Fully compliant', implode("\n", $this->output->lines));
+        self::assertStringContainsString('behavioral conformance not assessed', implode("\n", $this->output->lines));
     }
 
     #[Test]
