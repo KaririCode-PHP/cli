@@ -126,7 +126,7 @@ final class RegexComplianceEngine implements ComplianceEngine
             // Forward slashes on every platform: on Windows the iterator joins
             // with a backslash, and reports would differ between machines.
             $relative = str_replace('\\', '/', substr($file, strlen(rtrim($directory, '/\\')) + 1));
-            $source = file_get_contents($file);
+            $source   = file_get_contents($file);
             if ($source === false || $source === '') {
                 return new InspectionResult(
                     componentName: self::COMPONENT,
