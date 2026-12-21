@@ -123,6 +123,11 @@ final class CheckArfaCommand implements Command
 
         $this->renderer->render(result: $filtered, output: $output, format: $format);
 
+        return $this->verdict($result, $output, $format, $failOnP1);
+    }
+
+    private function verdict(InspectionResult $result, Output $output, OutputFormat $format, bool $failOnP1): ExitCode
+    {
         if (isset($result->summary['error']) || !isset($result->summary['p0_violations'], $result->summary['p1_violations']) || (int) ($result->summary['files_scanned'] ?? 0) < 1) {
             if (!$this->renderer->isMachineFormat($format)) {
                 $output->writeln('<e>Static assessment incomplete</e>');
