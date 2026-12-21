@@ -528,9 +528,7 @@ vendor/bin/kcli check:arfa --engine=ast --path=src --format=json
 For a Composer-global kcli, install Parser with
 `composer global require 'kariricode/parser:^5.0.1'` instead. Selecting AST
 without a compatible Parser returns exit 1 and an incomplete result, never a
-regex fallback. The AST engine checks **V01, V03, V04a, V04b, V09, V10, V11, V13, V14, V15 and V18** and reports
-that list in `summary.rules` and omitted regex checks in `summary.rules_skipped`. Enable it for those structural checks, not as a
-drop-in replacement for all regex rules or as an ARFA certification.
+regex fallback. Completed AST scans report all 15 built-in check IDs in `summary.rules`, an empty `summary.rules_skipped` and reserved IDs in `summary.rules_reserved`. V17 uses PHP comment tokens. V12 examines literal patterns and V16 examines direct exception names. These checks do not certify an ARFA level.
 
 **Built-in regex rules:**
 

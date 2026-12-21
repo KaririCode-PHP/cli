@@ -60,7 +60,7 @@ final class AstComplianceEngine implements ComplianceEngine
         return new InspectionResult(
             componentName: $result->componentName,
             rows: $result->rows,
-            summary: [...$result->summary, 'rules' => 'V01,V03,V04a,V04b,V09,V10,V11,V13,V14,V15,V18', 'rules_skipped' => 'V07,V12,V16,V17'],
+            summary: [...$result->summary, 'rules' => 'V01,V03,V04a,V04b,V07,V09,V10,V11,V12,V13,V14,V15,V16,V17,V18', 'rules_skipped' => '', 'rules_reserved' => 'V02,V05,V06,V08'],
         );
     }
 
@@ -79,6 +79,8 @@ final class AstComplianceEngine implements ComplianceEngine
 
         $visitor = new AstRuleVisitor($file);
         (new NodeTraverser())->addVisitor($visitor)->traverse($result->ast);
+
+        $visitor->checkMarkers($source);
 
         return $visitor->findings();
     }

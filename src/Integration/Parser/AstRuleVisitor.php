@@ -14,10 +14,15 @@ use KaririCode\Parser\Core\AST\Decl\ParamNode;
 use KaririCode\Parser\Core\AST\Decl\PropertyNode;
 use KaririCode\Parser\Core\AST\Decl\TraitNode;
 use KaririCode\Parser\Core\AST\Decl\TypeNode;
+use KaririCode\Parser\Core\AST\Expr\FunctionCallNode;
 use KaririCode\Parser\Core\AST\Expr\LiteralNode;
+use KaririCode\Parser\Core\AST\Expr\NamedArgumentNode;
+use KaririCode\Parser\Core\AST\Expr\NameNode;
+use KaririCode\Parser\Core\AST\Expr\NewNode;
 use KaririCode\Parser\Core\AST\Node;
 use KaririCode\Parser\Core\AST\Stmt\BlockNode;
 use KaririCode\Parser\Core\AST\Stmt\DeclareNode;
+use KaririCode\Parser\Core\AST\Stmt\ThrowNode;
 use KaririCode\Parser\Enum\TokenKind;
 use KaririCode\Parser\Enum\Visibility;
 use KaririCode\Parser\ValueObject\Comment;
@@ -65,6 +70,11 @@ final class AstRuleVisitor implements NodeVisitor
             $node instanceof ParamNode         => $this->checkParameter($node),
             default                            => null,
         };
+        if ($node instanceof ThrowNode) {
+            $this->checkThrow($node);
+        } elseif ($node instanceof FunctionCallNode) {
+            $this->checkPattern($node);
+        }
         $this->checkDocumentation($node);
 
         return null;
@@ -80,6 +90,62 @@ final class AstRuleVisitor implements NodeVisitor
     public function findings(): array
     {
         return $this->rows;
+    }
+
+    public function checkMarkers(string $source): void
+    {
+        foreach (\PhpToken::tokenize($source) as $token) {
+            if ($token->id === T_COMMENT && str_starts_with($token->text, '// ──') && mb_strlen(rtrim($token->text)) !== 72) {
+                $this->add(code: 'V17', message: 'Section marker is not 72 columns', line: $token->line);
+            }
+        }
+    }
+
+    private function checkThrow(ThrowNode $node): void
+    {
+        $expression = $node->expression();
+        $class      = $expression instanceof NewNode ? $expression->class_() : null;
+        if (!$class instanceof NameNode) {
+            return;
+        }
+
+        $name = strtolower(ltrim($class->name(), '\\'));
+        if (in_array($name, ['exception', 'errorexception', 'runtimeexception', 'logicexception', 'invalidargumentexception', 'domainexception', 'unexpectedvalueexception'], true)) {
+            $this->add(code: 'V16', message: 'Review generic exception ' . $class->name(), line: $node->span()->start->line);
+        }
+    }
+
+    private function checkPattern(FunctionCallNode $node): void
+    {
+        $callee = $node->callee();
+        if (!$callee instanceof NameNode || !str_starts_with(strtolower(ltrim($callee->name(), '\\')), 'preg_')) {
+            return;
+        }
+
+        $argument = $this->patternArgument($node);
+        if (!$argument instanceof LiteralNode) {
+            return;
+        }
+
+        $pattern = substr($argument->value(), 1, -1);
+        if (preg_match('/\A([\/~#%!@]).*(?<!\\\\)\$\1(?![a-z]*m)[a-z]*\z/is', $pattern) === 1) {
+            $this->add(code: 'V12', message: 'Regex anchored with $ instead of \z', line: $argument->span()->start->line);
+        }
+    }
+
+    private function patternArgument(FunctionCallNode $node): ?Node
+    {
+        foreach ($node->arguments() as $index => $argument) {
+            if ($argument instanceof NamedArgumentNode) {
+                if ($argument->name() === 'pattern') {
+                    return $argument->value();
+                }
+            } elseif ($index === 0) {
+                return $argument;
+            }
+        }
+
+        return null;
     }
 
     private function checkStrictTypes(BlockNode $node): void
@@ -141,6 +207,10 @@ final class AstRuleVisitor implements NodeVisitor
     {
         if ($node->visibility() !== Visibility::Public) {
             return;
+        }
+
+        if (strtolower($node->name()) === 'jsonserialize') {
+            $this->add(code: 'V07', message: 'Review public jsonSerialize() on a potential domain type (E-001)', line: $node->span()->start->line);
         }
 
         $code = match (strtolower($node->name())) {

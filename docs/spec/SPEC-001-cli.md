@@ -162,7 +162,7 @@ neither counts text in fenced examples. V18 covers nullable and union
 parameter types, not return types or documentation. These are source checks:
 V15 cannot judge the semantic quality of a paragraph and V18 is a review
 finding, not proof of coupling. JSON lists the applied rules in `summary.rules`.
-V04 compares names case-insensitively. It flags public declarations across all types. Review domain applicability manually. Completed AST reports list omitted regex checks (V07, V12, V16, V17) in `summary.rules_skipped`. Reserved IDs are outside both sets. Exit zero conveys no behavioral assurance.
+V04 compares names case-insensitively. It flags public declarations across all types. Review domain applicability manually. V07 flags public jsonSerialize declarations. V12 checks common delimiters in literal preg_* patterns. V16 checks direct generic exception names without alias resolution. V17 uses comment tokens to measure section markers. Completed AST reports list skipped and reserved IDs separately in `summary.rules_skipped` and `summary.rules_reserved`. Exit zero conveys no behavioral assurance.
 A missing Parser or an incomplete
 parse exits 1 rather than switching engines. The default still uses the
 configured engine, normally the dependency-free regex engine.
