@@ -30,8 +30,6 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  */
 final class RegexComplianceEngine implements ComplianceEngine
 {
-    private const string COMPONENT = 'ARFA 1.3 / Spec V4.3.3 compliance';
-
     /** @var array<string, array{pattern: string, severity: string, message: string}> */
     private const array PATTERN_RULES = [
         'V01' => [
@@ -111,84 +109,7 @@ final class RegexComplianceEngine implements ComplianceEngine
     #[\Override]
     public function scan(string $directory): InspectionResult
     {
-        if (!is_dir($directory)) {
-            return new InspectionResult(
-                componentName: self::COMPONENT,
-                rows: [],
-                summary: ['error' => 'Directory not found', 'engine' => $this->name],
-            );
-        }
-
-        $files = $this->phpFiles($directory);
-        $rows  = [];
-
-        foreach ($files as $file) {
-            // Forward slashes on every platform: on Windows the iterator joins
-            // with a backslash, and reports would differ between machines.
-            $relative = str_replace('\\', '/', substr($file, strlen(rtrim($directory, '/\\')) + 1));
-            $source   = file_get_contents($file);
-            if ($source === false || !$this->isPhpSource($source)) {
-                return new InspectionResult(
-                    componentName: self::COMPONENT,
-                    rows: $rows,
-                    summary: ['error' => 'Unreadable or invalid PHP source: ' . $relative, 'engine' => $this->name],
-                );
-            }
-
-            array_push($rows, ...$this->scanFile($relative, $source));
-        }
-
-        $p0 = count(array_filter($rows, static fn(array $row): bool => $row['severity'] === 'P0'));
-
-        return new InspectionResult(
-            componentName: self::COMPONENT,
-            rows: $rows,
-            summary: [
-                'files_scanned' => count($files),
-                'p0_violations' => $p0,
-                'p1_violations' => count($rows) - $p0,
-                'total'         => count($rows),
-                'status'        => $files === [] ? 'INCOMPLETE' : ($rows === [] ? 'NO STATIC VIOLATIONS DETECTED' : 'VIOLATIONS FOUND'),
-                'engine'        => $this->name,
-            ],
-        );
-    }
-
-    private function isPhpSource(string $source): bool
-    {
-        try {
-            $tokens = \PhpToken::tokenize($source, TOKEN_PARSE);
-        } catch (\ParseError) {
-            return false;
-        }
-
-        foreach ($tokens as $token) {
-            if ($token->id === T_OPEN_TAG) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /** @return list<string> */
-    private function phpFiles(string $directory): array
-    {
-        $files    = [];
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-        );
-
-        /** @var \SplFileInfo $entry RecursiveDirectoryIterator yields SplFileInfo by default */
-        foreach ($iterator as $entry) {
-            if ($entry->isFile() && $entry->getExtension() === 'php') {
-                $files[] = $entry->getPathname();
-            }
-        }
-
-        sort($files);
-
-        return $files;
+        return (new PhpSourceTreeScan())->scan(directory: $directory, engine: $this->name, inspect: $this->scanFile(...));
     }
 
     /** @return list<array{code: string, severity: string, file: string, line: string, message: string}> */

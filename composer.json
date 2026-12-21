@@ -27,7 +27,7 @@
         "kariricode/contract": "^2.12"
     },
     "suggest": {
-        "kariricode/parser": "Implements SyntaxTreeDumper, DiagnosticsSource or ComplianceEngine for inspect:ast, inspect:diagnostics and AST-precise check:arfa (ADR-011)",
+        "kariricode/parser": "Install ^5.0.1 beside kcli to enable check:arfa --engine=ast",
         "kariricode/dependency-injection": "Binds BindingSource and the CLI services through CliServiceProvider",
         "kariricode/router": "Provides the routes a RouteSource adapter reports to inspect:router"
     },
@@ -96,5 +96,8 @@
             "@test",
             "@security"
         ]
+    },
+    "require-dev": {
+        "kariricode/parser": "^5.0.1"
     }
 }

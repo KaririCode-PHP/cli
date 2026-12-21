@@ -168,7 +168,7 @@ final class SpecConformanceTest extends TestCase
                     );
                     continue;
                 }
-                if ($type === '\\ParseError' && $file === 'src/Core/Inspector/RegexComplianceEngine.php') {
+                if ($type === '\\ParseError' && $file === 'src/Core/Inspector/PhpSourceTreeScan.php') {
                     // The parser boundary rejects the source rather than continuing the scan.
                     self::assertStringContainsString("catch (\\ParseError) {\n            return false;", $code);
                     continue;

@@ -64,6 +64,22 @@ jobs:
           name: sbom
           path: sbom.cdx.json
 
+      - name: Verify AST mode remains optional for installed consumers
+        run: |
+          composer install --no-dev --no-interaction --no-progress --prefer-dist --no-scripts --no-plugins
+          sandbox="$(mktemp -d)"
+          trap 'rm -rf "$sandbox"' EXIT
+          printf '%s\n' '<?php declare(strict_types=1);' > "$sandbox/Source.php"
+          php bin/kcli check:arfa --path="$sandbox" --format=json |
+            jq -e '.summary.engine == "regex" and .summary.status == "NO STATIC VIOLATIONS DETECTED"'
+          if php bin/kcli check:arfa --path="$sandbox" --engine=ast --format=json > "$sandbox/result.json"; then
+            echo "AST unexpectedly succeeded without Parser" >&2
+            exit 1
+          else
+            test "$?" = 1
+          fi
+          jq -e '.summary.engine == "ast" and .summary.status == "INCOMPLETE" and (.summary.error | contains("kariricode/parser"))' "$sandbox/result.json"
+
   windows:
     name: Windows / PHP 8.4 (Unit suite)
     runs-on: windows-2022

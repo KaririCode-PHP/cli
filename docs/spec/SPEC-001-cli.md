@@ -151,6 +151,16 @@ as appropriate. Invalid or incomplete results exit 1 and produce
 `summary.status: INCOMPLETE` in JSON. A valid result describes static checks
 only; it does not declare an ARFA level.
 
+`--engine=ast` selects the optional KaririCode Parser 5.0.1+ adapter.
+The covered rules are V01 (strict directive), V03 (backed enums), V09
+(multiple named classes), V11 (untyped class constants) and V13 (public
+parameterless getters). The source line is taken from the parser span;
+V09 is reported at the second named class. Comments, strings and
+anonymous classes are not mistaken for named declarations. JSON lists
+the applied rules in `summary.rules`. A missing Parser or an incomplete
+parse exits 1 rather than switching engines. The default still uses the
+configured engine, normally the dependency-free regex engine.
+
 ## 8. Quality gates (§13, §29.1, §32; ADR-010)
 
 `composer check` runs `cs-check`, `phpstan` (max), `psalm` (level 1),

@@ -4,6 +4,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Add opt-in `check:arfa --engine=ast` using KaririCode Parser 5.0.1+ for
+  five structural rules. Missing support fails closed; the default is unchanged.
+
 - `check:arfa` rejects incomplete or inconsistent static results before filtering
   displayed findings. JSON keeps one response object without a false clean verdict.
 - Align the main CI workflow with the generation matrix’s pinned DevKit,

@@ -11,6 +11,7 @@ use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
 use KaririCode\Cli\Core\Template\OutputRenderer;
 use KaririCode\Cli\Enum\OutputFormat;
 use KaririCode\Cli\Enum\ViolationSeverity;
+use KaririCode\Cli\Integration\Parser\AstComplianceEngine;
 use KaririCode\Cli\ValueObject\InspectionResult;
 use KaririCode\Console\Attribute\AsCommand;
 use KaririCode\Console\Contract\Command;
@@ -79,6 +80,12 @@ final class CheckArfaCommand implements Command
         ));
 
         $definition->addOption(new OptionDescriptor(
+            name: 'engine',
+            description: 'Static engine: configured (default), regex, or ast (KaririCode Parser 5)',
+            default: 'configured',
+        ));
+
+        $definition->addOption(new OptionDescriptor(
             name: 'severity',
             description: 'Minimum severity to list: P1 (all, default) or P0 (build-breaking only)',
             default: 'P1',
@@ -100,9 +107,13 @@ final class CheckArfaCommand implements Command
         $threshold = ViolationSeverity::fromLabel(InputValue::text(input: $input, option: 'severity', default: 'P1'));
         $failOnP1  = InputValue::flag($input, 'fail-on-p1');
 
-        $result = (new ArfaComplianceInspector(sourcePath: $path, engine: $this->engine))->inspect();
+        $requested = InputValue::text(input: $input, option: 'engine', default: 'configured');
+        $engine    = $this->selectEngine($requested);
+        $result    = $engine === null
+            ? $this->unavailableEngine($requested)
+            : (new ArfaComplianceInspector(sourcePath: $path, engine: $engine))->inspect();
         if (!$this->hasValidSummary($result)) {
-            $this->renderIncomplete(result: $result, output: $output, format: $format);
+            $this->renderIncomplete(result: $result, output: $output, format: $format, engine: $engine->name ?? $requested);
 
             return ExitCode::Failure;
         }
@@ -119,6 +130,25 @@ final class CheckArfaCommand implements Command
         $this->renderer->render(result: $filtered, output: $output, format: $format);
 
         return $this->verdict(result: $result, output: $output, format: $format, failOnP1: $failOnP1);
+    }
+
+    private function selectEngine(string $requested): ?ComplianceEngine
+    {
+        return match ($requested) {
+            'configured' => $this->engine,
+            'regex'      => new RegexComplianceEngine(),
+            'ast'        => AstComplianceEngine::fromInstallation(),
+            default      => null,
+        };
+    }
+
+    private function unavailableEngine(string $requested): InspectionResult
+    {
+        $error = $requested === 'ast'
+            ? 'AST engine unavailable. Install kariricode/parser:^5.0.1 in the same Composer environment as kcli.'
+            : 'Unknown static engine. Use configured, regex, or ast.';
+
+        return new InspectionResult(componentName: 'ARFA static checks', rows: [], summary: ['error' => $error]);
     }
 
     private function verdict(InspectionResult $result, Output $output, OutputFormat $format, bool $failOnP1): ExitCode
@@ -205,7 +235,7 @@ final class CheckArfaCommand implements Command
         return is_string($line) && ctype_digit($line) && (int) $line > 0;
     }
 
-    private function renderIncomplete(InspectionResult $result, Output $output, OutputFormat $format): void
+    private function renderIncomplete(InspectionResult $result, Output $output, OutputFormat $format, string $engine): void
     {
         $error = $result->summary['error'] ?? null;
         $this->renderer->render(
@@ -215,7 +245,7 @@ final class CheckArfaCommand implements Command
                 summary: [
                     'status' => 'INCOMPLETE',
                     'error'  => is_string($error) ? $error : 'Missing or inconsistent static scan evidence.',
-                    'engine' => $this->engine->name,
+                    'engine' => $engine,
                 ],
             ),
             output: $output,

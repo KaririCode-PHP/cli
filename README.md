@@ -517,7 +517,22 @@ kcli check:arfa --format=json | jq .   # pure JSON, verdict in the exit code
 # 2 — P1 violations with --fail-on-p1
 ```
 
-**Detected violations:**
+To opt in to the AST checks, install Parser in the **same Composer environment**
+as the CLI and select the engine explicitly:
+
+```bash
+composer require --dev 'kariricode/parser:^5.0.1'
+vendor/bin/kcli check:arfa --engine=ast --path=src --format=json
+```
+
+For a Composer-global kcli, install Parser with
+`composer global require 'kariricode/parser:^5.0.1'` instead. Selecting AST
+without a compatible Parser returns exit 1 and an incomplete result, never a
+regex fallback. The AST engine checks **V01, V03, V09, V11 and V13** and reports
+that list in `summary.rules`. Enable it for those structural checks, not as a
+drop-in replacement for all regex rules or as an ARFA certification.
+
+**Built-in regex rules:**
 
 | Code | Severity | Rule | Source |
 |---|---|---|---|

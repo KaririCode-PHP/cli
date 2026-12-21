@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e4ca62be6fc009ee5779732de2cfab40",
+    "content-hash": "21565f252383fdd0e59326cb806d330b",
     "packages": [
         {
             "name": "kariricode/console",
@@ -390,7 +390,90 @@
             "time": "2024-09-11T13:17:53+00:00"
         }
     ],
-    "packages-dev": [],
+    "packages-dev": [
+        {
+            "name": "kariricode/parser",
+            "version": "v5.0.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/KaririCode-PHP/parser.git",
+                "reference": "ebf3c9b5d580783f7053b5bd610c055b3f9d7114"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/KaririCode-PHP/parser/zipball/ebf3c9b5d580783f7053b5bd610c055b3f9d7114",
+                "reference": "ebf3c9b5d580783f7053b5bd610c055b3f9d7114",
+                "shasum": ""
+            },
+            "require": {
+                "kariricode/contract": "^2.11",
+                "kariricode/exception": "^2.0.4",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "nikic/php-parser": "^5.6.2"
+            },
+            "suggest": {
+                "ext-tokenizer": "Lexes sources of up to 64 KiB through the engine (ADR-014); without it the parser uses its own lexer",
+                "kariricode/cache": "For AST caching via KaririCodeCacheBridge (any PSR-16 cache works too)",
+                "psr/event-dispatcher-implementation": "For pass-completion events via KaririCodeEventDispatcherBridge"
+            },
+            "type": "library",
+            "extra": {
+                "kariricode": {
+                    "arfa": {
+                        "level": 1,
+                        "version": "1.3"
+                    },
+                    "asvs": {
+                        "level": 2,
+                        "version": "5.0"
+                    },
+                    "spec": "4.8.1",
+                    "error-code-range": "PS 9500–9999"
+                },
+                "branch-alias": {
+                    "dev-main": "4.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "KaririCode\\Parser\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Walmir Silva",
+                    "email": "walmir.silva@kariricode.org"
+                }
+            ],
+            "description": "Error-tolerant parser for PHP 8.4, 8.5 and 8.6 in PHP: Pratt expression engine, comments in the AST, compile-time checks by target version, round-trip printer and LSP diagnostics. ARFA 1.3 compliant.",
+            "homepage": "https://github.com/KaririCode-PHP/parser",
+            "keywords": [
+                "KaririCode",
+                "LSP",
+                "ast",
+                "error-recovery",
+                "lexer",
+                "parser",
+                "php",
+                "php-parser",
+                "pratt",
+                "property-hooks",
+                "static-analysis"
+            ],
+            "support": {
+                "issues": "https://github.com/KaririCode-PHP/parser/issues",
+                "source": "https://github.com/KaririCode-PHP/parser"
+            },
+            "time": "2026-12-20T02:04:06+00:00",
+            "published-time": "2026-12-20T09:54:21+00:00"
+        }
+    ],
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {},
@@ -402,5 +485,5 @@
         "ext-mbstring": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }

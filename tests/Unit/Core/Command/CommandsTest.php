@@ -12,7 +12,10 @@ use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
 use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
 use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
+use KaririCode\Cli\Core\Inspector\PhpSourceTreeScan;
 use KaririCode\Cli\Integration\CliServiceProvider;
+use KaririCode\Cli\Integration\Parser\AstComplianceEngine;
+use KaririCode\Cli\Integration\Parser\AstRuleVisitor;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Input\ArrayInput;
@@ -29,6 +32,9 @@ use PHPUnit\Framework\TestCase;
  */
 #[CoversClass(BuildCacheCommand::class)]
 #[CoversClass(CheckArfaCommand::class)]
+#[CoversClass(AstComplianceEngine::class)]
+#[CoversClass(AstRuleVisitor::class)]
+#[CoversClass(PhpSourceTreeScan::class)]
 #[CoversClass(CheckEcosystemCommand::class)]
 #[CoversClass(MakeEntityCommand::class)]
 #[CoversClass(MakeOperationCommand::class)]
@@ -123,6 +129,157 @@ final class CommandsTest extends TestCase
     {
         self::assertSame(ExitCode::Failure, $this->runCommand('check:arfa', ['path' => $this->dir . '/missing'])->exitCode);
         self::assertStringContainsString('Directory not found', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function astReportsStructuresAndCoordinatesAcrossNamespaces(): void
+    {
+        file_put_contents($this->dir . '/Example.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+namespace Alpha {
+    final class First
+    {
+        private const VALUE = 1;
+        public function getLabel(): string { return 'x'; }
+        private function getSecret(): string { return 'not public'; }
+        public function getWithArgument(int $number): int { return $number; }
+    }
+}
+namespace Beta {
+    enum Label: string { case X = 'x'; }
+    final class Second {}
+    final class Third {}
+}
+SOURCE);
+
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json', 'fail-on-p1' => true]);
+
+        self::assertSame(ExitCode::Invalid, $result->exitCode);
+        self::assertCount(1, $this->output->lines);
+        self::assertSame([
+            'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 4, 'total' => 4, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V11,V13'],
+            'rows'      => [
+                ['code' => 'V11', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '6', 'message' => 'Untyped class constant'],
+                ['code' => 'V13', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '7', 'message' => 'Getter method; expose a property instead'],
+                ['code' => 'V03', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '13', 'message' => 'Backed enum: document the external contract that needs the backing (E-003)'],
+                ['code' => 'V09', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '14', 'message' => 'More than one class in one file'],
+            ],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function astIgnoresTextAndAnonymousClassesForNamedClassRules(): void
+    {
+        file_put_contents($this->dir . '/Example.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+namespace App;
+/*
+enum Pretend: string { case X = 'x'; }
+final class PretendClass {}
+public function getFake(): string {}
+*/
+$text = <<<'TEXT'
+final class AnotherPretend {}
+private const UNTYPED = 1;
+TEXT;
+enum Label { case X; }
+final class Real { private const int NUMBER = 1; }
+$anonymous = new class {};
+SOURCE);
+
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json', 'fail-on-p1' => true]);
+
+        self::assertSame(ExitCode::Success, $result->exitCode);
+        self::assertSame([
+            'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V11,V13'],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame(ExitCode::Invalid, $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'regex', 'fail-on-p1' => true])->exitCode);
+    }
+
+    #[Test]
+    #[DataProvider('invalidStrictDeclarations')]
+    public function astRequiresTheStrictTypesDirective(string $source): void
+    {
+        file_put_contents($this->dir . '/Example.php', $source);
+
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertStringContainsString('"code": "V01"', $this->output->lines[0]);
+        self::assertStringContainsString('"p0_violations": 1', $this->output->lines[0]);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidStrictDeclarations(): iterable
+    {
+        yield 'no directive' => ["<?php\nfinal class Example {}"];
+        yield 'disabled directive' => ["<?php\ndeclare(strict_types=0);\nfinal class Example {}"];
+    }
+
+    #[Test]
+    #[DataProvider('strictTypesOneLiterals')]
+    public function astAcceptsEquivalentIntegerDirectiveLiterals(string $literal): void
+    {
+        file_put_contents($this->dir . '/Example.php', "<?php declare(strict_types={$literal});");
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json']);
+
+        self::assertSame(ExitCode::Success, $result->exitCode);
+        self::assertStringContainsString('"p0_violations": 0', $this->output->lines[0]);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function strictTypesOneLiterals(): iterable
+    {
+        yield 'decimal' => ['1'];
+        yield 'octal' => ['0o0_1'];
+        yield 'binary' => ['0b0_1'];
+        yield 'hexadecimal' => ['0X0_1'];
+    }
+
+    #[Test]
+    public function astRejectsAnInvalidPhpFileWithoutFallingBack(): void
+    {
+        file_put_contents($this->dir . '/Broken.php', '<?php function broken(');
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json']);
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertSame([
+            'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: Broken.php', 'engine' => 'ast'],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function astDoesNotAcceptThePartialTreeAfterAParserDiagnostic(): void
+    {
+        // TOKEN_PARSE accepts this token stream, but Parser rejects the readonly property default.
+        file_put_contents($this->dir . '/Broken.php', '<?php declare(strict_types=1); final class Broken { public readonly int $value = 1; }');
+
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertSame([
+            'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Parser could not complete: Broken.php', 'engine' => 'ast'],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function checkArfaRejectsAnUnknownEngine(): void
+    {
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'unknown', 'format' => 'json']);
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertSame([
+            'component' => 'ARFA static checks',
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unknown static engine. Use configured, regex, or ast.', 'engine' => 'unknown'],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }
 
     #[Test]
