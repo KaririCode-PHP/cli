@@ -136,6 +136,34 @@ final class CommandsTest extends TestCase
     }
 
     #[Test]
+    public function astReportsPublicConversionsAndOnlyHooksOwnedByReadonlyClasses(): void
+    {
+        file_put_contents($this->dir . '/Example.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+readonly class Order {
+    public string $id { get => 'id'; }
+    public function toArray(): array { return []; }
+    public static function FROMARRAY(array $data): self { return new self(); }
+}
+class Adapter {
+    public string $id { get => 'id'; }
+    private function toArray(): array { return []; }
+    protected static function fromArray(): void {}
+    // public function toArray()
+}
+SOURCE);
+
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json', 'severity' => 'P0']);
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($report);
+        self::assertIsArray($report['rows']);
+        self::assertSame(['V14' => '4', 'V04a' => '5', 'V04b' => '6'], array_column($report['rows'], 'line', 'code'));
+        self::assertCount(3, $report['rows']);
+    }
+
+    #[Test]
     public function astReportsStructuresAndCoordinatesAcrossNamespaces(): void
     {
         file_put_contents($this->dir . '/Example.php', <<<'SOURCE'
@@ -164,7 +192,7 @@ SOURCE);
         $missing = 'Type docblock lacks Preconditions:, Thread-safety:, Side effects:, Example:, References: (Spec V4.3.3 §17)';
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 8, 'total' => 8, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V10,V11,V13,V15,V18'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 8, 'total' => 8, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V04a,V04b,V09,V10,V11,V13,V14,V15,V18', 'rules_skipped' => 'V07,V12,V16,V17'],
             'rows'      => [
                 ['code' => 'V15', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '4', 'message' => $missing],
                 ['code' => 'V11', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '6', 'message' => 'Untyped class constant'],
@@ -218,7 +246,7 @@ SOURCE);
         self::assertSame(ExitCode::Success, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V10,V11,V13,V15,V18'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V04a,V04b,V09,V10,V11,V13,V14,V15,V18', 'rules_skipped' => 'V07,V12,V16,V17'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(ExitCode::Invalid, $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'regex', 'fail-on-p1' => true])->exitCode);

@@ -152,9 +152,9 @@ as appropriate. Invalid or incomplete results exit 1 and produce
 only; it does not declare an ARFA level.
 
 `--engine=ast` selects the optional KaririCode Parser 5.0.1+ adapter.
-The covered rules are V01 (strict directive), V03 (backed enums), V09
+The covered rules are V01 (strict directive), V03 (backed enums), V04a and V04b (public toArray and fromArray declarations), V09
 (multiple named classes), V10 (tags in attached docblocks), V11 (untyped
-class constants), V13 (public parameterless getters), V15 (missing
+class constants), V13 (public parameterless getters), V14 (hooked properties declared in readonly classes), V15 (missing
 documentation labels on named types) and V18 (declared `object` parameters).
 V09 is reported at the second named class. V10 locates the actual tag, and
 V15 reads the docblock attached to each named class, enum, interface or trait;
@@ -162,6 +162,7 @@ neither counts text in fenced examples. V18 covers nullable and union
 parameter types, not return types or documentation. These are source checks:
 V15 cannot judge the semantic quality of a paragraph and V18 is a review
 finding, not proof of coupling. JSON lists the applied rules in `summary.rules`.
+V04 compares names case-insensitively. It flags public declarations across all types. Review domain applicability manually. Completed AST reports list omitted regex checks (V07, V12, V16, V17) in `summary.rules_skipped`. Reserved IDs are outside both sets. Exit zero conveys no behavioral assurance.
 A missing Parser or an incomplete
 parse exits 1 rather than switching engines. The default still uses the
 configured engine, normally the dependency-free regex engine.

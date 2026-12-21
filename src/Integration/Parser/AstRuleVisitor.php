@@ -11,6 +11,7 @@ use KaririCode\Parser\Core\AST\Decl\EnumNode;
 use KaririCode\Parser\Core\AST\Decl\InterfaceNode;
 use KaririCode\Parser\Core\AST\Decl\MethodNode;
 use KaririCode\Parser\Core\AST\Decl\ParamNode;
+use KaririCode\Parser\Core\AST\Decl\PropertyNode;
 use KaririCode\Parser\Core\AST\Decl\TraitNode;
 use KaririCode\Parser\Core\AST\Decl\TypeNode;
 use KaririCode\Parser\Core\AST\Expr\LiteralNode;
@@ -109,6 +110,14 @@ final class AstRuleVisitor implements NodeVisitor
 
     private function checkClass(ClassNode $node): void
     {
+        if ($node->isReadonly()) {
+            foreach ($node->members() as $member) {
+                if ($member instanceof PropertyNode && $member->hooks() !== []) {
+                    $this->add(code: 'V14', message: 'Property hook in a readonly class (E-040)', line: $member->span()->start->line, severity: 'P0');
+                }
+            }
+        }
+
         if (!$node->isAnonymous() && ++$this->namedClasses === 2) {
             $this->add(code: 'V09', message: 'More than one class in one file', line: $node->span()->start->line);
         }
@@ -130,7 +139,20 @@ final class AstRuleVisitor implements NodeVisitor
 
     private function checkMethod(MethodNode $node): void
     {
-        if ($node->visibility() === Visibility::Public && $node->params() === [] && preg_match('/\Aget[A-Z]/', $node->name()) === 1) {
+        if ($node->visibility() !== Visibility::Public) {
+            return;
+        }
+
+        $code = match (strtolower($node->name())) {
+            'toarray'   => 'V04a',
+            'fromarray' => 'V04b',
+            default     => null,
+        };
+        if ($code !== null) {
+            $this->add(code: $code, message: $node->name() . '() on a potential domain type (E-001)', line: $node->span()->start->line, severity: 'P0');
+        }
+
+        if ($node->params() === [] && preg_match('/\Aget[A-Z]/', $node->name()) === 1) {
             $this->add(code: 'V13', message: 'Getter method; expose a property instead', line: $node->span()->start->line);
         }
     }
