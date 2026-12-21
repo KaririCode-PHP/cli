@@ -27,6 +27,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Tests
 
+- Verify that the API preset copies both package recipes and records their installed
+  versions and file digests. Check that an empty scaffold cannot publish a project.
+
 - Reconcile the generated subscription console with the HTTP contract, and
   verify the catalog response and its exported OpenAPI operation.
 

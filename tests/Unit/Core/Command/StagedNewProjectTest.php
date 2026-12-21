@@ -10,6 +10,7 @@ use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Cli\ValueObject\GeneratedFile;
+use KaririCode\Cli\ValueObject\ProjectSetup;
 use KaririCode\Console\Core\ConcreteInputDefinition;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
@@ -250,6 +251,25 @@ final class StagedNewProjectTest extends TestCase
         self::assertSame(ExitCode::Success, $this->dispatch($composer, ['install' => true, 'no-git' => true], '  SampleApp  '));
         self::assertFileExists('SampleApp/composer.json');
         self::assertDirectoryDoesNotExist('SampleApp/.git');
+    }
+
+    #[Test]
+    public function anEmptyScaffoldFailsToPublishAndReleasesItsReservation(): void
+    {
+        $composer = $this->createMock(ComposerRunner::class);
+        $composer->expects(self::never())->method('run');
+
+        $status = new ProjectInstaller($composer)->install(
+            generate: static fn(string $stage): array => [],
+            target: $this->directory . '/app',
+            output: $this->output,
+            setup: new ProjectSetup(composer: false, git: false),
+        );
+
+        self::assertSame(ExitCode::Failure, $status);
+        self::assertSame(['.', '..'], scandir('.'));
+        self::assertContains('Could not publish the staged project. Check permissions and choose a new directory name.', $this->output->lines);
+        self::assertNotContains('Install dependencies with Composer; scripts and plugins are disabled.', $this->output->lines);
     }
 
     #[Test]

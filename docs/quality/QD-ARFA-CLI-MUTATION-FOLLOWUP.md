@@ -155,3 +155,40 @@ follow-up used four. This is not a runtime benchmark.
 
 The follow-up passed 323 tests and 3,056 assertions, with 89.55% line
 coverage. The unchanged 80% global mutation requirement is still not met.
+
+## Staged installation and preset recipes
+
+The test-only follow-up starts at `e8b4293`. A successful API fixture applies
+both package-owned recipes and checks the actual files, installed versions,
+recorded digests, and reported paths. Separate cases check the Minimal no-op,
+the missing-version boundary and the file-only recipe contract. The staged
+installer checks that an empty scaffold fails publication, releases its
+reservation and does not invoke Composer. Production files and the mutation
+configuration are unchanged.
+
+The same locked local toolchain ran `composer check`, `kcode test --coverage`,
+`kcode spec:check` and `kcode perf:audit`. The specification check is a technical
+gate, not independent ARFA or ASVS attestation.
+
+| Measure | Baseline | Follow-up |
+| --- | ---: | ---: |
+| Tests / assertions | 323 / 3,056 | 330 / 3,058 |
+| Line coverage | 89.55% | 89.92% |
+| Total mutants | 3,335 | 3,335 |
+| Killed by PHPUnit | 2,408 | 2,447 |
+| Escaped covered mutants | 468 | 439 |
+| Uncovered mutants | 394 | 384 |
+| Syntax errors / timeouts | 64 / 1 | 64 / 1 |
+| Full MSI | 74.15% | 75.32% |
+| Covered Code MSI | 84.09% | 85.12% |
+| Full mutation gate | Failed | Failed |
+
+The full `--with-uncovered` report shows 26 → 25 escaped mutants for
+`ProjectInstaller` and 23 → 1 for `PresetRecipes`. The CLI still does not meet
+the 80% full MSI floor. The next test pass should target uncovered public
+inspection and generation contracts as well as the remaining installer cases.
+
+The official API generation script (`php integration/generation/verify.php
+--preset=api`) exited zero locally: 27 files matched its snapshots, its DevKit
+quality run passed (18 tests, 107 assertions), and its separate 73-mutant
+campaign reached 87.67% MSI and 92.75% Covered Code MSI.
