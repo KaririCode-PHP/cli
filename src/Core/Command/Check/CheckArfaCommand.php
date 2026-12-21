@@ -123,7 +123,7 @@ final class CheckArfaCommand implements Command
 
         $this->renderer->render(result: $filtered, output: $output, format: $format);
 
-        return $this->verdict($result, $output, $format, $failOnP1);
+        return $this->verdict(result: $result, output: $output, format: $format, failOnP1: $failOnP1);
     }
 
     private function verdict(InspectionResult $result, Output $output, OutputFormat $format, bool $failOnP1): ExitCode
@@ -153,7 +153,7 @@ final class CheckArfaCommand implements Command
             return $exitCode;
         }
 
-        $this->renderVerdict($output, $p0, $p1);
+        $this->renderVerdict(output: $output, p0: $p0, p1: $p1);
 
         return $exitCode;
     }
