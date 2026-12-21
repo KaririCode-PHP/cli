@@ -131,8 +131,8 @@ final class CheckArfaCommand implements Command
             return ExitCode::Failure;
         }
 
-        $p0 = (int) ($result->summary['p0_violations'] ?? 0);
-        $p1 = (int) ($result->summary['p1_violations'] ?? 0);
+        $p0 = (int) $result->summary['p0_violations'];
+        $p1 = (int) $result->summary['p1_violations'];
 
         // ExitCode::Invalid is status 2, the status check:arfa documents for
         // "P1 violations with --fail-on-p1" (README); console 4.6 has no
