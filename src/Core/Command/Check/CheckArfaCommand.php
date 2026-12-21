@@ -153,6 +153,13 @@ final class CheckArfaCommand implements Command
             return $exitCode;
         }
 
+        $this->renderVerdict($output, $p0, $p1);
+
+        return $exitCode;
+    }
+
+    private function renderVerdict(Output $output, int $p0, int $p1): void
+    {
         if ($p0 > 0) {
             $output->writeln("<e>✗ {$p0} P0 violation(s) — build will fail</e>");
         } elseif ($p1 > 0) {
@@ -160,7 +167,5 @@ final class CheckArfaCommand implements Command
         } else {
             $output->writeln('<info>✓ No violations detected by the static ARFA 1.3 / Spec V4.3.3 checks; behavioral conformance not assessed</info>');
         }
-
-        return $exitCode;
     }
 }
