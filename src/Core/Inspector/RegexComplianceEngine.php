@@ -127,11 +127,11 @@ final class RegexComplianceEngine implements ComplianceEngine
             // with a backslash, and reports would differ between machines.
             $relative = str_replace('\\', '/', substr($file, strlen(rtrim($directory, '/\\')) + 1));
             $source   = file_get_contents($file);
-            if ($source === false || $source === '') {
+            if ($source === false || !$this->isPhpSource($source)) {
                 return new InspectionResult(
                     componentName: self::COMPONENT,
                     rows: $rows,
-                    summary: ['error' => 'Unreadable or empty PHP source: ' . $relative, 'engine' => $this->name],
+                    summary: ['error' => 'Unreadable or invalid PHP source: ' . $relative, 'engine' => $this->name],
                 );
             }
 
@@ -152,6 +152,23 @@ final class RegexComplianceEngine implements ComplianceEngine
                 'engine'        => $this->name,
             ],
         );
+    }
+
+    private function isPhpSource(string $source): bool
+    {
+        try {
+            $tokens = \PhpToken::tokenize($source, TOKEN_PARSE);
+        } catch (\ParseError) {
+            return false;
+        }
+
+        foreach ($tokens as $token) {
+            if ($token->id === T_OPEN_TAG) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> */
