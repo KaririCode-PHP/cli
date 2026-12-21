@@ -59,7 +59,7 @@ final class ArfaComplianceInspectorTest extends TestCase
         $result = (new ArfaComplianceInspector($this->tmpDir))->inspect();
 
         self::assertSame(0, $result->summary['total']);
-        self::assertSame('COMPLIANT', $result->summary['status']);
+        self::assertSame('NO STATIC VIOLATIONS DETECTED', $result->summary['status']);
     }
 
     #[Test]
