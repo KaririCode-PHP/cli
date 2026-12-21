@@ -110,3 +110,48 @@ the fixture correction and added tests changed the results as follows:
 
 No syntax error is credited here as additional behavioral evidence. The extra
 56 PHPUnit kills come from tests, and this focused score is not the repository MSI.
+
+## Project, resource and package scaffolding
+
+This follow-up compared three files under the same Infection invocation
+(`--with-uncovered --only-covering-test-cases --threads=3`), selecting
+`ProjectGenerator.php`, `MakeResourceCommand.php` and `AddPackageCommand.php`
+together. The starting revision was `47a70af`. The published `f273c45`
+ProjectGenerator tests eliminated eight additional mutants with the same
+211-mutant universe. The next change adds regression tests and fixes two
+production defects:
+
+- A resource generated to an absolute directory inside the project used the
+  default storage depth instead of its actual location. The test executes
+  the generated store for relative and absolute output paths and verifies
+  that the persisted row stays in the project data directory.
+- Adding a package applied recipe files before reading the existing
+  `kariricode.lock`. An invalid lock now aborts before Composer or recipe
+  writes. Tests also exercise a package without a recipe and authorized
+  replacement with `--force`.
+
+| Measure | `47a70af` | `f273c45` | Resource and package follow-up |
+| --- | ---: | ---: | ---: |
+| Mutants in the three-file selection | 211 | 211 | 224 |
+| Killed by PHPUnit | 99 | 107 | 150 |
+| Escaped: ProjectGenerator | 40 | 32 | 32 |
+| Escaped: MakeResourceCommand | 34 | 34 | 28 |
+| Escaped: AddPackageCommand | 31 | 31 | 6 |
+| Uncovered | 3 | 3 | 4 |
+| MSI (three-file selection only) | 48.82% | 52.61% | 68.75% |
+
+Infection reported four syntax errors and no timeouts in each focused run.
+The source changes also changed the mutation universe, so the last column is
+not a one-to-one comparison of mutant IDs.
+
+The full local campaign on PHP 8.4.27 (DevKit 1.9.1, Infection 0.35.5)
+measured **73.18% MSI / 83.03% Covered Code MSI** at `f273c45` and
+**74.15% MSI / 84.09% Covered Code MSI** after the fixes. PHPUnit kills
+rose from 2,367 to 2,408; the generated universe rose from 3,322 to 3,335.
+Uncovered mutants stayed at 394 and escaped covered mutants fell from 497
+to 468. Syntax errors stayed at 64; the baseline reported no timeout
+and the follow-up reported one. The baseline used three workers and the
+follow-up used four. This is not a runtime benchmark.
+
+The follow-up passed 323 tests and 3,056 assertions, with 89.55% line
+coverage. The unchanged 80% global mutation requirement is still not met.

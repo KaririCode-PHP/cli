@@ -116,6 +116,68 @@ final class PackageCommandsTest extends TestCase
     }
 
     #[Test]
+    public function invalidExistingRecipeLockStopsBeforeComposerOrApplicationWrites(): void
+    {
+        $path = $this->dir . '/' . RecipeLock::FILE;
+        file_put_contents($path, '{invalid');
+        $composer = new FakeComposer(self::RECIPE);
+
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        self::assertSame([], $composer->calls);
+        self::assertSame('{invalid', file_get_contents($path));
+        self::assertDirectoryDoesNotExist($this->dir . '/config');
+        self::assertDirectoryDoesNotExist($this->dir . '/var');
+        self::assertSame("APP_ENV=local\n", file_get_contents($this->dir . '/.env.example'));
+        self::assertStringContainsString('restore it from version control', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function addDistinguishesNoRecipeFromAnAppliedRecipe(): void
+    {
+        $composer = new FakeComposer([]);
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        self::assertSame(['<info>✓</info> kariricode/orm: installed; it declares no recipe'], $this->output->lines);
+        $entry = RecipeLock::read($this->dir)['kariricode/orm'];
+        self::assertSame('v7.1.0', $entry->version);
+        self::assertSame([], $entry->files);
+        self::assertSame([], $entry->directories);
+        self::assertSame([], $entry->env);
+    }
+
+    #[Test]
+    public function forceReplacesTheRecipeFileAndPreservesTheUnrelatedLockEntry(): void
+    {
+        $path = $this->dir . '/config/packages/orm.php';
+        mkdir(dirname($path), recursive: true);
+        file_put_contents($path, 'local copy');
+        file_put_contents($this->dir . '/kariricode.lock', '{"kariricode/cache":{"version":"v1.0.0","files":{},"directories":[],"env":[]}}');
+        $composer = new FakeComposer(self::RECIPE);
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'add', ['package' => 'orm'], ['force' => true])->exitCode);
+
+        $expected = "<?php\n\nreturn [];\n";
+        self::assertSame($expected, file_get_contents($path));
+        $entries = RecipeLock::read($this->dir);
+        self::assertSame('v1.0.0', $entries['kariricode/cache']->version);
+        self::assertSame(hash('sha256', $expected), $entries['kariricode/orm']->files['config/packages/orm.php']);
+        self::assertContains('<info>  wrote</info>  config/packages/orm.php', $this->output->lines);
+        self::assertContains('<info>  created</info>  database/migrations/', $this->output->lines);
+        self::assertContains('<info>✓</info> kariricode/orm: installed and its recipe applied', $this->output->lines);
+    }
+
+    #[Test]
+    public function missingProjectManifestDoesNotInvokeComposer(): void
+    {
+        unlink($this->dir . '/composer.json');
+        $composer = new FakeComposer(self::RECIPE);
+
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        self::assertSame([], $composer->calls);
+        self::assertFileDoesNotExist($this->dir . '/' . RecipeLock::FILE);
+        self::assertDirectoryDoesNotExist($this->dir . '/vendor');
+    }
+
+    #[Test]
     public function aFailedComposerChangesNothing(): void
     {
         self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE, exitCode: 1), 'add', ['package' => 'orm'])->exitCode);
@@ -123,8 +185,11 @@ final class PackageCommandsTest extends TestCase
         self::assertFalse(Recipe::contained('/etc/passwd') || Recipe::contained('a/../../b') || Recipe::contained('C:\\x'));
     }
 
-    /** @param array<string, string> $arguments */
-    private function dispatch(FakeComposer $composer, string $command, array $arguments): CommandResult
+    /**
+     * @param array<string, string> $arguments
+     * @param array<string, bool> $options
+     */
+    private function dispatch(FakeComposer $composer, string $command, array $arguments, array $options = []): CommandResult
     {
         $this->output = new RecordingOutput();
         $console      = ConsoleServiceProvider::buildApplication()->add(new AddPackageCommand($composer))->add(new RemovePackageCommand($composer));
@@ -132,7 +197,7 @@ final class PackageCommandsTest extends TestCase
         chdir($this->dir);
 
         try {
-            return $console->run($command, new ArrayInput($arguments), $this->output);
+            return $console->run($command, new ArrayInput($arguments, $options), $this->output);
         } finally {
             chdir($cwd);
         }

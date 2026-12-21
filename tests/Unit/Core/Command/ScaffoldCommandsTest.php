@@ -141,6 +141,60 @@ final class ScaffoldCommandsTest extends TestCase
         self::assertStringContainsString('namespace Acme\\Tests;', (string) file_get_contents($this->dir . '/tests/BookResourceTest.php'));
     }
 
+    #[Test]
+    #[DataProvider('resourceOutputPaths')]
+    public function resourceStoreKeepsDataInTheProject(bool $absolute): void
+    {
+        $project = $this->dir . '/project';
+        mkdir($project . '/vendor/kariricode/rest-api', recursive: true);
+        $cwd = (string) getcwd();
+        chdir($project);
+        try {
+            self::assertSame(ExitCode::Success, $this->invoke('make:resource', 'StockCategoryResource', [
+                'fields' => 'title:string',
+                'path'   => $absolute ? $project . '/inventory' : 'inventory',
+            ]));
+        } finally {
+            chdir($cwd);
+        }
+
+        self::assertSame([
+            "    ->get('/stock-categories', [StockCategoryResource::class, 'list'], 'stock-categories.list')",
+            "    ->post('/stock-categories', [StockCategoryResource::class, 'add'], 'stock-categories.add')",
+            "    ->get('/stock-categories/{id:int}', [StockCategoryResource::class, 'show'], 'stock-categories.show')",
+            "    ->patch('/stock-categories/{id:int}', [StockCategoryResource::class, 'update'], 'stock-categories.update')",
+            "    ->delete('/stock-categories/{id:int}', [StockCategoryResource::class, 'remove'], 'stock-categories.remove')",
+        ], array_slice($this->output->lines, -5));
+        self::assertStringNotContainsString('kcli add rest-api', implode("\n", $this->output->lines));
+
+        $script = $project . '/verify-store.php';
+        file_put_contents($script, <<<'SOURCE'
+<?php
+require __DIR__ . '/inventory/StockCategory/StockCategoryStore.php';
+$store = App\Resource\StockCategory\StockCategoryStore::create();
+$id = $store->add(['title' => 'Garden']);
+echo json_encode(['id' => $id, 'record' => $store->find($id)], JSON_THROW_ON_ERROR);
+SOURCE);
+        $process = proc_open([PHP_BINARY, $script], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $project);
+        self::assertIsResource($process);
+        fclose($pipes[0]);
+        $value = stream_get_contents($pipes[1]);
+        $error = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        self::assertSame(0, proc_close($process), (string) $error);
+        self::assertSame(['id' => 1, 'record' => ['title' => 'Garden']], json_decode((string) $value, true, flags: JSON_THROW_ON_ERROR));
+        self::assertFileExists($project . '/var/data/stock-categories.json');
+        self::assertDirectoryDoesNotExist($this->dir . '/var');
+    }
+
+    /** @return iterable<string, array{bool}> */
+    public static function resourceOutputPaths(): iterable
+    {
+        yield 'absolute' => [true];
+        yield 'relative' => [false];
+    }
+
     /** @param array<string, bool|string> $options */
     private function invoke(string $command, string $name, array $options): ExitCode
     {

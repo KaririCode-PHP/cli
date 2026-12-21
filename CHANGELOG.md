@@ -4,6 +4,11 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Keep generated resource data inside the project for absolute output paths
+  that point into it, even when the directory depth differs from the default.
+- Validate an existing recipe lock before `kcli add` can install a package or
+  apply its recipe.
+
 - Generate a password example that satisfies the inferred minimum length in
   Flow smoke tests, including the HTTP and console examples.
 

@@ -88,6 +88,7 @@ final class AddPackageCommand implements Command
 
         try {
             $package = PackageReference::fromArgument(InputValue::argument($input, 'package'));
+            $entries = RecipeLock::read($project);
 
             if (! is_file($project . '/composer.json') || $this->composer->run(['require', $package->requirement(), '--no-interaction'], $project) !== 0) {
                 $output->writeln('<e>✗ composer require did not complete in this directory; kcli add changed no file of the application.</e>');
@@ -97,7 +98,6 @@ final class AddPackageCommand implements Command
 
             $recipe  = Recipe::fromManifest(self::declared(project: $project, package: $package->name));
             $written = $this->installer->apply(recipe: $recipe, package: $project . '/vendor/' . $package->name, project: $project, force: InputValue::flag($input, 'force'));
-            $entries = RecipeLock::read($project);
 
             $entries[$package->name] = new InstalledRecipe(
                 version: RecipeLock::installedVersion(project: $project, package: $package->name),
