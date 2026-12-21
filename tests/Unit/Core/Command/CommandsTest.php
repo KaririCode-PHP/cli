@@ -18,6 +18,7 @@ use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -65,6 +66,13 @@ final class CommandsTest extends TestCase
         file_put_contents($this->dir . '/A.php', "<?php\n\ndeclare(strict_types=1);\n\n" . self::DOC . "final class A\n{\n    private const LIMIT = 3;\n}\n");
         self::assertSame(ExitCode::Success, $this->runCommand('check:arfa', ['path' => $this->dir])->exitCode, 'P1 alone passes');
         self::assertSame(ExitCode::Invalid, $this->runCommand('check:arfa', ['path' => $this->dir, 'fail-on-p1' => true])->exitCode, 'status 2 with --fail-on-p1');
+        $hidden = $this->runCommand('check:arfa', ['path' => $this->dir, 'severity' => 'P0', 'fail-on-p1' => true, 'format' => 'json']);
+        self::assertSame(ExitCode::Invalid, $hidden->exitCode, 'The display threshold does not change the verdict.');
+        self::assertSame([
+            'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 1, 'total' => 1, 'status' => 'VIOLATIONS FOUND', 'engine' => 'regex'],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(ExitCode::Success, $this->runCommand('check:arfa', ['path' => $this->dir, 'severity' => 'P0'])->exitCode);
 
         file_put_contents($this->dir . '/A.php', "<?php\n\ndeclare(strict_types=1);\n\n" . self::DOC . "final class A {}\n");
@@ -82,6 +90,32 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertCount(1, $this->output->lines);
         self::assertTrue(json_validate($this->output->lines[0]));
+    }
+
+    #[Test]
+    #[DataProvider('invalidPhpSources')]
+    public function checkArfaReportsAnIncompleteSourceScan(string $source): void
+    {
+        file_put_contents($this->dir . '/A.php', $source);
+
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'format' => 'json']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertCount(1, $this->output->lines);
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([
+            'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: A.php', 'engine' => 'regex'],
+            'rows'      => [],
+        ], $report);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function invalidPhpSources(): iterable
+    {
+        yield 'empty file' => [''];
+        yield 'inline text' => ['This is not PHP.'];
+        yield 'invalid syntax' => ["<?php\ndeclare(strict_types=1);\nfunction broken("];
     }
 
     #[Test]

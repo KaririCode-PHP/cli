@@ -503,7 +503,7 @@ define a new Framework API or a project manifest.
 
 ### `check:arfa` — ARFA 1.3 / Spec V4.3.3 Scanner
 
-Validates a source tree against ARFA 1.3 / Spec V4.3.3 and reports the result through exit codes for CI pipelines.
+Runs the installed engine’s static source checks and returns a CI exit code. A clean scan does not prove behavioral conformance or an ARFA level.
 
 ```bash
 kcli check:arfa --path=src
@@ -512,8 +512,8 @@ kcli check:arfa --severity=P0          # list only build-breaking violations
 kcli check:arfa --format=json | jq .   # pure JSON, verdict in the exit code
 
 # Exit codes:
-# 0 — compliant, or only P1 violations
-# 1 — P0 violations (build-breaking) or --path is not a directory
+# 0 — no static findings, or only P1 findings without --fail-on-p1
+# 1 — P0 findings or an incomplete assessment
 # 2 — P1 violations with --fail-on-p1
 ```
 

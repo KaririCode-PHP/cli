@@ -4,6 +4,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- `check:arfa` rejects incomplete or inconsistent static results before filtering
+  displayed findings. JSON keeps one response object without a false clean verdict.
+
 - Require OpenAPI 3.1.4 or newer for the API preset and verify full mutation
   for both unmodified generated applications in the generation matrix.
 

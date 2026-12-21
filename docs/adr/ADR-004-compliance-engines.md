@@ -44,7 +44,7 @@ the container. `check:arfa` reports the engine in `summary.engine`.
 
 **Positive:**
 - `check:arfa` works out of the box with zero optional dependencies
-- Users who install the Parser get automatic upgrade to AST precision
+- AST precision requires an explicit compatible adapter binding; installing Parser alone does not change the engine
 - CI pipelines can enforce AST-only mode by checking the `engine` summary field
 - Regex rules are simple, auditable, and serve as a specification of what the AST engine must also detect
 

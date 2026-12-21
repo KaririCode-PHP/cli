@@ -23,13 +23,12 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 /**
  * Scans a PHP source tree for ARFA 1.3 / Spec V4.3.3 violations.
  *
- * This command has NO equivalent in Laravel Artisan, Symfony Console,
- * or any other PHP framework CLI. It is the on-ramp to the ARFA 1.3
- * patent-pending specification compliance check.
+ * The result covers only the installed engine's static checks. It is not
+ * evidence of behavioral conformance or an ARFA level declaration.
  *
  * Exit code semantics (compatible with CI pipelines):
- *   0  — compliant, or only P1 violations without --fail-on-p1
- *   1  — P0 violations found (build-breaking) or --path is not a directory
+ *   0  — no static violations, or only P1 without --fail-on-p1
+ *   1  — at least one P0 violation, or an incomplete assessment
  *   2  — P1 violations found and --fail-on-p1 is set
  *
  * ARFA 1.3: P4. Spec V4.3.3: Console command, final and stateless.
@@ -102,6 +101,11 @@ final class CheckArfaCommand implements Command
         $failOnP1  = InputValue::flag($input, 'fail-on-p1');
 
         $result = (new ArfaComplianceInspector(sourcePath: $path, engine: $this->engine))->inspect();
+        if (!$this->hasValidSummary($result)) {
+            $this->renderIncomplete(result: $result, output: $output, format: $format);
+
+            return ExitCode::Failure;
+        }
 
         // Threshold P1 lists every violation; P0 lists only build-breaking ones.
         $filtered = new InspectionResult(
@@ -122,14 +126,6 @@ final class CheckArfaCommand implements Command
 
     private function verdict(InspectionResult $result, Output $output, OutputFormat $format, bool $failOnP1): ExitCode
     {
-        if (!$this->hasValidSummary($result)) {
-            if (!$this->renderer->isMachineFormat($format)) {
-                $output->writeln('<e>Static assessment incomplete</e>');
-            }
-
-            return ExitCode::Failure;
-        }
-
         $p0 = (int) $result->summary['p0_violations'];
         $p1 = (int) $result->summary['p1_violations'];
 
@@ -155,17 +151,79 @@ final class CheckArfaCommand implements Command
     private function hasValidSummary(InspectionResult $result): bool
     {
         $summary = $result->summary;
-        if (isset($summary['error']) || ($summary['status'] ?? null) === 'INCOMPLETE') {
+        $files   = $summary['files_scanned'] ?? null;
+        if (array_key_exists('error', $summary) || !is_int($files) || $files < 1) {
             return false;
         }
 
-        foreach (['files_scanned', 'p0_violations', 'p1_violations'] as $key) {
-            if (!is_int($summary[$key] ?? null) || $summary[$key] < 0) {
+        $counts = $this->countFindings($result);
+        if ($counts === null) {
+            return false;
+        }
+
+        $total    = $result->rowCount();
+        $expected = [
+            'p0_violations' => $counts['P0'],
+            'p1_violations' => $counts['P1'],
+            'total'         => $total,
+            'status'        => $total === 0 ? 'NO STATIC VIOLATIONS DETECTED' : 'VIOLATIONS FOUND',
+        ];
+        foreach ($expected as $key => $value) {
+            if (($summary[$key] ?? null) !== $value) {
                 return false;
             }
         }
 
-        return $summary['files_scanned'] > 0;
+        return true;
+    }
+
+    /** @return array{P0: int, P1: int}|null */
+    private function countFindings(InspectionResult $result): ?array
+    {
+        $counts = ['P0' => 0, 'P1' => 0];
+        foreach ($result->rows as $row) {
+            $severity = $row['severity'] ?? null;
+            if (!in_array($severity, ['P0', 'P1'], true) || !$this->hasValidFinding($row)) {
+                return null;
+            }
+
+            ++$counts[$severity];
+        }
+
+        return $counts;
+    }
+
+    /** @param array<string, scalar|null> $row */
+    private function hasValidFinding(array $row): bool
+    {
+        foreach (['code', 'file', 'message'] as $key) {
+            $value = $row[$key] ?? null;
+            if (!is_string($value) || trim($value) === '') {
+                return false;
+            }
+        }
+
+        $line = $row['line'] ?? null;
+
+        return is_string($line) && ctype_digit($line) && (int) $line > 0;
+    }
+
+    private function renderIncomplete(InspectionResult $result, Output $output, OutputFormat $format): void
+    {
+        $error = $result->summary['error'] ?? null;
+        $this->renderer->render(
+            result: new InspectionResult(
+                componentName: $result->componentName,
+                rows: [],
+                summary: [
+                    'status' => 'INCOMPLETE',
+                    'error'  => is_string($error) ? $error : 'Missing or inconsistent static scan evidence.',
+                    'engine' => $this->engine->name,
+                ],
+            ),
+            output: $output,
+            format: $format,
+        );
     }
 
     private function renderVerdict(Output $output, int $p0, int $p1): void

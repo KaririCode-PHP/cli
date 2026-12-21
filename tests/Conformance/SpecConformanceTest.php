@@ -168,6 +168,11 @@ final class SpecConformanceTest extends TestCase
                     );
                     continue;
                 }
+                if ($type === '\\ParseError' && $file === 'src/Core/Inspector/RegexComplianceEngine.php') {
+                    // The parser boundary rejects the source rather than continuing the scan.
+                    self::assertStringContainsString("catch (\\ParseError) {\n            return false;", $code);
+                    continue;
+                }
                 self::assertContains($type, self::REVIEWED_CATCHES, "{$file} catches {$type}");
             }
         }

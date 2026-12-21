@@ -46,7 +46,7 @@ application or an adapter package and bound in its container:
 | `inspect:container`, `inspect:router` | Output only | 0 |
 | `inspect:ast` | Output only | 0; 1 no adapter or parse failure; 2 unreadable file |
 | `inspect:diagnostics` | Output only | 0; 1 error diagnostics, no adapter or adapter failure; 2 bad path or severity |
-| `check:arfa` | Output only | 0 compliant or P1 only; 1 P0 found or bad `--path`; 2 P1 found with `--fail-on-p1` |
+| `check:arfa` | Output only | 0 no static findings or P1 only without `--fail-on-p1`; 1 P0 found or assessment incomplete; 2 P1 found with `--fail-on-p1` |
 | `check:ecosystem` | Output only | 0 every comparable package at its minimum; 1 outdated or unknown KaririCode package, or missing, malformed, or non-KaririCode lock; 2 unknown `--profile` |
 | `check:ecosystem --profile=orders-v1` | Output only | 0 the lock matches a graph exercised in CI; 1 unverified graph or missing lock |
 | `make:migration`, `migrate`, `migrate:status`, `migrate:rollback` | Project ORM recipe decides (preview with `migrate --dry-run`) | Project result; 2 if no project console, 1 if launch fails |
@@ -144,6 +144,12 @@ interfaces of their codes; `CliException` takes every failure.
 V02, V05, V06 and V08 are reserved for AST engines. Rows carry `code`,
 `severity`, `file`, `line` and `message`; the summary carries `files_scanned`,
 `p0_violations`, `p1_violations`, `total`, `status` and `engine`.
+The CLI verifies the full result before applying the display-only severity
+filter. The counters must be integers and match the P0/P1 rows and total.
+The `status` must be `NO STATIC VIOLATIONS DETECTED` or `VIOLATIONS FOUND`,
+as appropriate. Invalid or incomplete results exit 1 and produce
+`summary.status: INCOMPLETE` in JSON. A valid result describes static checks
+only; it does not declare an ARFA level.
 
 ## 8. Quality gates (§13, §29.1, §32; ADR-010)
 
