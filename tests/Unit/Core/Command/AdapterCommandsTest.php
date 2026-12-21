@@ -7,18 +7,22 @@ namespace KaririCode\Cli\Tests\Unit\Core\Command;
 use KaririCode\Cli\Contract\BindingSource;
 use KaririCode\Cli\Contract\ComplianceEngine;
 use KaririCode\Cli\Contract\DiagnosticsSource;
+use KaririCode\Cli\Contract\RouteSource;
 use KaririCode\Cli\Contract\SyntaxTreeDumper;
 use KaririCode\Cli\Core\Command\Check\CheckArfaCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
+use KaririCode\Cli\Core\Inspector\RouterInspector;
 use KaririCode\Cli\Core\Template\OutputRenderer;
 use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Cli\ValueObject\BindingEntry;
 use KaririCode\Cli\ValueObject\InspectionResult;
+use KaririCode\Cli\ValueObject\RouteEntry;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
@@ -34,6 +38,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(InspectAstCommand::class)]
 #[CoversClass(InspectDiagnosticsCommand::class)]
 #[CoversClass(InspectContainerCommand::class)]
+#[CoversClass(InspectRouterCommand::class)]
+#[CoversClass(RouterInspector::class)]
 #[CoversClass(CheckArfaCommand::class)]
 #[CoversClass(FieldInferenceEngine::class)]
 final class AdapterCommandsTest extends TestCase
@@ -120,6 +126,50 @@ final class AdapterCommandsTest extends TestCase
         self::assertSame(['abstract=Psr\\Log\\LoggerInterface | concrete=App\\Log | singleton=yes'], $this->output->lines);
         $this->runOn($application, 'inspect:container', ['format' => 'plain']);
         self::assertSame(['abstract=App\\Clock | concrete=App\\SystemClock | singleton=no', 'abstract=Psr\\Log\\LoggerInterface | concrete=App\\Log | singleton=yes'], $this->output->lines, 'sorted by abstract');
+    }
+
+    #[Test]
+    public function inspectRouterCombinesFiltersWithoutChangingTheRouteTotals(): void
+    {
+        $source = new class implements RouteSource {
+            public function routes(): iterable
+            {
+                yield new RouteEntry(method: 'post', path: '/Catalog/Books', handler: 'Books::create', name: 'books.create');
+                yield new RouteEntry(method: 'get', path: '/health', handler: 'Health::get');
+                yield new RouteEntry(method: 'GET', path: '/Catalog/Books/{id}', handler: 'Books::show', name: 'books.show');
+                yield new RouteEntry(method: 'HEAD', path: '/Catalog/Books', handler: 'Books::head');
+            }
+        };
+        $application = self::application(new InspectRouterCommand(new RouterInspector($source), new OutputRenderer()));
+        $summary     = ['total' => 4, 'GET' => 2, 'HEAD' => 1, 'POST' => 1, 'showing' => 1];
+
+        self::assertSame(ExitCode::Success, $this->runOn($application, 'inspect:router', ['method' => 'gEt', 'path' => 'catalog/BOOKS', 'format' => 'json'])->exitCode);
+        self::assertCount(1, $this->output->lines);
+        self::assertSame([
+            'component' => 'Router',
+            'summary'   => $summary,
+            'rows'      => [['method' => 'GET', 'path' => '/Catalog/Books/{id}', 'handler' => 'Books::show', 'name' => 'books.show']],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('"rows": [', $this->output->lines[0]);
+
+        self::assertSame(ExitCode::Success, $this->runOn($application, 'inspect:router', ['method' => 'POST', 'path' => 'health', 'format' => 'json'])->exitCode);
+        self::assertSame([
+            'component' => 'Router',
+            'summary'   => [...$summary, 'showing' => 0],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function inspectRouterDistinguishesNoAdapterFromAnEmptyRouteTable(): void
+    {
+        $application = self::application(new InspectRouterCommand(new RouterInspector(), new OutputRenderer()));
+        self::assertSame(ExitCode::Success, $this->runOn($application, 'inspect:router', ['format' => 'json'])->exitCode);
+        self::assertSame([
+            'component' => 'Router',
+            'summary'   => ['status' => 'No RouteSource registered (ADR-011)', 'showing' => 0],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }
 
     #[Test]

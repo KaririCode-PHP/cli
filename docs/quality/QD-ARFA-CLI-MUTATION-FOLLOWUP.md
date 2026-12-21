@@ -48,3 +48,40 @@ The new tests drive real commands through the console. They check non-writing pr
 The largest uncovered buckets in this run include `ProjectGit` (99), `OrdersProfile` (82), and `ProjectInspection` (49). Tackle those with behavioral tests first, then address the surviving branches in scaffolding and rerun the complete campaign. Do not raise the displayed score by removing untested source, narrowing mutators, or treating an equivalent mutant as killed.
 
 Separately, the [experimental ARFA evidence crosswalk](https://github.com/KaririCode-PHP/specification/blob/50d3c269cb7a45af23700069e3b18db18f64198e/arfa/experimental-evidence-crosswalk.md) separates the 19 catalog entries from the CLI's actual evidence. It is not a replacement for execution or independent attestation.
+
+## Boundary-test follow-up
+
+A subsequent test-only revision exercises the first local Git commit and the
+no-identity path; checks that only listed shareable files are committed;
+reviews the pinned orders lock and rejects byte drift even when its dependency
+diagnostics are empty; and checks router filtering and declared inspection.
+The declared-inspection test proves adapter presence without executing it.
+It does not exercise the effective-mode boot path.
+
+The same full-source campaign was repeated with six workers. The number of
+generated mutants, syntax errors and timeouts was unchanged from the scaffold
+candidate. Counts below therefore describe this exact observed run, not an
+assumption that timing-dependent classifications are stable.
+
+| Measure | Scaffold candidate | Boundary-test follow-up |
+| --- | ---: | ---: |
+| Tests | 307 | 313 |
+| Assertions | 2,945 | 2,977 |
+| Overall line coverage | 84.94% | 89.52% |
+| Generated mutants | 3,322 | 3,322 |
+| Killed by PHPUnit | 2,116 | 2,300 |
+| Uncovered mutants | 603 | 394 |
+| Escaped covered mutants | 542 | 567 |
+| Syntax errors | 60 | 60 |
+| Timeouts | 1 | 1 |
+| MSI (all generated mutants) | 65.53% | 71.07% |
+| Covered Code MSI | 80.07% | 80.64% |
+| Full mutation gate | Failed | Failed |
+
+The new tests moved 209 mutants into the exercised set and increased
+PHPUnit kills by 184. The biggest remaining uncovered buckets are
+`ProjectInspection` (49), `FieldType` (39) and `GeneratorTarget` (34).
+The biggest tested-but-escaping buckets are `FlowGenerator` (93),
+`ProjectGenerator` (40) and `MakeResourceCommand` (34). They call for stronger
+behavioral assertions, not just more covered lines. The 80% overall MSI limit
+is unchanged.

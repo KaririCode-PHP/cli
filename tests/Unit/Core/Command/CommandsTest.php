@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Command;
 use KaririCode\Cli\Core\Command\Cache\BuildCacheCommand;
 use KaririCode\Cli\Core\Command\Check\CheckArfaCommand;
 use KaririCode\Cli\Core\Command\Check\CheckEcosystemCommand;
+use KaririCode\Cli\Core\Command\Check\OrdersProfile;
 use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
@@ -16,6 +17,7 @@ use KaririCode\Cli\Core\Inspector\PhpSourceTreeScan;
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Cli\Integration\Parser\AstComplianceEngine;
 use KaririCode\Cli\Integration\Parser\AstRuleVisitor;
+use KaririCode\Cli\Integration\ProjectInspection;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Input\ArrayInput;
@@ -36,6 +38,8 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(AstRuleVisitor::class)]
 #[CoversClass(PhpSourceTreeScan::class)]
 #[CoversClass(CheckEcosystemCommand::class)]
+#[CoversClass(OrdersProfile::class)]
+#[CoversClass(ProjectInspection::class)]
 #[CoversClass(MakeEntityCommand::class)]
 #[CoversClass(MakeOperationCommand::class)]
 #[CoversClass(InspectAstCommand::class)]
@@ -429,6 +433,39 @@ SOURCE);
     }
 
     #[Test]
+    public function ordersProfileAcceptsOnlyThePinnedLockBytes(): void
+    {
+        $pinned = dirname(__DIR__, 4) . '/integration/orders/lowest.lock';
+        self::assertFileExists($pinned);
+        $lock   = (string) file_get_contents($pinned);
+        $digest = '0428bf851f03b8e634374d71e791de7092965c0f27a4b9d6e1bddb967dfa85cc';
+        $report = [
+            'profile'        => 'orders-v1',
+            'manifestSha256' => '890444027af36abafb04abf41b1de923bc711ead1aab9feea9a110ddef2482fd',
+            'path'           => (string) realpath($this->dir) . '/composer.lock',
+            'lockSha256'     => $digest,
+            'variant'        => 'lowest',
+            'issues'         => [],
+            'action'         => 'Lock matched.',
+        ];
+        $options = ['profile' => 'orders-v1', 'json' => true];
+        file_put_contents($this->dir . '/composer.lock', $lock);
+
+        self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem', $options)->exitCode);
+        self::assertSame($report, json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+
+        $drifted = $lock . "\n";
+        file_put_contents($this->dir . '/composer.lock', $drifted);
+        self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', $options)->exitCode);
+        self::assertSame([
+            ...$report,
+            'lockSha256' => hash('sha256', $drifted),
+            'variant'    => null,
+            'action'     => 'Restore a tested composer.lock or validate the new graph in CI.',
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
     public function checkEcosystemTableIsPinned(): void
     {
         $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => '4.1.x-dev']], []);
@@ -543,6 +580,22 @@ SOURCE);
     }
 
     #[Test]
+    public function declaredProjectInspectionReportsPresenceWithoutBootingTheAdapter(): void
+    {
+        $options = ['inspect:router', '--declared'];
+        self::assertSame(
+            [2, ['ok' => false, 'mode' => 'declared', 'boot' => 'not-run', 'adapter' => 'kariri.inspect.php']],
+            $this->declaredInspection($options),
+        );
+
+        file_put_contents($this->dir . '/kariri.inspect.php', '<?php echo "booted"; return null;');
+        self::assertSame(
+            [0, ['ok' => true, 'mode' => 'declared', 'boot' => 'not-run', 'adapter' => 'kariri.inspect.php']],
+            $this->declaredInspection($options),
+        );
+    }
+
+    #[Test]
     public function inspectCommandsWithoutAdaptersFail(): void
     {
         self::assertSame(ExitCode::Failure, $this->runCommand('inspect:ast', [], ['file' => __FILE__])->exitCode);
@@ -597,6 +650,23 @@ SOURCE);
             }
             chdir($cwd);
         }
+    }
+
+    /**
+     * @param list<string> $tokens
+     * @return array{int, mixed}
+     */
+    private function declaredInspection(array $tokens): array
+    {
+        ob_start();
+        try {
+            $status = ProjectInspection::dispatch($this->dir, $tokens);
+            $body   = (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+
+        return [$status, json_decode($body, true, flags: JSON_THROW_ON_ERROR)];
     }
 
     private RecordingOutput $output;
