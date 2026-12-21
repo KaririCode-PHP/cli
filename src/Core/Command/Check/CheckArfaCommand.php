@@ -101,12 +101,6 @@ final class CheckArfaCommand implements Command
         $threshold = ViolationSeverity::fromLabel(InputValue::text(input: $input, option: 'severity', default: 'P1'));
         $failOnP1  = InputValue::flag($input, 'fail-on-p1');
 
-        if (!is_dir($path)) {
-            $output->writeln("<e>✗ Directory not found: {$path}</e>");
-
-            return ExitCode::Failure;
-        }
-
         $result = (new ArfaComplianceInspector(sourcePath: $path, engine: $this->engine))->inspect();
 
         // Threshold P1 lists every violation; P0 lists only build-breaking ones.
@@ -128,7 +122,7 @@ final class CheckArfaCommand implements Command
 
     private function verdict(InspectionResult $result, Output $output, OutputFormat $format, bool $failOnP1): ExitCode
     {
-        if (isset($result->summary['error']) || !isset($result->summary['p0_violations'], $result->summary['p1_violations']) || (int) ($result->summary['files_scanned'] ?? 0) < 1) {
+        if (!$this->hasValidSummary($result)) {
             if (!$this->renderer->isMachineFormat($format)) {
                 $output->writeln('<e>Static assessment incomplete</e>');
             }
@@ -156,6 +150,22 @@ final class CheckArfaCommand implements Command
         $this->renderVerdict(output: $output, p0: $p0, p1: $p1);
 
         return $exitCode;
+    }
+
+    private function hasValidSummary(InspectionResult $result): bool
+    {
+        $summary = $result->summary;
+        if (isset($summary['error']) || ($summary['status'] ?? null) === 'INCOMPLETE') {
+            return false;
+        }
+
+        foreach (['files_scanned', 'p0_violations', 'p1_violations'] as $key) {
+            if (!is_int($summary[$key] ?? null) || $summary[$key] < 0) {
+                return false;
+            }
+        }
+
+        return $summary['files_scanned'] > 0;
     }
 
     private function renderVerdict(Output $output, int $p0, int $p1): void
