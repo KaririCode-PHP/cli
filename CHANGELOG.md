@@ -4,6 +4,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Generate a password example that satisfies the inferred minimum length in
+  Flow smoke tests, including the HTTP and console examples.
+
 - Add opt-in `check:arfa --engine=ast` using KaririCode Parser 5.0.1+ for
   eight source rules. Missing support fails closed; the default is unchanged.
   Inspect attached docblocks and declared parameter types without mistaking

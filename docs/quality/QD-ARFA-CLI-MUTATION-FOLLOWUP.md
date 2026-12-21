@@ -85,3 +85,28 @@ The biggest tested-but-escaping buckets are `FlowGenerator` (93),
 `ProjectGenerator` (40) and `MakeResourceCommand` (34). They call for stronger
 behavioral assertions, not just more covered lines. The 80% overall MSI limit
 is unchanged.
+
+## Flow generator follow-up
+
+The generated Flow example declared a six-character password valid, although
+the inferred Length validator requires eight. The locked DPO integration
+reproduces rejection of that particular field before the fix and runs the
+actual generated sample through the real sanitizer and validator after it.
+The Flow unit suite checks the typed good and bad fixtures, both edge payloads,
+and registration of only the selected edge with the documented route.
+
+For a diagnostic run, append `--filter=src/Core/Generator/FlowGenerator.php`
+to the full mutation invocation above and use two workers. The baseline
+Flow sources and tests are those from `4c445b6`. With the same 262 mutants,
+the fixture correction and added tests changed the results as follows:
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Killed by PHPUnit | 113 | 169 |
+| Escaped covered mutants | 93 | 37 |
+| Syntax errors | 56 | 56 |
+| Uncovered mutants | 0 | 0 |
+| MSI and Covered Code MSI (Flow only) | 64.50% | 85.88% |
+
+No syntax error is credited here as additional behavioral evidence. The extra
+56 PHPUnit kills come from tests, and this focused score is not the repository MSI.

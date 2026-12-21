@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\Core\Generator\DpoGenerator;
+use KaririCode\Cli\Core\Generator\FlowGenerator;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
@@ -65,3 +66,21 @@ foreach (['email' => 'bad', 'password' => '1234567', 'cpf' => '11111111111', 'cn
     }
 }
 echo "Generated DPO passed normalization and seven rejection cases.\n";
+
+$file = tempnam(sys_get_temp_dir(), 'flow-example-');
+if ($file === false) {
+    throw new RuntimeException('Could not create the generated flow fixture');
+}
+try {
+    // Execute only the fixture emitted for the fixed fields above.
+    file_put_contents($file, '<?php return ' . FlowGenerator::validPayload($context->fields) . ';');
+    $sample = require $file;
+} finally {
+    unlink($file);
+}
+$normalized = $sanitize->sanitize(new Demo\Registration(...$sample))->object;
+$sampleResult = $validate->validate($normalized);
+if (!$sampleResult->isValid) {
+    throw new RuntimeException('Generated flow sample rejected: ' . implode(', ', array_column($sampleResult->errors, 'field')));
+}
+echo "Generated flow example payload passed the actual attribute validators.\n";
