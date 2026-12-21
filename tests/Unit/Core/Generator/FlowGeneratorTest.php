@@ -55,12 +55,66 @@ final class FlowGeneratorTest extends TestCase
     }
 
     #[Test]
+    public function providesTypedFixturesForTheSupportedWireFields(): void
+    {
+        $fields = (new FieldInferenceEngine())->parseAll(
+            'label:string,units:int,precision:float,cost:money,active:bool,tags:array,address:email,site:url,reference:uuid,recipient:phone,person_id:cpf,company_id:cnpj,password:string',
+        );
+        self::assertSame(
+            "['label' => 'text', 'units' => 1, 'precision' => 10.5, 'cost' => 10.5, 'active' => true, 'tags' => ['item'], 'address' => 'ana@example.com', 'site' => 'https://kariricode.org', 'reference' => '123e4567-e89b-42d3-a456-426614174000', 'recipient' => '(11) 99999-1234', 'personId' => '529.982.247-25', 'companyId' => '04.252.011/0001-10', 'password' => 'example-password']",
+            FlowGenerator::validPayload($fields),
+        );
+        self::assertSame(
+            "['label' => [], 'units' => [], 'precision' => [], 'cost' => [], 'active' => [], 'tags' => 'text', 'address' => [], 'site' => [], 'reference' => [], 'recipient' => [], 'personId' => [], 'companyId' => [], 'password' => []]",
+            FlowGenerator::wrongPayload($fields),
+        );
+    }
+
+    #[Test]
+    public function printsTheSameValidPasswordInTheHttpAndConsoleFixtures(): void
+    {
+        $files = self::generate('password:string,tags:array,active:bool,price:money,ratio:float,units:int', [
+            'http'    => 'POST:/orders',
+            'console' => 'orders:place',
+        ]);
+        $test = $files[5]->content;
+        self::assertStringContainsString("['password' => 'example-password', 'tags' => ['item'], 'active' => true, 'price' => 10.5, 'ratio' => 10.5, 'units' => 1]", $test);
+        self::assertStringContainsString("['password' => 'example-password', 'tags' => '[\"item\"]', 'active' => 'true', 'price' => '10.5', 'ratio' => '10.5', 'units' => '1']", $test);
+        self::assertStringNotContainsString("'password' => '123456'", $test);
+    }
+
+    #[Test]
+    public function generatesOnlyTheRequestedEdgeAndPreservesTheRegisteredHttpRoute(): void
+    {
+        $http = self::generate('units:int', ['http' => 'pAtCh:/Catalog/Stock-Item']);
+        self::assertSame(['Flow input', 'Flow', 'Flow provider', 'HTTP edge', 'Flow test'], array_map(static fn(GeneratedFile $file): string => $file->label, $http));
+        self::assertStringContainsString('bind(abstract: PlaceOrderHttp::class', $http[2]->content);
+        self::assertStringNotContainsString('PlaceOrderConsole::class', $http[2]->content);
+        self::assertStringContainsString('function resolveFlow(', $http[2]->content);
+        self::assertStringContainsString("->patch('/Catalog/Stock-Item', PlaceOrderHttp::class)", $http[3]->content);
+        self::assertStringContainsString("new ServerRequest('PATCH', '/Catalog/Stock-Item'", $http[4]->content);
+        self::assertStringContainsString('namespace App\\Tests\\Flow;', $http[4]->content);
+
+        $console = self::generate('units:int,rate:float', ['console' => 'orders:change']);
+        self::assertSame(['Flow input', 'Flow', 'Flow provider', 'Console edge', 'Flow test'], array_map(static fn(GeneratedFile $file): string => $file->label, $console));
+        self::assertStringContainsString('bind(abstract: PlaceOrderConsole::class', $console[2]->content);
+        self::assertStringNotContainsString('PlaceOrderHttp::class', $console[2]->content);
+        self::assertStringContainsString("new ArgumentDescriptor(name: 'units', description: 'units (int)', required: true)", $console[3]->content);
+        self::assertStringContainsString("new ArgumentDescriptor(name: 'rate', description: 'rate (float)', required: true)", $console[3]->content);
+        self::assertStringContainsString("'units' => self::integer(\$call->input->getArgument('units'))", $console[3]->content);
+        self::assertStringContainsString("'rate' => self::number(\$call->input->getArgument('rate'))", $console[3]->content);
+        self::assertStringContainsString("use App\\Flow\\PlaceOrder\\PlaceOrderInput;", $console[4]->content);
+        self::assertStringNotContainsString('new ServerRequest(', $console[4]->content);
+    }
+
+    #[Test]
     public function withoutEdgesItWritesTheInputTheFlowAndTheTest(): void
     {
         $files = self::generate('email:email', []);
 
         self::assertSame(['Flow input', 'Flow', 'Flow provider', 'Flow test'], array_map(static fn(GeneratedFile $file): string => $file->label, $files));
         self::assertStringNotContainsString('Edge', $files[3]->content);
+        self::assertStringNotContainsString('function resolveFlow(', $files[2]->content);
     }
 
     /** @param array<string, string> $options */

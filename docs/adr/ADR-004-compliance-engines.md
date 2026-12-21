@@ -40,11 +40,20 @@ gone: `RegexComplianceEngine` is the default, with rules V01–V18 (SPEC-001
 §9), and an AST engine plugs in by implementing the port and binding it in
 the container. `check:arfa` reports the engine in `summary.engine`.
 
+### Amendment: explicit built-in AST adapter
+
+`check:arfa --engine=ast` selects the KaririCode Parser adapter when a
+compatible installation is available. This opt-in does not replace the default
+regex engine or an explicitly injected engine, and never falls back on error.
+Composer includes Parser in this repository’s test graph only. Consumers install
+it beside kcli to use AST mode. The adapter covers the rules documented in
+SPEC-001 §7; it does not infer runtime behavior or an ARFA level.
+
 ## Consequences
 
 **Positive:**
 - `check:arfa` works out of the box with zero optional dependencies
-- Users who install the Parser get automatic upgrade to AST precision
+- AST precision requires explicit AST mode or an adapter binding; installing Parser alone does not change the engine
 - CI pipelines can enforce AST-only mode by checking the `engine` summary field
 - Regex rules are simple, auditable, and serve as a specification of what the AST engine must also detect
 

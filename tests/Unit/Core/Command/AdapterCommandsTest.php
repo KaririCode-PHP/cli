@@ -5,32 +5,41 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Tests\Unit\Core\Command;
 
 use KaririCode\Cli\Contract\BindingSource;
+use KaririCode\Cli\Contract\ComplianceEngine;
 use KaririCode\Cli\Contract\DiagnosticsSource;
+use KaririCode\Cli\Contract\RouteSource;
 use KaririCode\Cli\Contract\SyntaxTreeDumper;
 use KaririCode\Cli\Core\Command\Check\CheckArfaCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
+use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Core\Inspector\ContainerInspector;
+use KaririCode\Cli\Core\Inspector\RouterInspector;
 use KaririCode\Cli\Core\Template\OutputRenderer;
 use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Cli\ValueObject\BindingEntry;
 use KaririCode\Cli\ValueObject\InspectionResult;
+use KaririCode\Cli\ValueObject\RouteEntry;
 use KaririCode\Console\Core\Application;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\MockObject\Runtime\PropertyHook;
 use PHPUnit\Framework\TestCase;
 
 /** The inspect commands with their adapters in place, and the input the inference engine accepts. */
 #[CoversClass(InspectAstCommand::class)]
 #[CoversClass(InspectDiagnosticsCommand::class)]
 #[CoversClass(InspectContainerCommand::class)]
+#[CoversClass(InspectRouterCommand::class)]
+#[CoversClass(RouterInspector::class)]
 #[CoversClass(CheckArfaCommand::class)]
 #[CoversClass(FieldInferenceEngine::class)]
 final class AdapterCommandsTest extends TestCase
@@ -120,6 +129,50 @@ final class AdapterCommandsTest extends TestCase
     }
 
     #[Test]
+    public function inspectRouterCombinesFiltersWithoutChangingTheRouteTotals(): void
+    {
+        $source = new class implements RouteSource {
+            public function routes(): iterable
+            {
+                yield new RouteEntry(method: 'post', path: '/Catalog/Books', handler: 'Books::create', name: 'books.create');
+                yield new RouteEntry(method: 'get', path: '/health', handler: 'Health::get');
+                yield new RouteEntry(method: 'GET', path: '/Catalog/Books/{id}', handler: 'Books::show', name: 'books.show');
+                yield new RouteEntry(method: 'HEAD', path: '/Catalog/Books', handler: 'Books::head');
+            }
+        };
+        $application = self::application(new InspectRouterCommand(new RouterInspector($source), new OutputRenderer()));
+        $summary     = ['total' => 4, 'GET' => 2, 'HEAD' => 1, 'POST' => 1, 'showing' => 1];
+
+        self::assertSame(ExitCode::Success, $this->runOn($application, 'inspect:router', ['method' => 'gEt', 'path' => 'catalog/BOOKS', 'format' => 'json'])->exitCode);
+        self::assertCount(1, $this->output->lines);
+        self::assertSame([
+            'component' => 'Router',
+            'summary'   => $summary,
+            'rows'      => [['method' => 'GET', 'path' => '/Catalog/Books/{id}', 'handler' => 'Books::show', 'name' => 'books.show']],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('"rows": [', $this->output->lines[0]);
+
+        self::assertSame(ExitCode::Success, $this->runOn($application, 'inspect:router', ['method' => 'POST', 'path' => 'health', 'format' => 'json'])->exitCode);
+        self::assertSame([
+            'component' => 'Router',
+            'summary'   => [...$summary, 'showing' => 0],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function inspectRouterDistinguishesNoAdapterFromAnEmptyRouteTable(): void
+    {
+        $application = self::application(new InspectRouterCommand(new RouterInspector(), new OutputRenderer()));
+        self::assertSame(ExitCode::Success, $this->runOn($application, 'inspect:router', ['format' => 'json'])->exitCode);
+        self::assertSame([
+            'component' => 'Router',
+            'summary'   => ['status' => 'No RouteSource registered (ADR-011)', 'showing' => 0],
+            'rows'      => [],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
     public function checkArfaListsOnlyTheThresholdAndWarnsOnP1(): void
     {
         $dir = sys_get_temp_dir() . '/kcli-arfa-' . bin2hex(random_bytes(6));
@@ -144,6 +197,82 @@ final class AdapterCommandsTest extends TestCase
             unlink($dir . '/A.php');
             rmdir($dir);
         }
+    }
+
+    /**
+     * @param list<array<string, scalar|null>> $rows
+     * @param array<string, scalar|null> $summary
+     */
+    #[Test]
+    #[DataProvider('invalidArfaReports')]
+    public function checkArfaDoesNotPublishAnInvalidVerdict(array $rows, array $summary): void
+    {
+        $engine = $this->createStub(ComplianceEngine::class);
+        $engine->method(PropertyHook::get('name'))->willReturn('adapter');
+        $engine->method('scan')->willReturn(new InspectionResult(componentName: 'ARFA', rows: $rows, summary: $summary));
+        $application = self::application(new CheckArfaCommand(new OutputRenderer(), $engine));
+
+        $result = $this->runOn($application, 'check:arfa', ['format' => 'json', 'severity' => 'P0']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertCount(1, $this->output->lines);
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame([
+            'component' => 'ARFA',
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Missing or inconsistent static scan evidence.', 'engine' => 'adapter'],
+            'rows'      => [],
+        ], $report);
+    }
+
+    /** @return iterable<string, array{list<array<string, scalar|null>>, array<string, scalar|null>}> */
+    public static function invalidArfaReports(): iterable
+    {
+        $clean    = ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED'];
+        $p1       = ['severity' => 'P1', 'code' => 'V11', 'file' => 'A.php', 'line' => '1', 'message' => 'Finding'];
+        $findings = [...$clean, 'p1_violations' => 1, 'total' => 1, 'status' => 'VIOLATIONS FOUND'];
+
+        yield 'missing counters' => [[], ['status' => $clean['status']]];
+        yield 'explicit failure' => [[], [...$clean, 'status' => 'INCOMPLETE']];
+        yield 'null error marker' => [[], [...$clean, 'error' => null]];
+        yield 'empty source tree' => [[], [...$clean, 'files_scanned' => 0]];
+        yield 'negative counter' => [[], [...$clean, 'p0_violations' => -1]];
+        yield 'numeric string' => [[], [...$clean, 'p1_violations' => '0']];
+        yield 'missing total' => [[], array_diff_key($clean, ['total' => true])];
+        yield 'wrong total' => [[], [...$clean, 'total' => 1]];
+        yield 'hidden finding cannot be removed before validation' => [[$p1], $clean];
+        yield 'missing finding' => [[], $findings];
+        yield 'wrong severity count' => [[[...$p1, 'severity' => 'P0']], $findings];
+        yield 'unknown severity' => [[[...$p1, 'severity' => 'P2']], $findings];
+        yield 'missing severity' => [[array_diff_key($p1, ['severity' => true])], $findings];
+        yield 'misleading status' => [[$p1], [...$findings, 'status' => $clean['status']]];
+        yield 'invalid line' => [[[...$p1, 'line' => '0']], $findings];
+        yield 'nondecimal line' => [[ [...$p1, 'line' => '1e2'] ], $findings];
+        yield 'nonstring line' => [[ [...$p1, 'line' => 1] ], $findings];
+        yield 'blank message' => [[ [...$p1, 'message' => ' '] ], $findings];
+        yield 'missing file' => [[array_diff_key($p1, ['file' => true])], $findings];
+        yield 'missing code' => [[array_diff_key($p1, ['code' => true])], $findings];
+        yield 'noninteger file count' => [[], [...$clean, 'files_scanned' => '1']];
+    }
+
+    #[Test]
+    public function checkArfaKeepsTheFilteredRowsAJsonList(): void
+    {
+        $first   = ['code' => 'V11', 'severity' => 'P1', 'file' => 'A.php', 'line' => '5', 'message' => 'Review'];
+        $second  = ['code' => 'V01', 'severity' => 'P0', 'file' => 'B.php', 'line' => '1', 'message' => 'Blocking'];
+        $summary = ['files_scanned' => 2, 'p0_violations' => 1, 'p1_violations' => 1, 'total' => 2, 'status' => 'VIOLATIONS FOUND', 'engine' => 'adapter'];
+        $engine  = $this->createStub(ComplianceEngine::class);
+        $engine->method('scan')->willReturn(new InspectionResult(componentName: 'ARFA', rows: [$first, $second], summary: $summary));
+        $application = self::application(new CheckArfaCommand(new OutputRenderer(), $engine));
+
+        $result = $this->runOn($application, 'check:arfa', ['format' => 'json', 'severity' => 'P0']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertSame([
+            'component' => 'ARFA',
+            'summary'   => $summary,
+            'rows'      => [$second],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('"rows": [', $this->output->lines[0]);
     }
 
     #[Test]

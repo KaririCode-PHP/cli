@@ -75,7 +75,7 @@ final class RegexComplianceEngineTest extends TestCase
         $result = (new RegexComplianceEngine())->scan($this->dir);
 
         self::assertSame([], $result->rows);
-        self::assertSame('COMPLIANT', $result->summary['status']);
+        self::assertSame('NO STATIC VIOLATIONS DETECTED', $result->summary['status']);
         self::assertSame('regex', $result->summary['engine']);
     }
 }

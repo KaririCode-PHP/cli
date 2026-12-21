@@ -54,7 +54,7 @@ final class FlowGenerator implements Generator
     /** Values that pass the rules FieldInferenceEngine infers from these names (integration/dpo). */
     private const array SAMPLES_BY_NAME = [
         'email'    => "'ana@example.com'",
-        'password' => "'123456'",
+        'password' => "'example-password'",
         'cpf'      => "'529.982.247-25'",
         'cnpj'     => "'04.252.011/0001-10'",
         'username' => "'abc'",

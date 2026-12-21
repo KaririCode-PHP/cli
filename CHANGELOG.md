@@ -4,10 +4,37 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Keep generated resource data inside the project for absolute output paths
+  that point into it, even when the directory depth differs from the default.
+- Validate an existing recipe lock before `kcli add` can install a package or
+  apply its recipe.
+
+- Generate a password example that satisfies the inferred minimum length in
+  Flow smoke tests, including the HTTP and console examples.
+
+- Add opt-in `check:arfa --engine=ast` using KaririCode Parser 5.0.1+ for
+  eight source rules. Missing support fails closed; the default is unchanged.
+  Inspect attached docblocks and declared parameter types without mistaking
+  fenced examples, return types or comments for findings.
+
+- `check:arfa` rejects incomplete or inconsistent static results before filtering
+  displayed findings. JSON keeps one response object without a false clean verdict.
+- Align the main CI workflow with the generation matrix’s pinned DevKit,
+  so `spec:check` uses Specification 4.8.1.
+
 - Require OpenAPI 3.1.4 or newer for the API preset and verify full mutation
   for both unmodified generated applications in the generation matrix.
 
 ### Tests
+
+- Lock the documented field types, scaffold options, security template outputs
+  and container inspection summaries with behavioral tests.
+
+- Cover inspection through a selected project adapter and pin the labels and
+  default paths exposed by all generator targets.
+
+- Verify that the API preset copies both package recipes and records their installed
+  versions and file digests. Check that an empty scaffold cannot publish a project.
 
 - Reconcile the generated subscription console with the HTTP contract, and
   verify the catalog response and its exported OpenAPI operation.

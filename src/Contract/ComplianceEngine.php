@@ -12,7 +12,11 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * ARFA 1.3: P4 (protocol agnosticism). Spec V4.3.3: CLI-owned port that the
  * application or an adapter package implements (§31; ADR-011).
  *
- * Preconditions: the directory exists; rows carry code, severity, file, line and message.
+ * Preconditions: the directory exists. Rows carry nonempty code, file and
+ * message strings, canonical P0/P1 severity and a positive decimal line string.
+ * Complete scans have a positive integer files_scanned, consistent integer
+ * p0_violations, p1_violations and total, and a matching static status.
+ * Errors and incomplete scans never supply a clean verdict (SPEC-001 §7).
  * Thread-safety: implementation-defined; the CLI calls it from one fiber.
  * Side effects: implementation-defined; the CLI only reads the result.
  *

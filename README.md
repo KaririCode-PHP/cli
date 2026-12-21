@@ -503,7 +503,7 @@ define a new Framework API or a project manifest.
 
 ### `check:arfa` — ARFA 1.3 / Spec V4.3.3 Scanner
 
-Validates a source tree against ARFA 1.3 / Spec V4.3.3 and reports the result through exit codes for CI pipelines.
+Runs the installed engine’s static source checks and returns a CI exit code. A clean scan does not prove behavioral conformance or an ARFA level.
 
 ```bash
 kcli check:arfa --path=src
@@ -512,12 +512,27 @@ kcli check:arfa --severity=P0          # list only build-breaking violations
 kcli check:arfa --format=json | jq .   # pure JSON, verdict in the exit code
 
 # Exit codes:
-# 0 — compliant, or only P1 violations
-# 1 — P0 violations (build-breaking) or --path is not a directory
+# 0 — no static findings, or only P1 findings without --fail-on-p1
+# 1 — P0 findings or an incomplete assessment
 # 2 — P1 violations with --fail-on-p1
 ```
 
-**Detected violations:**
+To opt in to the AST checks, install Parser in the **same Composer environment**
+as the CLI and select the engine explicitly:
+
+```bash
+composer require --dev 'kariricode/parser:^5.0.1'
+vendor/bin/kcli check:arfa --engine=ast --path=src --format=json
+```
+
+For a Composer-global kcli, install Parser with
+`composer global require 'kariricode/parser:^5.0.1'` instead. Selecting AST
+without a compatible Parser returns exit 1 and an incomplete result, never a
+regex fallback. The AST engine checks **V01, V03, V09, V10, V11, V13, V15 and V18** and reports
+that list in `summary.rules`. Enable it for those structural checks, not as a
+drop-in replacement for all regex rules or as an ARFA certification.
+
+**Built-in regex rules:**
 
 | Code | Severity | Rule | Source |
 |---|---|---|---|

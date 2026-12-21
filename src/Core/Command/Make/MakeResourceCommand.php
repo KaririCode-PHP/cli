@@ -122,21 +122,22 @@ final class MakeResourceCommand implements Command
         $path = InputValue::text(input: $input, option: 'path', default: 'src/Resource');
 
         try {
-            $name    = (string) preg_replace('/Resource\z/', '', ucfirst(trim(InputValue::argument($input, 'name'))));
-            $route   = InputValue::text(input: $input, option: 'route', default: '');
-            $route   = ResourceGenerator::collection(route: $route === '' ? null : $route, name: $name);
-            $context = new GeneratorContext(
+            $name       = (string) preg_replace('/Resource\z/', '', ucfirst(trim(InputValue::argument($input, 'name'))));
+            $route      = InputValue::text(input: $input, option: 'route', default: '');
+            $route      = ResourceGenerator::collection(route: $route === '' ? null : $route, name: $name);
+            $outputPath = ScaffoldRunner::outputPath($path);
+            $context    = new GeneratorContext(
                 className: $name,
                 namespace: InputValue::text(input: $input, option: 'namespace', default: 'App\\Resource'),
                 target: GeneratorTarget::Resource,
-                outputPath: ScaffoldRunner::outputPath($path),
+                outputPath: $outputPath,
                 fields: $this->inference->parseAll(InputValue::text(input: $input, option: 'fields', default: '')),
                 dryRun: InputValue::flag($input, 'dry-run'),
                 force: InputValue::flag($input, 'force'),
                 mapInput: false,
                 options: [
                     'route'           => $route,
-                    'depth'           => (string) self::depth($path),
+                    'depth'           => (string) self::depth($outputPath),
                     'tests'           => ScaffoldRunner::outputPath(InputValue::text(input: $input, option: 'tests', default: 'tests/Resource')),
                     'tests-namespace' => InputValue::text(input: $input, option: 'tests-namespace', default: 'App\\Tests\\Resource'),
                 ],
@@ -154,12 +155,21 @@ final class MakeResourceCommand implements Command
     }
 
     /** Directories from the resource folder up to the application root: `src/Resource` gives 3. */
-    private static function depth(string $path): int
+    private static function depth(string $outputPath): int
     {
-        $relative = str_starts_with($path, '/') ? '' : $path;
-        $segments = array_filter(explode('/', str_replace('\\', '/', $relative)), static fn(string $segment): bool => $segment !== '' && $segment !== '.');
+        $root      = rtrim(str_replace('\\', '/', (string) getcwd()), '/') . '/';
+        $directory = rtrim(str_replace('\\', '/', $outputPath), '/') . '/';
+        $inProject = PHP_OS_FAMILY === 'Windows'
+            ? strncasecmp($directory, $root, strlen($root)) === 0
+            : str_starts_with($directory, $root);
+        if (!$inProject) {
+            return 3; // Preserve the default layout fallback for external output directories.
+        }
 
-        return $relative === '' ? 3 : \count($segments) + 1;
+        $relative = substr($directory, strlen($root));
+        $segments = array_filter(explode('/', $relative), static fn(string $segment): bool => $segment !== '' && $segment !== '.');
+
+        return \count($segments) + 1;
     }
 
     private static function next(string $name, string $route, Output $output): void
