@@ -83,4 +83,21 @@ final class ProjectGeneratorTest extends TestCase
         self::assertSame(['App\\' => 'src/'], $manifest['autoload']['psr-4']);
         self::assertStringContainsString("buildApplication(name: 'hello-api'", $console->content);
     }
+    #[Test]
+    public function theDefaultProjectWiresBothSubscriptionEdges(): void
+    {
+        $files   = (new ProjectGenerator(new FlowGenerator()))->generate('/srv/hello-api/', 'app/hello-api');
+        $byLabel = array_column($files, 'content', 'label');
+
+        self::assertStringContainsString('use App\\Flow\\Subscribe\\SubscribeFlowProvider;', $byLabel['Container']);
+        self::assertStringContainsString('new SubscribeFlowProvider()', $byLabel['Container']);
+        self::assertStringContainsString('SubscribeConsole::class', $byLabel['Commands']);
+        self::assertStringNotContainsString('SubscribeConsole::create()', $byLabel['Commands']);
+        self::assertStringContainsString("->post('/subscriptions', SubscribeHttp::class)", $byLabel['Routes']);
+        self::assertStringContainsString('use KaririCode\\Http\\Core\\Message\\Stream;', $byLabel['Application test']);
+        self::assertStringContainsString('function subscriptionConsole()', $byLabel['Application test']);
+        self::assertStringContainsString('hello-api', $byLabel['Read me']);
+        self::assertStringNotContainsString('{{name}}', $byLabel['Read me']);
+        self::assertSame('/srv/hello-api' . \DIRECTORY_SEPARATOR . 'composer.json', $files[0]->path);
+    }
 }
