@@ -10,6 +10,7 @@ use KaririCode\Parser\Core\AST\Decl\ClassNode;
 use KaririCode\Parser\Core\AST\Decl\EnumNode;
 use KaririCode\Parser\Core\AST\Decl\InterfaceNode;
 use KaririCode\Parser\Core\AST\Decl\MethodNode;
+use KaririCode\Parser\Core\AST\Decl\NamespaceNode;
 use KaririCode\Parser\Core\AST\Decl\ParamNode;
 use KaririCode\Parser\Core\AST\Decl\PropertyNode;
 use KaririCode\Parser\Core\AST\Decl\TraitNode;
@@ -52,7 +53,15 @@ final class AstRuleVisitor implements NodeVisitor
 
     private bool $atRoot = true;
 
-    public function __construct(private readonly string $file) {}
+    private ?string $namespace = null;
+
+    private int $domainTypes = 0;
+
+    public function __construct(
+        private readonly string $file,
+        private readonly ?string $domainNamespace = null,
+        private readonly string $source = '',
+    ) {}
 
     #[\Override]
     public function enterNode(Node $node): ?Node
@@ -76,6 +85,7 @@ final class AstRuleVisitor implements NodeVisitor
             $this->checkPattern($node);
         }
         $this->checkDocumentation($node);
+        $this->checkDomainScope($node);
 
         return null;
     }
@@ -83,7 +93,59 @@ final class AstRuleVisitor implements NodeVisitor
     #[\Override]
     public function leaveNode(Node $node): ?Node
     {
+        // An unbraced namespace has no children in the AST: following siblings
+        // stay in it until the next namespace. A braced namespace ends here.
+        if ($node instanceof NamespaceNode && ($this->source[$node->span()->endOffset - 1] ?? null) === '}') {
+            $this->namespace = null;
+        }
+
         return null;
+    }
+
+    public function domainTypes(): int
+    {
+        return $this->domainTypes;
+    }
+
+    private function checkDomainScope(Node $node): void
+    {
+        if ($this->domainNamespace === null) {
+            return;
+        }
+        if ($node instanceof NamespaceNode) {
+            $this->namespace = $node->name();
+
+            return;
+        }
+        if ($this->matchesDomain() && ($node instanceof ClassNode || $node instanceof EnumNode || $node instanceof InterfaceNode || $node instanceof TraitNode)) {
+            $this->checkDeclaredDomainType($node);
+        }
+    }
+
+    private function matchesDomain(): bool
+    {
+        if ($this->namespace === null || $this->domainNamespace === null) {
+            return false;
+        }
+
+        $domain = strtolower($this->domainNamespace);
+        $actual = strtolower($this->namespace);
+
+        return $actual === $domain || str_starts_with($actual, $domain . '\\');
+    }
+
+    private function checkDeclaredDomainType(ClassNode|EnumNode|InterfaceNode|TraitNode $type): void
+    {
+        if ($type instanceof ClassNode && $type->isAnonymous()) {
+            return;
+        }
+
+        ++$this->domainTypes;
+        foreach ($type->members() as $member) {
+            if ($member instanceof MethodNode && $member->visibility() === Visibility::Public) {
+                $this->checkConversions($member);
+            }
+        }
     }
 
     /** @return list<array{code: string, severity: string, file: string, line: string, message: string}> */
@@ -209,6 +271,16 @@ final class AstRuleVisitor implements NodeVisitor
             return;
         }
 
+        if ($this->domainNamespace === null) {
+            $this->checkConversions($node);
+        }
+        if ($node->params() === [] && preg_match('/\Aget[A-Z]/', $node->name()) === 1) {
+            $this->add(code: 'V13', message: 'Getter method; expose a property instead', line: $node->span()->start->line);
+        }
+    }
+
+    private function checkConversions(MethodNode $node): void
+    {
         if (strtolower($node->name()) === 'jsonserialize') {
             $this->add(code: 'V07', message: 'Review public jsonSerialize() on a potential domain type (E-001)', line: $node->span()->start->line);
         }
@@ -220,10 +292,6 @@ final class AstRuleVisitor implements NodeVisitor
         };
         if ($code !== null) {
             $this->add(code: $code, message: $node->name() . '() on a potential domain type (E-001)', line: $node->span()->start->line, severity: 'P0');
-        }
-
-        if ($node->params() === [] && preg_match('/\Aget[A-Z]/', $node->name()) === 1) {
-            $this->add(code: 'V13', message: 'Getter method; expose a property instead', line: $node->span()->start->line);
         }
     }
 

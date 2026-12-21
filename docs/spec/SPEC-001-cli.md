@@ -149,7 +149,8 @@ filter. The counters must be integers and match the P0/P1 rows and total.
 The `status` must be `NO STATIC VIOLATIONS DETECTED` or `VIOLATIONS FOUND`,
 as appropriate. Invalid or incomplete results exit 1 and produce
 `summary.status: INCOMPLETE` in JSON. A valid result describes static checks
-only; it does not declare an ARFA level.
+only; it does not declare an ARFA level. JSON marks that boundary as
+`assessment_scope: static-only` and `behavioral_conformance: not-assessed`.
 
 `--engine=ast` selects the optional KaririCode Parser 5.0.1+ adapter.
 The covered rules are V01 (strict directive), V03 (backed enums), V04a and V04b (public toArray and fromArray declarations), V09
@@ -163,6 +164,18 @@ parameter types, not return types or documentation. These are source checks:
 V15 cannot judge the semantic quality of a paragraph and V18 is a review
 finding, not proof of coupling. JSON lists the applied rules in `summary.rules`.
 V04 compares names case-insensitively. It flags public declarations across all types. Review domain applicability manually. V07 flags public jsonSerialize declarations. V12 checks common delimiters in literal preg_* patterns. V16 checks direct generic exception names without alias resolution. V17 uses comment tokens to measure section markers. Completed AST reports list skipped and reserved IDs separately in `summary.rules_skipped` and `summary.rules_reserved`. Exit zero conveys no behavioral assurance.
+With `--engine=ast --domain-namespace='App\Domain'`, E-001 rules V04a,
+V04b and V07 examine public declarations on named classes, interfaces, traits
+and enums in the declared namespace and its descendant segments. PHP namespace
+comparison ignores case. A similarly spelled segment, the global namespace,
+and anonymous classes are not in the declared scope. The scope is supplied
+by the project; this is not semantic inference or proof that the project has
+named every domain type. The other checks still apply to all scanned files.
+An invalid prefix, use with any other engine, or a prefix matching no named
+type returns `INCOMPLETE` (1). The optional prefix uses ASCII PHP identifiers.
+Matching scans expose `domain_namespace` and `domain_types_scanned`. Without
+this option, the legacy broad E-001 scan is preserved.
+
 A missing Parser or an incomplete
 parse exits 1 rather than switching engines. The default still uses the
 configured engine, normally the dependency-free regex engine.

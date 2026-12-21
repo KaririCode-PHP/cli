@@ -219,7 +219,7 @@ final class AdapterCommandsTest extends TestCase
         $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([
             'component' => 'ARFA',
-            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Missing or inconsistent static scan evidence.', 'engine' => 'adapter'],
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Missing or inconsistent static scan evidence.', 'engine' => 'adapter', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], $report);
     }
@@ -269,7 +269,7 @@ final class AdapterCommandsTest extends TestCase
         self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA',
-            'summary'   => $summary,
+            'summary'   => [...$summary, 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [$second],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
         self::assertStringContainsString('"rows": [', $this->output->lines[0]);

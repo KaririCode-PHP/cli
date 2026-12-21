@@ -80,7 +80,7 @@ final class CommandsTest extends TestCase
         self::assertSame(ExitCode::Invalid, $hidden->exitCode, 'The display threshold does not change the verdict.');
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 1, 'total' => 1, 'status' => 'VIOLATIONS FOUND', 'engine' => 'regex'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 1, 'total' => 1, 'status' => 'VIOLATIONS FOUND', 'engine' => 'regex', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(ExitCode::Success, $this->runCommand('check:arfa', ['path' => $this->dir, 'severity' => 'P0'])->exitCode);
@@ -115,7 +115,7 @@ final class CommandsTest extends TestCase
         $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: A.php', 'engine' => 'regex'],
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: A.php', 'engine' => 'regex', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], $report);
     }
@@ -161,6 +161,80 @@ SOURCE);
         self::assertIsArray($report['rows']);
         self::assertSame(['V14' => '4', 'V04a' => '5', 'V04b' => '6'], array_column($report['rows'], 'line', 'code'));
         self::assertCount(3, $report['rows']);
+    }
+
+    #[Test]
+    public function domainScopeChecksNamedTypesInExactNamespaceSegmentsOnly(): void
+    {
+        file_put_contents($this->dir . '/Domain.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+namespace App\Domain;
+interface OrderProjection {
+    public function toArray(): array;
+}
+SOURCE);
+        file_put_contents($this->dir . '/Mixed.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+namespace App\Domain\Orders {
+    final class Order {
+        public static function FrOmArRaY(array $data): self { return new self(); }
+        public function jsonSerialize(): array { return []; }
+        private function toArray(): array { return []; }
+        public function collaborator(): object {
+            return new class { public function toArray(): array { return []; } };
+        }
+    }
+}
+namespace App\DomainAdapters {
+    final class OrderDto { public function toArray(): array { return []; } }
+}
+namespace {
+    final class TransportMap { public function toArray(): array { return []; } }
+}
+SOURCE);
+        $result = $this->runCommand('check:arfa', [
+            'path' => $this->dir, 'engine' => 'ast', 'format' => 'json', 'domain-namespace' => '\App\domain',
+        ]);
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($report);
+        self::assertIsArray($report['summary']);
+        self::assertIsArray($report['rows']);
+        self::assertSame('App\domain', $report['summary']['domain_namespace']);
+        self::assertSame(2, $report['summary']['domain_types_scanned']);
+        self::assertSame(2, $report['summary']['p0_violations']);
+        self::assertSame(1, count(array_keys(array_column($report['rows'], 'code'), 'V07', true)));
+        self::assertContains('V09', array_column($report['rows'], 'code'), 'Other static checks still see out-of-scope types.');
+    }
+
+    #[Test]
+    #[DataProvider('invalidDomainScopes')]
+    public function domainScopeNeverReportsSuccessWhenItsEvidenceIsMissing(string $engine, string $prefix, string $error): void
+    {
+        file_put_contents($this->dir . '/Domain.php', "<?php declare(strict_types=1); namespace App\\Domain; final class Order {}");
+        $result = $this->runCommand('check:arfa', [
+            'path' => $this->dir, 'engine' => $engine, 'format' => 'json', 'domain-namespace' => $prefix,
+        ]);
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($report);
+        self::assertIsArray($report['summary']);
+        self::assertSame('INCOMPLETE', $report['summary']['status']);
+        self::assertSame('not-assessed', $report['summary']['behavioral_conformance']);
+        $actualError = $report['summary']['error'] ?? null;
+        self::assertIsString($actualError);
+        self::assertStringContainsString($error, $actualError);
+    }
+
+    /** @return iterable<string, array{string, string, string}> */
+    public static function invalidDomainScopes(): iterable
+    {
+        yield 'regex cannot classify namespaces' => ['regex', 'App\Domain', 'requires --engine=ast'];
+        yield 'scope without any named type' => ['ast', 'Unknown\Domain', 'No named type matched'];
+        yield 'wildcard' => ['ast', 'App\*', 'Invalid --domain-namespace'];
+        yield 'empty' => ['ast', '', 'Invalid --domain-namespace'];
     }
 
     #[Test]
@@ -219,7 +293,7 @@ SOURCE);
         $missing = 'Type docblock lacks Preconditions:, Thread-safety:, Side effects:, Example:, References: (Spec V4.3.3 §17)';
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 8, 'total' => 8, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V04a,V04b,V07,V09,V10,V11,V12,V13,V14,V15,V16,V17,V18', 'rules_skipped' => '', 'rules_reserved' => 'V02,V05,V06,V08'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 8, 'total' => 8, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V04a,V04b,V07,V09,V10,V11,V12,V13,V14,V15,V16,V17,V18', 'rules_skipped' => '', 'rules_reserved' => 'V02,V05,V06,V08', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [
                 ['code' => 'V15', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '4', 'message' => $missing],
                 ['code' => 'V11', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '6', 'message' => 'Untyped class constant'],
@@ -273,7 +347,7 @@ SOURCE);
         self::assertSame(ExitCode::Success, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V04a,V04b,V07,V09,V10,V11,V12,V13,V14,V15,V16,V17,V18', 'rules_skipped' => '', 'rules_reserved' => 'V02,V05,V06,V08'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V04a,V04b,V07,V09,V10,V11,V12,V13,V14,V15,V16,V17,V18', 'rules_skipped' => '', 'rules_reserved' => 'V02,V05,V06,V08', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(ExitCode::Invalid, $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'regex', 'fail-on-p1' => true])->exitCode);
@@ -327,7 +401,7 @@ SOURCE);
         self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: Broken.php', 'engine' => 'ast'],
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: Broken.php', 'engine' => 'ast', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }
@@ -408,7 +482,7 @@ SOURCE);
         self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Parser could not complete: Broken.php', 'engine' => 'ast'],
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Parser could not complete: Broken.php', 'engine' => 'ast', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }
@@ -420,7 +494,7 @@ SOURCE);
         self::assertSame(ExitCode::Failure, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA static checks',
-            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unknown static engine. Use configured, regex, or ast.', 'engine' => 'unknown'],
+            'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unknown static engine. Use configured, regex, or ast.', 'engine' => 'unknown', 'assessment_scope' => 'static-only', 'behavioral_conformance' => 'not-assessed'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }

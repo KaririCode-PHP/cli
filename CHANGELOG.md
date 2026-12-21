@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Scope AST E-001 checks to an explicitly declared domain namespace with
+  `check:arfa --engine=ast --domain-namespace=...`. Invalid or unmatched
+  scopes cannot produce a clean verdict; other checks still scan all
+  sources. JSON identifies static evidence separately from behavioral
+  conformance.
+
 - Keep generated resource data inside the project for absolute output paths
   that point into it, even when the directory depth differs from the default.
 - Validate an existing recipe lock before `kcli add` can install a package or

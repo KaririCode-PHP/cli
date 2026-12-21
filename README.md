@@ -530,6 +530,20 @@ For a Composer-global kcli, install Parser with
 without a compatible Parser returns exit 1 and an incomplete result, never a
 regex fallback. Completed AST scans report all 15 built-in check IDs in `summary.rules`, an empty `summary.rules_skipped` and reserved IDs in `summary.rules_reserved`. V17 uses PHP comment tokens. V12 examines literal patterns and V16 examines direct exception names. These checks do not certify an ARFA level.
 
+If the project keeps domain types in a namespace of their own, declare
+that boundary explicitly for the E-001 checks:
+
+```bash
+vendor/bin/kcli check:arfa --engine=ast --domain-namespace='App\Domain' --path=src --format=json
+```
+
+This applies V04a, V04b and V07 to named types in `App\Domain` and its
+subnamespaces, but not to `App\DomainAdapters`. Other static checks still
+cover all scanned files. A malformed or unmatched namespace returns
+`INCOMPLETE` (exit 1). Without the option, the legacy broad scan is unchanged.
+Every JSON summary labels its scope as `static-only` and behavioral
+conformance as `not-assessed`.
+
 **Built-in regex rules:**
 
 | Code | Severity | Rule | Source |
