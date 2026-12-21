@@ -39,9 +39,21 @@ final class ProjectGitTest extends TestCase
         }
         $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($paths as $path) {
-            if ($path instanceof \SplFileInfo) {
-                $path->isDir() ? rmdir($path->getPathname()) : unlink($path->getPathname());
+            if (!$path instanceof \SplFileInfo) {
+                continue;
             }
+
+            $name = $path->getPathname();
+            if ($path->isDir()) {
+                rmdir($name);
+                continue;
+            }
+
+            // Git for Windows marks loose objects read-only in this private fixture.
+            if (PHP_OS_FAMILY === 'Windows') {
+                chmod($name, 0666);
+            }
+            unlink($name);
         }
         rmdir($this->dir);
     }

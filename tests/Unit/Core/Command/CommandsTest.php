@@ -437,32 +437,33 @@ SOURCE);
     {
         $pinned = dirname(__DIR__, 4) . '/integration/orders/lowest.lock';
         self::assertFileExists($pinned);
-        $lock   = (string) file_get_contents($pinned);
-        $digest = '0428bf851f03b8e634374d71e791de7092965c0f27a4b9d6e1bddb967dfa85cc';
+        $lock     = (string) file_get_contents($pinned);
+        $digest   = '0428bf851f03b8e634374d71e791de7092965c0f27a4b9d6e1bddb967dfa85cc';
+        $lockPath = $this->dir . '/composer.lock';
+        file_put_contents($lockPath, $lock);
         $report = [
             'profile'        => 'orders-v1',
             'manifestSha256' => '890444027af36abafb04abf41b1de923bc711ead1aab9feea9a110ddef2482fd',
-            'path'           => (string) realpath($this->dir) . '/composer.lock',
+            'path'           => realpath($lockPath),
             'lockSha256'     => $digest,
             'variant'        => 'lowest',
             'issues'         => [],
             'action'         => 'Lock matched.',
         ];
         $options = ['profile' => 'orders-v1', 'json' => true];
-        file_put_contents($this->dir . '/composer.lock', $lock);
 
         self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem', $options)->exitCode);
-        self::assertSame($report, json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        self::assertSame($report, $this->ordersReportWithResolvedPath());
 
         $drifted = $lock . "\n";
-        file_put_contents($this->dir . '/composer.lock', $drifted);
+        file_put_contents($lockPath, $drifted);
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem', $options)->exitCode);
         self::assertSame([
             ...$report,
             'lockSha256' => hash('sha256', $drifted),
             'variant'    => null,
             'action'     => 'Restore a tested composer.lock or validate the new graph in CI.',
-        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        ], $this->ordersReportWithResolvedPath());
     }
 
     #[Test]
@@ -667,6 +668,20 @@ SOURCE);
         }
 
         return [$status, json_decode($body, true, flags: JSON_THROW_ON_ERROR)];
+    }
+
+    /** @return array<array-key, mixed> */
+    private function ordersReportWithResolvedPath(): array
+    {
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($report);
+        $path = $report['path'] ?? null;
+        self::assertIsString($path);
+        $resolved = realpath($path);
+        self::assertNotFalse($resolved);
+        $report['path'] = $resolved;
+
+        return $report;
     }
 
     private RecordingOutput $output;
