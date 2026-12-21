@@ -46,7 +46,7 @@ the container. `check:arfa` reports the engine in `summary.engine`.
 compatible installation is available. This opt-in does not replace the default
 regex engine or an explicitly injected engine, and never falls back on error.
 Composer includes Parser in this repository’s test graph only. Consumers install
-it beside kcli to use AST mode. The adapter covers the five rules documented in
+it beside kcli to use AST mode. The adapter covers the rules documented in
 SPEC-001 §7; it does not infer runtime behavior or an ARFA level.
 
 ## Consequences

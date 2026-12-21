@@ -157,14 +157,19 @@ SOURCE);
 
         self::assertSame(ExitCode::Invalid, $result->exitCode);
         self::assertCount(1, $this->output->lines);
+        $missing = 'Type docblock lacks Preconditions:, Thread-safety:, Side effects:, Example:, References: (Spec V4.3.3 §17)';
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 4, 'total' => 4, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V11,V13'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 8, 'total' => 8, 'status' => 'VIOLATIONS FOUND', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V10,V11,V13,V15,V18'],
             'rows'      => [
+                ['code' => 'V15', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '4', 'message' => $missing],
                 ['code' => 'V11', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '6', 'message' => 'Untyped class constant'],
                 ['code' => 'V13', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '7', 'message' => 'Getter method; expose a property instead'],
                 ['code' => 'V03', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '13', 'message' => 'Backed enum: document the external contract that needs the backing (E-003)'],
+                ['code' => 'V15', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '13', 'message' => $missing],
                 ['code' => 'V09', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '14', 'message' => 'More than one class in one file'],
+                ['code' => 'V15', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '14', 'message' => $missing],
+                ['code' => 'V15', 'severity' => 'P1', 'file' => 'Example.php', 'line' => '15', 'message' => $missing],
             ],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }
@@ -185,7 +190,21 @@ $text = <<<'TEXT'
 final class AnotherPretend {}
 private const UNTYPED = 1;
 TEXT;
+/** Explains this fixture.
+ * Preconditions: none.
+ * Thread-safety: immutable.
+ * Side effects: none.
+ * Example: used by this test.
+ * References: SPEC-001.
+ */
 enum Label { case X; }
+/** Explains this fixture.
+ * Preconditions: none.
+ * Thread-safety: immutable.
+ * Side effects: none.
+ * Example: used by this test.
+ * References: SPEC-001.
+ */
 final class Real { private const int NUMBER = 1; }
 $anonymous = new class {};
 SOURCE);
@@ -195,7 +214,7 @@ SOURCE);
         self::assertSame(ExitCode::Success, $result->exitCode);
         self::assertSame([
             'component' => 'ARFA 1.3 / Spec V4.3.3 compliance',
-            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V11,V13'],
+            'summary'   => ['files_scanned' => 1, 'p0_violations' => 0, 'p1_violations' => 0, 'total' => 0, 'status' => 'NO STATIC VIOLATIONS DETECTED', 'engine' => 'ast', 'rules' => 'V01,V03,V09,V10,V11,V13,V15,V18'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
         self::assertSame(ExitCode::Invalid, $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'regex', 'fail-on-p1' => true])->exitCode);
@@ -252,6 +271,71 @@ SOURCE);
             'summary'   => ['status' => 'INCOMPLETE', 'error' => 'Unreadable or invalid PHP source: Broken.php', 'engine' => 'ast'],
             'rows'      => [],
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+    }
+
+    #[Test]
+    public function astFindsObjectParametersButNotObjectReturnTypesOrClassNames(): void
+    {
+        file_put_contents($this->dir . '/Example.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+namespace Demo;
+function accepted(\stdClass $value): object { return $value; }
+function tooBroad(
+    object $plain,
+    ?OBJECT $nullable,
+    object|null $union,
+): void {}
+$closure = static fn(object $value): object => $value;
+SOURCE);
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json', 'fail-on-p1' => true]);
+
+        self::assertSame(ExitCode::Invalid, $result->exitCode);
+        /** @var array{rows: list<array{code: string, line: string}>} $report */
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['V18', 'V18', 'V18', 'V18'], array_column($report['rows'], 'code'));
+        self::assertSame(['6', '7', '8', '10'], array_column($report['rows'], 'line'));
+    }
+
+    #[Test]
+    public function astReadsOnlyTheAttachedDocblockAndIgnoresFencedExamples(): void
+    {
+        file_put_contents($this->dir . '/Example.php', <<<'SOURCE'
+<?php
+declare(strict_types=1);
+namespace Demo;
+/** A properly documented interface.
+Preconditions: none.
+Thread-safety: immutable.
+Side effects: none.
+Example: try the implementing class.
+References: SPEC-001.
+*/
+interface Documented {}
+/** Contract with misleading content in a fenced example.
+ * Preconditions: supplied by caller.
+ * Side effects: none.
+ * ~~~~text
+ * ~~~
+ * Thread-safety: buried in an example.
+ * Example: also buried in a fence.
+ * @author This line is just example text.
+ * ~~~~
+ * References: SPEC-001.
+ * @since 1.0.0
+ */
+trait Partial {}
+/** @author Actual tag in a bound comment. */
+function helper(): void {}
+SOURCE);
+        $result = $this->runCommand('check:arfa', ['path' => $this->dir, 'engine' => 'ast', 'format' => 'json', 'fail-on-p1' => true]);
+
+        self::assertSame(ExitCode::Invalid, $result->exitCode);
+        /** @var array{rows: list<array{code: string, line: string, message: string}>} $report */
+        $report = json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR);
+        self::assertSame(['V10', 'V15', 'V10'], array_column($report['rows'], 'code'));
+        self::assertSame(['22', '24', '25'], array_column($report['rows'], 'line'));
+        self::assertSame('Type docblock lacks Thread-safety:, Example: (Spec V4.3.3 §17)', $report['rows'][1]['message']);
     }
 
     #[Test]

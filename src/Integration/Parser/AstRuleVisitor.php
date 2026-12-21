@@ -8,13 +8,18 @@ use KaririCode\Parser\Contract\NodeVisitor;
 use KaririCode\Parser\Core\AST\Decl\ClassConstantNode;
 use KaririCode\Parser\Core\AST\Decl\ClassNode;
 use KaririCode\Parser\Core\AST\Decl\EnumNode;
+use KaririCode\Parser\Core\AST\Decl\InterfaceNode;
 use KaririCode\Parser\Core\AST\Decl\MethodNode;
+use KaririCode\Parser\Core\AST\Decl\ParamNode;
+use KaririCode\Parser\Core\AST\Decl\TraitNode;
+use KaririCode\Parser\Core\AST\Decl\TypeNode;
 use KaririCode\Parser\Core\AST\Expr\LiteralNode;
 use KaririCode\Parser\Core\AST\Node;
 use KaririCode\Parser\Core\AST\Stmt\BlockNode;
 use KaririCode\Parser\Core\AST\Stmt\DeclareNode;
 use KaririCode\Parser\Enum\TokenKind;
 use KaririCode\Parser\Enum\Visibility;
+use KaririCode\Parser\ValueObject\Comment;
 
 /**
  * Collects structural findings from a single PHP syntax tree.
@@ -32,6 +37,8 @@ use KaririCode\Parser\Enum\Visibility;
  */
 final class AstRuleVisitor implements NodeVisitor
 {
+    private const array DOC_LABELS = ['Preconditions:', 'Thread-safety:', 'Side effects:', 'Example:', 'References:'];
+
     /** @var list<array{code: string, severity: string, file: string, line: string, message: string}> */
     private array $rows = [];
 
@@ -54,8 +61,10 @@ final class AstRuleVisitor implements NodeVisitor
             $node instanceof EnumNode          => $this->checkEnum($node),
             $node instanceof ClassConstantNode => $this->checkConstant($node),
             $node instanceof MethodNode        => $this->checkMethod($node),
+            $node instanceof ParamNode         => $this->checkParameter($node),
             default                            => null,
         };
+        $this->checkDocumentation($node);
 
         return null;
     }
@@ -125,6 +134,95 @@ final class AstRuleVisitor implements NodeVisitor
             $this->add(code: 'V13', message: 'Getter method; expose a property instead', line: $node->span()->start->line);
         }
     }
+
+    private function checkParameter(ParamNode $node): void
+    {
+        if ($this->hasObjectType($node->type())) {
+            $this->add(code: 'V18', message: 'object-typed parameter; couple through kariricode/contract or a PSR (Spec V4.3.3 §31)', line: $node->span()->start->line);
+        }
+    }
+
+    private function hasObjectType(?Node $node): bool
+    {
+        if (!$node instanceof TypeNode) {
+            return false;
+        }
+        if (strtolower($node->name()) === 'object') {
+            return true;
+        }
+
+        return array_any($node->parts(), $this->hasObjectType(...));
+    }
+
+    private function checkDocumentation(Node $node): void
+    {
+        $doc    = $node->docComment();
+        $labels = $doc === null ? [] : $this->inspectDocComment($doc);
+        if (!$this->isNamedType($node)) {
+            return;
+        }
+
+        $missing = array_diff(self::DOC_LABELS, $labels);
+        if ($missing !== []) {
+            $message = 'Type docblock lacks ' . implode(', ', $missing) . ' (Spec V4.3.3 §17)';
+            $this->add(code: 'V15', message: $message, line: $node->span()->start->line);
+        }
+    }
+
+    private function isNamedType(Node $node): bool
+    {
+        return match (true) {
+            $node instanceof ClassNode                                                            => !$node->isAnonymous(),
+            $node instanceof EnumNode, $node instanceof InterfaceNode, $node instanceof TraitNode => true,
+            default                                                                               => false,
+        };
+    }
+
+    /** @return list<string> */
+    private function inspectDocComment(Comment $doc): array
+    {
+        $labels = [];
+        foreach ($this->docParagraphs($doc) as $line => $paragraph) {
+            if (preg_match('/\A@(?:package|author|license|since|copyright|category|version)\b/', $paragraph) === 1) {
+                $this->add(code: 'V10', message: 'Boilerplate docblock tag (Spec V4.3.3 §17)', line: $line);
+            }
+
+            $name = strstr($paragraph, ':', true);
+            if ($name !== false) {
+                $labels[] = $name . ':';
+            }
+        }
+
+        return $labels;
+    }
+
+    /** @return iterable<int, string> */
+    private function docParagraphs(Comment $doc): iterable
+    {
+        $fence = null;
+        foreach (explode("\n", $doc->text) as $offset => $raw) {
+            $text      = ltrim($raw);
+            $paragraph = $offset === 0 ? ltrim(substr($text, 3)) : ltrim(ltrim($text, '*'));
+            if (preg_match('/\A(`{3,}|~{3,})/', $paragraph, $match) === 1) {
+                $fence = $this->nextFence(fence: $fence, marker: $match[1], paragraph: trim($paragraph));
+                continue;
+            }
+
+            if ($fence === null) {
+                yield $doc->line + $offset => $paragraph;
+            }
+        }
+    }
+
+    private function nextFence(?string $fence, string $marker, string $paragraph): ?string
+    {
+        if ($fence === null) {
+            return $marker;
+        }
+
+        return str_starts_with($marker, $fence) && $marker === $paragraph ? null : $fence;
+    }
+
 
     private function add(string $code, string $message, int $line, string $severity = 'P1'): void
     {

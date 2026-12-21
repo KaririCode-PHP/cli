@@ -60,7 +60,7 @@ final class AstComplianceEngine implements ComplianceEngine
         return new InspectionResult(
             componentName: $result->componentName,
             rows: $result->rows,
-            summary: [...$result->summary, 'rules' => 'V01,V03,V09,V11,V13'],
+            summary: [...$result->summary, 'rules' => 'V01,V03,V09,V10,V11,V13,V15,V18'],
         );
     }
 

@@ -5,7 +5,9 @@ All notable changes to this package are documented here. The format follows [Kee
 ## [Unreleased]
 
 - Add opt-in `check:arfa --engine=ast` using KaririCode Parser 5.0.1+ for
-  five structural rules. Missing support fails closed; the default is unchanged.
+  eight source rules. Missing support fails closed; the default is unchanged.
+  Inspect attached docblocks and declared parameter types without mistaking
+  fenced examples, return types or comments for findings.
 
 - `check:arfa` rejects incomplete or inconsistent static results before filtering
   displayed findings. JSON keeps one response object without a false clean verdict.
