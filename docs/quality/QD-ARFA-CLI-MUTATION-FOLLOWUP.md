@@ -1,0 +1,50 @@
+# CLI coverage and mutation follow-up
+
+This record measures the CLI test graph. It does not establish an ARFA level or authenticate an independent behavioral observation.
+
+## Revisions and environment
+
+- Baseline: [`c7508db`](https://github.com/KaririCode-PHP/cli/commit/c7508dbc0026153557340ae2eb17651c4ffcb854).
+- Candidate: [`00a5ce5`](https://github.com/KaririCode-PHP/cli/commit/00a5ce5aba85f833f6804feecd8ccab325f8cb3d), which adds only executable scaffold tests.
+- Linux, PHP 8.4.27, PCOV 1.0.12, PHPUnit 11.5.56, Infection 0.35.5, Composer 2.11.4, DevKit 1.9.1 and Specification 4.8.1.
+- Fresh baseline checkout and separate candidate work directory with the same locked dependencies and toolchain. Four workers per mutation run. The source directories, mutators, and thresholds in `infection.json.dist` were unchanged.
+
+## Reproduction
+
+From each clean revision, using the version of DevKit and digest pinned by the CLI CI workflow:
+
+```bash
+composer install --no-interaction --prefer-dist --no-scripts --no-plugins
+kcode --no-docker init
+kcode --no-docker test --coverage
+kcode --no-docker run infection --threads=4 --only-covering-test-cases --with-uncovered --no-progress --logger-summary-json=build/full-mutation.json
+```
+
+The extra `--with-uncovered` flag includes mutants on lines where no test ran. It answers a different question from the default CI mutation invocation. Numerical values below come from the PHPUnit line report and the Infection JSON summaries, not the rounded console display.
+
+## Results
+
+| Measure | Baseline | Candidate |
+| --- | ---: | ---: |
+| Tests | 299 | 307 |
+| Assertions | 2,831 | 2,945 |
+| Overall line coverage | 70.00% | 84.94% |
+| Generated mutants | 3,322 | 3,322 |
+| Killed by PHPUnit | 2,026 | 2,116 |
+| Uncovered mutants | 765 | 603 |
+| Escaped covered mutants | 467 | 542 |
+| Syntax errors | 64 | 60 |
+| Timeouts | 0 | 1 |
+| MSI (all generated mutants) | 62.91% | 65.53% |
+| Covered Code MSI | 81.74% | 80.07% |
+| Full mutation gate (80% MSI and 80% Covered Code MSI) | Failed | Failed |
+
+The candidate moves more mutants into the covered set but does not kill all of those newly covered mutants, so Covered Code MSI decreases while overall MSI rises. Syntax-error and timeout classifications are recorded separately; they are not credited as proof of meaningful assertions. Neither result warrants declaring the full mutation gate green.
+
+The new tests drive real commands through the console. They check non-writing preview, byte-for-byte agreement between preview and written files, conflict without force, replacement with explicit force, and complete resource generation. No production code or configuration was changed.
+
+## Remaining work
+
+The largest uncovered buckets in this run include `ProjectGit` (99), `OrdersProfile` (82), and `ProjectInspection` (49). Tackle those with behavioral tests first, then address the surviving branches in scaffolding and rerun the complete campaign. Do not raise the displayed score by removing untested source, narrowing mutators, or treating an equivalent mutant as killed.
+
+Separately, the [experimental ARFA evidence crosswalk](https://github.com/KaririCode-PHP/specification/blob/50d3c269cb7a45af23700069e3b18db18f64198e/arfa/experimental-evidence-crosswalk.md) separates the 19 catalog entries from the CLI's actual evidence. It is not a replacement for execution or independent attestation.
