@@ -110,12 +110,9 @@ final class CheckArfaCommand implements Command
         // Threshold P1 lists every violation; P0 lists only build-breaking ones.
         $filtered = new InspectionResult(
             componentName: $result->componentName,
-            rows: array_values(array_filter(
-                $result->rows,
-                fn(array $row): bool => $threshold->includes(
-                    ViolationSeverity::fromLabel((string) ($row['severity'] ?? 'P1')),
-                ),
-            )),
+            rows: $threshold === ViolationSeverity::P0
+                ? array_values(array_filter($result->rows, static fn(array $row): bool => $row['severity'] === 'P0'))
+                : $result->rows,
             summary: $result->summary,
         );
 

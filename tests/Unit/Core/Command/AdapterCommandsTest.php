@@ -200,7 +200,29 @@ final class AdapterCommandsTest extends TestCase
         yield 'nonstring line' => [[ [...$p1, 'line' => 1] ], $findings];
         yield 'blank message' => [[ [...$p1, 'message' => ' '] ], $findings];
         yield 'missing file' => [[array_diff_key($p1, ['file' => true])], $findings];
+        yield 'missing code' => [[array_diff_key($p1, ['code' => true])], $findings];
         yield 'noninteger file count' => [[], [...$clean, 'files_scanned' => '1']];
+    }
+
+    #[Test]
+    public function checkArfaKeepsTheFilteredRowsAJsonList(): void
+    {
+        $first   = ['code' => 'V11', 'severity' => 'P1', 'file' => 'A.php', 'line' => '5', 'message' => 'Review'];
+        $second  = ['code' => 'V01', 'severity' => 'P0', 'file' => 'B.php', 'line' => '1', 'message' => 'Blocking'];
+        $summary = ['files_scanned' => 2, 'p0_violations' => 1, 'p1_violations' => 1, 'total' => 2, 'status' => 'VIOLATIONS FOUND', 'engine' => 'adapter'];
+        $engine  = $this->createStub(ComplianceEngine::class);
+        $engine->method('scan')->willReturn(new InspectionResult(componentName: 'ARFA', rows: [$first, $second], summary: $summary));
+        $application = self::application(new CheckArfaCommand(new OutputRenderer(), $engine));
+
+        $result = $this->runOn($application, 'check:arfa', ['format' => 'json', 'severity' => 'P0']);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertSame([
+            'component' => 'ARFA',
+            'summary'   => $summary,
+            'rows'      => [$second],
+        ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
+        self::assertStringContainsString('"rows": [', $this->output->lines[0]);
     }
 
     #[Test]
