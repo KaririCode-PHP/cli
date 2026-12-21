@@ -224,3 +224,37 @@ fewer in `ProjectInspection`. The three additional covered escapes reflect
 newly exercised inspection code; they are not test kills. The same 80% floor
 remains unmet. Local `composer check`, coverage execution, Specification Check
 and the static performance audit passed.
+
+## Field types, generated security files and inspector contracts
+
+The follow-up starts at `49c6bc4`, which removed an accidentally committed
+test emitted by an earlier mutation run. The Linux PHPStan failure was
+reproduced locally (16 errors); removing only the orphan fixture restored the
+normal gate, with no suppressions or exclusions.
+
+The new tests verify type alias coercion, default field properties, dispatch
+options, the separation of API dependencies from its applied recipes, the
+exact bytes and paths of the generated security bundle, and the difference
+between an empty container graph and a missing adapter. An intermediate
+campaign covering only the field and security bundle contracts reached 79.52%
+full MSI. The final confirmation uses the complete mutator configuration,
+with uncovered source included and no pre-existing generated fixture.
+
+| Measure | Inspection batch | Final local candidate |
+| --- | ---: | ---: |
+| Tests / assertions | 336 / 3,115 | 343 / 3,299 |
+| Line coverage | 91.91% | 94.66% |
+| Generated mutants | 3,335 | 3,335 |
+| Killed by PHPUnit | 2,507 | 2,615 |
+| Escaped covered | 442 | 446 |
+| Uncovered | 321 | 209 |
+| Syntax errors | 64 | 64 |
+| Timeouts | 1 | 1 |
+| Full MSI | 77.12% | 80.36% |
+| Covered Code MSI | 85.34% | 85.73% |
+
+The full local mutation gate passed; syntax errors and timeouts remain
+separate from PHPUnit kills. Full MSI uses Infection’s own accounting.
+The candidate also passed `composer check`, coverage execution,
+Specification Check, the static performance audit and the documented example.
+The CycloneDX SBOM contains 117 components and no unresolved requirements.

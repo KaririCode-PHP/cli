@@ -27,6 +27,9 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Tests
 
+- Lock the documented field types, scaffold options, security template outputs
+  and container inspection summaries with behavioral tests.
+
 - Cover inspection through a selected project adapter and pin the labels and
   default paths exposed by all generator targets.
 
