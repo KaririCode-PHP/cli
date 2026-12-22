@@ -139,7 +139,8 @@ final class PackageCommandsTest extends TestCase
             $this->dispatch($composer, 'add', ['package' => 'orm']);
 
             [[$path, $manifest, $copied]] = $composer->copies;
-            self::assertMatchesRegularExpression('#\A' . preg_quote($this->dir, '#') . '/composer\.kcli-[0-9a-f]{8}\.json\z#', $path);
+            self::assertSame(realpath($this->dir), realpath(\dirname($path)));
+            self::assertMatchesRegularExpression('#\Acomposer\.kcli-[0-9a-f]{8}\.json\z#', basename($path));
             self::assertSame('{"name": "app/shop"}', $manifest);
             self::assertSame($lock, $copied);
         }

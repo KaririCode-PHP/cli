@@ -49,6 +49,11 @@ function refused(string $case, string ...$arguments): void
     echo "Generated application unchanged: $case.\n";
 }
 
+// The steps before this one made the application a git repository, and Composer
+// writes the version it reads there in vendor/: the baseline is what it writes now.
+$install = proc_open(['composer', 'install', '--no-interaction', '--quiet'], [['file', '/dev/null', 'r'], STDERR, STDERR], $pipes);
+check(is_resource($install) && proc_close($install) === 0, 'Expected composer install to complete.');
+
 $settings = 'config/packages/cache.php';
 file_put_contents($settings, "<?php\n\nreturn static fn (): array => [];\n");
 refused('add with a file of the recipe that exists', 'add', 'cache');
