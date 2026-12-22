@@ -674,10 +674,10 @@ final readonly class ProjectGenerator
     private const array REQUIRE = [
         'php'                             => '^8.4',
         'kariricode/class-discovery'      => '^3.2',
-        'kariricode/console'              => '^6.1',
+        'kariricode/console'              => '^7.0',
         'kariricode/dependency-injection' => '^5.2',
         'kariricode/dotenv'               => '^5.1',
-        'kariricode/framework'            => '^6.3',
+        'kariricode/framework'            => '^6.4',
         'kariricode/http'                 => '^6.1',
         'kariricode/property-inspector'   => '^4.1',
         'kariricode/router'               => '^6.0',

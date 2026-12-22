@@ -16,7 +16,7 @@ trusted application (`cache:build`). It never runs in a request path.
 |---|---|---|
 | `kariricode/contract` | ^2.12 | Exception families (ADR-009); `DI\ServiceProvider`, `DI\BindableContainer` |
 | `kariricode/exception` | ^2.2.1 | The bases of the exceptions and the code registry's `ErrorCode` (ADR-014) |
-| `kariricode/console` | ^6.1 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
+| `kariricode/console` | ^6.1 \|\| ^7.0 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
 | `ext-json`, `ext-mbstring` | * | JSON output; display-width-aware tables |
 
 Optional capabilities arrive through CLI-owned ports, implemented by the

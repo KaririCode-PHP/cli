@@ -4,6 +4,18 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- kcli installs next to kariricode/console 7.0 as well as 6.1
+  (`^6.1 || ^7.0`). An application on console 7 could not require it. The
+  commands use contracts that 7.0 does not change, and CI runs the suites on
+  both.
+- `kcli new` requires kariricode/console ^7.0 and kariricode/framework ^6.4,
+  the first release that accepts it. An application created before keeps its
+  versions; `composer require kariricode/console:^7.0 kariricode/framework:^6.4 -W`
+  moves it. Console 7 refuses a `console` setting of the wrong type instead
+  of ignoring it.
+
 ## [5.4.0] — 2026-12-22
 
 ### Added

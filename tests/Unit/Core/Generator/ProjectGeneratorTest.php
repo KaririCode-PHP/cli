@@ -92,7 +92,8 @@ final class ProjectGeneratorTest extends TestCase
         self::assertIsArray($manifest);
         self::assertSame('app/hello-api', $manifest['name']);
         self::assertIsArray($manifest['require']);
-        self::assertSame('^6.3', $manifest['require']['kariricode/framework']);
+        self::assertSame('^6.4', $manifest['require']['kariricode/framework']);
+        self::assertSame('^7.0', $manifest['require']['kariricode/console']);
         self::assertIsArray($manifest['scripts']);
         self::assertSame('@php bin/security-check', $manifest['scripts']['security']);
         self::assertArrayNotHasKey('extra', $manifest);
