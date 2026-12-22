@@ -130,34 +130,44 @@ function verifyHttp(string $project, string $log, bool $api = false): void
 function verifyEnvironment(string $project): void
 {
     $dotenv = $project . '/.env';
-    $package = $project . '/config/packages/generation-environment-proof.php';
-    check(!file_exists($dotenv) && !file_exists($package), 'Unexpected preexisting environment fixture.');
-    // env(1), because proc_open() leaves out a variable whose value is empty.
-    $command = ['env', '-u', 'APP_ENV', '-u', 'FIXTURE_NAME', '-u', 'FIXTURE_URL', '-u', 'FIXTURE_GREETING'];
-    $file = "APP_ENV=local\nFIXTURE_NAME=file\nFIXTURE_URL=file\nFIXTURE_GREETING=\"hello \${FIXTURE_NAME}\"\n";
-    // .env, the process, and what the application must be given: its environment and the three variables.
-    $cases = [
-        'nothing set' => [null, [], ['production', null, null, null]],
-        'the process alone' => [null, ['APP_ENV=staging', 'FIXTURE_URL=process'], ['staging', null, 'process', null]],
-        '.env alone' => [$file, [], ['local', 'file', 'file', 'hello file']],
-        'the process over .env' => [$file, ['APP_ENV=staging', 'FIXTURE_NAME=process'], ['staging', 'process', 'file', 'hello process']],
-        'an invalid value of the process' => [$file, ['APP_ENV=prod'], 'FW_9303'],
-        'an empty value of the process' => [$file, ['APP_ENV='], 'FW_9303'],
-        'an invalid value of .env' => ["APP_ENV=prod\n", [], 'FW_9303'],
-    ];
-
-    try {
-        file_put_contents($package, <<<'PHP'
+    $fixtures = [
+        'config/packages/generation-environment-proof.php' => <<<'PHP'
         <?php
 
+        use KaririCode\Configurator\Configuration;
         use KaririCode\Contract\Environment\EnvironmentResolver;
 
-        return static function (EnvironmentResolver $environment): array {
-            $GLOBALS['fixture'] = array_map($environment->get(...), ['FIXTURE_NAME', 'FIXTURE_URL', 'FIXTURE_GREETING']);
+        return static function (EnvironmentResolver $environment, Configuration $settings): array {
+            $GLOBALS['fixture'] = [...array_map($environment->get(...), ['FIXTURE_NAME', 'FIXTURE_URL', 'FIXTURE_GREETING']), $settings->get('fixture.name'), $settings->get('fixture.size')];
 
             return [];
         };
-        PHP);
+        PHP,
+        'config/settings/generation-environment-proof.php' => "<?php\n\nreturn ['fixture' => ['name' => '\${FIXTURE_NAME:default}', 'size' => 'int:\${FIXTURE_SIZE:20}']];\n",
+        'config/settings/generation-environment-proof.staging.php' => "<?php\n\nreturn ['fixture' => ['size' => 'int:\${FIXTURE_SIZE:30}']];\n",
+    ];
+    check(!file_exists($dotenv), 'Unexpected preexisting environment fixture.');
+    // env(1), because proc_open() leaves out a variable whose value is empty.
+    $command = ['env', '-u', 'APP_ENV', '-u', 'FIXTURE_NAME', '-u', 'FIXTURE_URL', '-u', 'FIXTURE_GREETING', '-u', 'FIXTURE_SIZE'];
+    $file = "APP_ENV=local\nFIXTURE_NAME=file\nFIXTURE_URL=file\nFIXTURE_SIZE=5\nFIXTURE_GREETING=\"hello \${FIXTURE_NAME}\"\n";
+    // .env, the process, and what the application must be given: its environment, three variables and two settings.
+    $cases = [
+        'nothing set' => [null, [], ['production', null, null, null, 'default', 20]],
+        'the process alone' => [null, ['APP_ENV=staging', 'FIXTURE_URL=process'], ['staging', null, 'process', null, 'default', 30]],
+        '.env alone' => [$file, [], ['local', 'file', 'file', 'hello file', 'file', 5]],
+        'the process over .env' => [$file, ['APP_ENV=staging', 'FIXTURE_NAME=process', 'FIXTURE_SIZE=7'], ['staging', 'process', 'file', 'hello process', 'process', 7]],
+        'an invalid environment of the process' => [$file, ['APP_ENV=prod'], 'FW_9303'],
+        'an empty environment of the process' => [$file, ['APP_ENV='], 'FW_9303'],
+        'an invalid environment of .env' => ["APP_ENV=prod\n", [], 'FW_9303'],
+        'a setting of another type' => [$file, ['FIXTURE_SIZE=many'], 'CFG_2831'],
+        'an empty setting that is a number' => [$file, ['FIXTURE_SIZE='], 'CFG_2831'],
+    ];
+
+    try {
+        foreach ($fixtures as $path => $content) {
+            check(!file_exists($project . '/' . $path), 'Unexpected preexisting fixture ' . $path);
+            file_put_contents($project . '/' . $path, $content);
+        }
 
         foreach ($cases as $name => [$content, $process, $expected]) {
             $content === null || file_put_contents($dotenv, $content);
@@ -165,8 +175,7 @@ function verifyEnvironment(string $project): void
             $content === null || unlink($dotenv);
         }
     } finally {
-        unlink($package);
-        is_file($dotenv) && unlink($dotenv);
+        array_map(unlink(...), array_filter([$dotenv, ...array_map(static fn(string $path): string => $project . '/' . $path, array_keys($fixtures))], is_file(...)));
     }
 }
 
@@ -216,6 +225,12 @@ function verifyConsole(string $project): void
     } finally {
         unlink($package);
     }
+}
+
+/** The order of a boot, one that fails, the next one in the same process, and the compiled container. */
+function verifyBoot(string $project): void
+{
+    run([PHP_BINARY, __DIR__ . '/verify-boot.php', $project], $project, '/dev/stdout');
 }
 
 function verifyErrorResponse(string $project): void
@@ -475,6 +490,7 @@ function verify(array $arguments, string $work): void
     verifyQuality($project, $work);
     verifyEnvironment($project);
     verifyConsole($project);
+    verifyBoot($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
 }
@@ -526,6 +542,7 @@ function verifyApi(string $work, bool $update = false): void
     verifyQuality($project, $work);
     verifyEnvironment($project);
     verifyConsole($project);
+    verifyBoot($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
 }

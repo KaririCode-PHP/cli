@@ -24,7 +24,7 @@ final class ProjectGeneratorTest extends TestCase
         $paths = array_map(static fn(GeneratedFile $file): string => str_replace(['\\', '/srv/hello-api/'], ['/', ''], $file->path), $files);
 
         self::assertSame([
-            'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/packages/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
+            'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/settings/app.php', 'config/packages/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
             'src/Flow/Subscribe/SubscribeInput.php', 'src/Flow/Subscribe/SubscribeFlow.php', 'src/Flow/Subscribe/SubscribeFlowProvider.php', 'src/Flow/Subscribe/SubscribeHttp.php',
             'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'bin/security-check', 'SECURITY.md',
             'security/owner.env.example', 'security/providers.example.json', 'security/policy.example.json', 'tests/SecurityBoundaryTest.php', 'phpunit.xml.dist', 'devkit.php', 'devkit.lock', 'infection.json.dist', 'phpstan.neon.dist', 'psalm.xml', '.php-cs-fixer.dist.php', '.env.example', '.gitignore', 'README.md',
@@ -112,6 +112,23 @@ final class ProjectGeneratorTest extends TestCase
         }
     }
 
+    /** integration/generation/verify-environment.php and verify-boot.php boot it. */
+    #[Test]
+    public function theSettingsAreReadOnceAndSealed(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $files   = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $content = array_column(array_map(static fn(GeneratedFile $file): array => [$file->label, $file->content], $files), 1, 0);
+
+            self::assertStringContainsString("'name' => '\${APP_NAME:hello-api}',", $content['Settings']);
+            self::assertStringContainsString("->withSchema(['app.name' => 'string'])", $content['Container']);
+            self::assertStringContainsString('$declared = $package($environment, $settings);', $content['Container']);
+            self::assertStringContainsString('$container->instance(Configuration::class, $settings);', $content['Container']);
+            self::assertStringNotContainsString('sealed(false)', $content['Container']);
+            self::assertStringContainsString('## Settings', $content['Read me']);
+        }
+    }
+
     #[Test]
     public function theManifestNamesThePackageAndRequiresTheFramework(): void
     {
@@ -128,7 +145,7 @@ final class ProjectGeneratorTest extends TestCase
         self::assertArrayNotHasKey('extra', $manifest);
         self::assertIsArray($manifest['autoload']);
         self::assertSame(['App\\' => 'src/'], $manifest['autoload']['psr-4']);
-        self::assertStringContainsString("buildApplication(name: 'hello-api'", $console->content);
+        self::assertStringContainsString("buildApplication(name: \$services['settings']->getString('app.name')", $console->content);
     }
     #[Test]
     public function theDefaultProjectWiresBothSubscriptionEdges(): void

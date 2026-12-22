@@ -307,6 +307,7 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
+        use KaririCode\Configurator\Configuration;
         use KaririCode\Console\Attribute\AsCommand;
         use KaririCode\Console\Contract\Command;
         use KaririCode\Console\Core\Input\ArgvInput;
@@ -317,11 +318,11 @@ final readonly class ProjectGenerator
 
         require dirname(__DIR__) . '/vendor/autoload.php';
 
-        /** @var array{container: Container, commands: list<string>, middleware: list<string>} $services */
+        /** @var array{container: Container, settings: Configuration, commands: list<string>, middleware: list<string>} $services */
         $services = require dirname(__DIR__) . '/config/container.php';
         /** @var list<Command|class-string> $commands */
         $commands = require dirname(__DIR__) . '/config/commands.php';
-        $application = ConsoleServiceProvider::buildApplication(name: '{{name}}', version: '0.1.0');
+        $application = ConsoleServiceProvider::buildApplication(name: $services['settings']->getString('app.name'), version: '0.1.0');
 
         // The commands of the application, then those of the packages that kcli add
         // installed (config/packages/). One that says its name in #[AsCommand] is built
@@ -361,8 +362,11 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
-        {{subscribe-provider-import}}use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
+        {{subscribe-provider-import}}use KaririCode\Configurator\Configuration;
+        use KaririCode\Configurator\ConfigurationBuilder;
+        use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
         use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
+        use KaririCode\Configurator\Core\Processor\TypeCastProcessor;
         use KaririCode\Contract\DI\ServiceProvider;
         use KaririCode\Contract\Environment\EnvironmentResolver;
         use KaririCode\Contract\Inspection\PropertyChangeApplier;
@@ -379,11 +383,11 @@ final readonly class ProjectGenerator
         use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
         use KaririCode\PropertyInspector\Core\ReflectionPropertyInspector;
 
-        // The services of the application: the environment, then one file per
-        // package in config/packages/ (kcli add writes it, kcli remove deletes it),
-        // each returning its providers, commands and HTTP middleware, then the
-        // classes of src/ with #[Singleton], #[Scoped] or #[Transient], and the
-        // providers that the installed packages declare in their composer.json.
+        // The services of the application: the environment and the settings, then one
+        // file per package in config/packages/ (kcli add writes it, kcli remove
+        // deletes it), each returning its providers, commands and HTTP middleware,
+        // then the classes of src/ with #[Singleton], #[Scoped] or #[Transient], and
+        // the providers that the installed packages declare in their composer.json.
         $root = dirname(__DIR__);
 
         // A variable comes from the process, then from .env, then from the default
@@ -392,6 +396,17 @@ final readonly class ProjectGenerator
         $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
         $dotenv->safeLoad();
         $environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));
+        $stage = Environment::fromResolver($environment);
+
+        // Every setting of config/settings/, read once and sealed. One that is missing,
+        // or is not of its type, stops the boot here, before any provider.
+        $settings = ConfigurationBuilder::create()
+            ->withEnvironment($stage->value)
+            ->withEnvInterpolation($environment)
+            ->withValueProcessor(new TypeCastProcessor())
+            ->withSchema(['app.name' => 'string'])
+            ->withDirectory($root . '/config/settings')
+            ->build();
 
         $providers = [{{subscribe-provider}}];
         $commands = [CompileContainerCommand::class];
@@ -403,9 +418,9 @@ final readonly class ProjectGenerator
                 continue;
             }
 
-            /** @var Closure(EnvironmentResolver): array{providers?: list<ServiceProvider>, commands?: list<string>, middleware?: list<string>} $package */
+            /** @var Closure(EnvironmentResolver, Configuration): array{providers?: list<ServiceProvider>, commands?: list<string>, middleware?: list<string>} $package */
             $package = require $file;
-            $declared = $package($environment);
+            $declared = $package($environment, $settings);
             array_push($providers, ...$declared['providers'] ?? []);
             array_push($commands, ...$declared['commands'] ?? []);
             array_push($middleware, ...$declared['middleware'] ?? []);
@@ -414,17 +429,35 @@ final readonly class ProjectGenerator
         // "php bin/console container:compile" writes the classes to this file on
         // deployment; without the file, src/ is scanned on every boot.
         $container = new DiscoveredContainer(directories: [$root . '/src'], file: $root . '/var/cache/container.php')->load();
+        $container->instance(Configuration::class, $settings);
         $container->bind(abstract: PropertyInspector::class, concrete: ReflectionPropertyInspector::class, singleton: true);
         $container->bind(abstract: PropertyChangeApplier::class, concrete: ReflectionChangeApplier::class, singleton: true);
 
         Application::create(
             basePath: $root,
-            environment: Environment::fromResolver($environment),
+            environment: $stage,
             container: $container,
             providers: PackageManifest::fromComposer($root)->providers(...$providers),
         )->boot();
 
-        return ['container' => $container, 'commands' => $commands, 'middleware' => $middleware];
+        return ['container' => $container, 'settings' => $settings, 'commands' => $commands, 'middleware' => $middleware];
+
+        PHP;
+
+    private const string SETTINGS = <<<'PHP'
+        <?php
+
+        declare(strict_types=1);
+
+        // The settings of the application. ${NAME:default} is the variable NAME, or
+        // the default when nothing sets it; ${NAME} alone must be set. int:, float:,
+        // bool: and csv: give the type. app.staging.php, beside this file, changes them
+        // in staging only, and so on for each environment.
+        return [
+            'app' => [
+                'name' => '${APP_NAME:{{name}}}',
+            ],
+        ];
 
         PHP;
 
@@ -523,11 +556,39 @@ final readonly class ProjectGenerator
         JSON;
 
     private const string ENVIRONMENT_README = <<<'MD'
+        ## Settings
+
+        `config/settings/app.php` holds the settings of the application, each with
+        the variable that changes it, its default and its type:
+
+        ```php
+        return [
+            'app' => ['name' => '${APP_NAME:{{name}}}'],
+            'shop' => [
+                'page_size' => 'int:${SHOP_PAGE_SIZE:20}',
+                'api_key' => '${SHOP_API_KEY}', // no default: it must be set
+            ],
+        ];
+        ```
+
+        They are read once, when the application boots, and nothing changes them
+        afterwards. A value that is missing, or is not of its type, stops the boot.
+        `withSchema()` in `config/container.php` lists the ones that must be there.
+        A service takes them in its constructor, and so does a file of
+        `config/packages/`, after the environment:
+
+        ```php
+        public function __construct(Configuration $settings)
+        {
+            $this->pageSize = $settings->getInt('shop.page_size');
+        }
+        ```
+
         ## Environment
 
         A variable comes from the process, then from `.env`, then from the default
-        that each file of `config/packages/` gives. On a server, set it in the
-        process; `.env` is for development, and Git ignores it.
+        that a setting or a file of `config/packages/` gives. On a server, set it in
+        the process; `.env` is for development, and Git ignores it.
 
         ```bash
         cp .env.example .env
@@ -537,8 +598,7 @@ final readonly class ProjectGenerator
 
         Without `APP_ENV` the application runs in production. A value that is not
         `local`, `testing`, `staging` or `production` stops the boot. The values of
-        `.env` do not reach `$_ENV` or `getenv()`: read them through the
-        `EnvironmentResolver` that a file of `config/packages/` receives.
+        `.env` do not reach `$_ENV` or `getenv()`: read them through a setting.
         MD;
 
     private const string MUTATION_README = <<<'MD'
@@ -676,7 +736,8 @@ final readonly class ProjectGenerator
         | `config/routes.php`, `config/commands.php` | Which edges the application serves |
         | `config/http.php` | The HTTP pipeline: Problem Details, the middleware of the packages, then the router |
         | `public/index.php`, `bin/console` | The HTTP and console entries |
-        | `config/container.php`, `config/packages/` | The services: the environment, then one file per package that kcli add installed |
+        | `config/settings/` | The settings, with their variables, defaults and types |
+        | `config/container.php`, `config/packages/` | The services: the environment and the settings, then one file per package that kcli add installed |
         | `tests/Flow/SubscribeFlowTest.php` | The flow and both edges, on the real packages |
         | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and 404 |
 
@@ -747,8 +808,9 @@ final readonly class ProjectGenerator
         return [
             new GeneratedFile(path: self::path($directory, 'composer.json'), content: self::composer($package, $preset), label: 'Composer manifest'),
             new GeneratedFile(path: self::path($directory, 'public/index.php'), content: self::HTTP_ENTRY, label: 'HTTP entry'),
-            new GeneratedFile(path: self::path($directory, 'bin/console'), content: str_replace('{{name}}', $name, self::CONSOLE_ENTRY), label: 'Console entry'),
+            new GeneratedFile(path: self::path($directory, 'bin/console'), content: self::CONSOLE_ENTRY, label: 'Console entry'),
             new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::container($provided), label: 'Container'),
+            new GeneratedFile(path: self::path($directory, 'config/settings/app.php'), content: str_replace('{{name}}', $name, self::SETTINGS), label: 'Settings'),
             new GeneratedFile(path: self::path($directory, 'config/packages/.gitkeep'), content: '', label: 'Package files'),
             new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
             new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::routes($preset), label: 'Routes'),
