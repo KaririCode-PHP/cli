@@ -16,8 +16,10 @@ use Override;
  * Every code the package throws. 8900–8902 are scaffolding input the
  * person who runs the command corrects; 8920 and 8942 are a generator
  * registry the application set up wrong; 8940 is a target file that
- * already exists; 8941 is a file system that refused a write. A code is
- * stable: a case is never renumbered or reused (registry rule 4).
+ * already exists; 8941 is a file system that refused a write; 8943 and
+ * 8944 are files of the package that cannot be read; 8945 is a destination
+ * reached through a symbolic link. A code is stable: a case is never
+ * renumbered or reused (registry rule 4).
  *
  * Preconditions: none.
  *
@@ -49,6 +51,7 @@ enum CliCode: int implements ErrorCode
     case RegistrySealed               = 8942;
     case ScaffoldToolchainUnavailable = 8943;
     case ScaffoldSecurityUnavailable  = 8944;
+    case LinkedDestination            = 8945;
 
     #[Override]
     public static function prefix(): string

@@ -1,6 +1,6 @@
 # ADR-016 — `kcli new` Creates an Application That Runs
 
-**Status:** Accepted (5.1.0)
+**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination)
 **Date:** 2026-12-18
 
 ## Context
@@ -42,6 +42,27 @@ install` and passes `kcode quality` as generated:
 The Composer name is `app/` and the directory's name in lower case. The
 files go through `ScaffoldRunner::write()`, so existing files are refused
 before any is written, unless `--force`, and `--dry-run` prints them.
+
+### Amendment — 2026-12-22: links in the destination
+
+`kcli new` refuses to write through a symbolic link: the destination, a
+directory below it on the way to a file, or the file itself, dangling or not.
+`DestinationLinks` checks the whole batch before the first write and names the
+link (8945). It is the rule of ADR-019 for links, ahead of the rest of that
+plan; a staged creation (ADR-022) already refused a linked destination.
+
+- `--force` does not lift it. It replaces files of the project; following a
+  link would replace files somewhere else.
+- `--dry-run` refuses too, because it shows what the command would do.
+- Links above the destination are followed. The person typed that path, and a
+  parent is often a link, as `/tmp` is on macOS.
+- Links that no file goes through are left alone, so an application can still
+  be created with `.` in a repository that has them.
+- `make:*` does not change. It writes one class into a project that exists,
+  where a linked directory is a choice of its owner.
+
+PHP cannot open a file without following links, so a link that another process
+creates between the check and the write is not seen.
 
 ## Consequences
 

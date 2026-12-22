@@ -12,6 +12,7 @@ use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 #[CoversClass(NewProjectCommand::class)]
@@ -33,7 +34,7 @@ final class NewProjectCommandTest extends TestCase
 
         foreach ($paths as $path) {
             \assert($path instanceof \SplFileInfo);
-            $path->isDir() ? rmdir($path->getPathname()) : unlink($path->getPathname());
+            $path->isDir() && !$path->isLink() ? rmdir($path->getPathname()) : unlink($path->getPathname());
         }
 
         rmdir($this->dir);
@@ -59,6 +60,34 @@ final class NewProjectCommandTest extends TestCase
 
         self::assertSame(ExitCode::Failure, $this->create($this->dir . '/hello-api', [])->exitCode);
         self::assertStringContainsString('[CLI_8940]', implode("\n", $this->output->lines));
+    }
+
+    /** @param array<string, mixed> $options */
+    #[Test]
+    #[TestWith([[]])]
+    #[TestWith([['force' => true]])]
+    #[TestWith([['dry-run' => true]])]
+    public function refusesToWriteThroughALinkInTheDestination(array $options): void
+    {
+        mkdir($this->dir . '/hello-api');
+        mkdir($this->dir . '/elsewhere');
+        $link = $this->dir . '/hello-api/src';
+        if (!@symlink($this->dir . '/elsewhere', $link)) {
+            self::markTestSkipped('This system does not let the test create a symbolic link.');
+        }
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->create($this->dir . '/hello-api', $options)->exitCode);
+            self::assertSame([
+                '<e>✗ [CLI_8945] The files would be written through a symbolic link; remove the link or pass the real directory.</e>',
+                '  ' . str_replace('\\', '/', $link),
+            ], str_replace('\\', '/', $this->output->lines));
+            self::assertSame(['.', '..'], scandir($this->dir . '/elsewhere'));
+            self::assertSame(['.', '..', 'src'], scandir($this->dir . '/hello-api'));
+        } finally {
+            // Windows removes a link to a directory with rmdir(), the others with unlink().
+            @rmdir($link) || unlink($link);
+        }
     }
 
     /** @param array<string, mixed> $options */

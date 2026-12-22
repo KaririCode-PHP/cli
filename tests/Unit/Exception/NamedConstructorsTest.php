@@ -11,6 +11,7 @@ use KaririCode\Cli\Exception\GeneratorNotFoundException;
 use KaririCode\Cli\Exception\InvalidClassNameException;
 use KaririCode\Cli\Exception\InvalidFieldDefinitionException;
 use KaririCode\Cli\Exception\InvalidNamespaceException;
+use KaririCode\Cli\Exception\LinkedDestinationException;
 use KaririCode\Cli\Exception\RegistrySealedException;
 use KaririCode\Cli\Exception\TargetFileExistsException;
 use KaririCode\Cli\Exception\WriteFailedException;
@@ -37,6 +38,7 @@ use ReflectionProperty;
 #[CoversClass(TargetFileExistsException::class)]
 #[CoversClass(WriteFailedException::class)]
 #[CoversClass(RegistrySealedException::class)]
+#[CoversClass(LinkedDestinationException::class)]
 #[CoversClass(CliCode::class)]
 final class NamedConstructorsTest extends TestCase
 {
@@ -52,6 +54,7 @@ final class NamedConstructorsTest extends TestCase
         yield 'WriteFailedException::directoryNotCreated' => [static fn(): CliException => WriteFailedException::directoryNotCreated(path: 'src/Domain/Entity/User.php', directory: 'src/Domain/Entity'), CliCode::WriteFailed, Runtime::class, '[CLI_8941] The directory of the target file could not be created.', ['path' => 'src/Domain/Entity/User.php', 'directory' => 'src/Domain/Entity']];
         yield 'WriteFailedException::fileNotWritten' => [static fn(): CliException => WriteFailedException::fileNotWritten(path: 'src/Domain/Entity/User.php'), CliCode::WriteFailed, Runtime::class, '[CLI_8941] The target file could not be written.', ['path' => 'src/Domain/Entity/User.php']];
         yield 'RegistrySealedException::afterFirstRead' => [static fn(): CliException => RegistrySealedException::afterFirstRead(target: GeneratorTarget::Middleware), CliCode::RegistrySealed, Configuration::class, '[CLI_8942] The generator registry is sealed; register the Middleware generator before its first read.', ['target' => GeneratorTarget::Middleware]];
+        yield 'LinkedDestinationException::throughLink' => [static fn(): CliException => LinkedDestinationException::throughLink(path: '/app/src'), CliCode::LinkedDestination, Conflict::class, '[CLI_8945] The files would be written through a symbolic link; remove the link or pass the real directory.', ['path' => '/app/src']];
     }
 
     /**

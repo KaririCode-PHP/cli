@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Application;
 
 use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+use KaririCode\Cli\Exception\LinkedDestinationException;
 use KaririCode\Cli\Exception\TargetFileExistsException;
 use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
@@ -83,7 +84,7 @@ final class ScaffoldRunner
     {
         $output->writeln('<e>✗ ' . AnsiFormatter::escape($failure->getMessage()) . '</e>');
 
-        if ($failure instanceof TargetFileExistsException || $failure instanceof WriteFailedException) {
+        if ($failure instanceof TargetFileExistsException || $failure instanceof WriteFailedException || $failure instanceof LinkedDestinationException) {
             $output->writeln('  ' . AnsiFormatter::escape($failure->path));
         }
 

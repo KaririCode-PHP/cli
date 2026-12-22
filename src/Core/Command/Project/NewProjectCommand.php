@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Core\Command\Project;
 
+use KaririCode\Cli\Core\Application\DestinationLinks;
 use KaririCode\Cli\Core\Application\InputValue;
 use KaririCode\Cli\Core\Application\ProjectInstaller;
 use KaririCode\Cli\Core\Application\ScaffoldRunner;
@@ -152,7 +153,9 @@ final class NewProjectCommand implements Command
                     return $result;
                 }
             } else {
-                ScaffoldRunner::write(files: $generator->generate(directory: $directory, package: $package, preset: $setup->preset), dryRun: $dryRun, force: $force, output: $output);
+                $files = $generator->generate(directory: $directory, package: $package, preset: $setup->preset);
+                DestinationLinks::refuse(directory: $directory, files: $files);
+                ScaffoldRunner::write(files: $files, dryRun: $dryRun, force: $force, output: $output);
             }
         } catch (ExceptionInterface $e) {
             return ScaffoldRunner::report($e, $output);

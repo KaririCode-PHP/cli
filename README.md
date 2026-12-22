@@ -194,7 +194,9 @@ Every failure is answered as RFC 9457 Problem Details: 404 and 405 from the
 router, 422 from the flow, 500 for the rest, which is also logged. The
 Composer name is `app/` and the directory's name in lower case; `.` creates
 the application in the current directory. Existing files are not replaced
-without `--force`.
+without `--force`. A destination that is a symbolic link, or that has one where
+a file would go, is refused, also with `--force`: the files would land in
+another directory. Remove the link or pass the real directory.
 
 To start from an empty directory and let the CLI install dependencies:
 
@@ -733,6 +735,7 @@ cli/
 │   │   ├── InvalidFieldDefinitionException.php
 │   │   ├── InvalidNamespaceException.php
 │   │   ├── InvalidScaffoldRequestException.php
+│   │   ├── LinkedDestinationException.php
 │   │   ├── RegistrySealedException.php
 │   │   ├── ScaffoldFailureException.php
 │   │   ├── TargetFileExistsException.php
@@ -855,6 +858,9 @@ generator registry for `Configuration`.
 | 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
 | 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
 | 8942 | `RegistrySealedException` | Configuration | `afterFirstRead(GeneratorTarget $target)` |
+| 8943 | `ScaffoldToolchainUnavailableException` | Runtime | `bundledLockUnavailable()` |
+| 8944 | `ScaffoldSecurityUnavailableException` | Runtime | `bundledTemplateUnavailable()` |
+| 8945 | `LinkedDestinationException` | Conflict | `throughLink(string $path)` |
 
 A message never repeats what the person typed, nor a path (E-047): the
 target and the paths are typed data (`$target`, `$path`, `$directory`), and
@@ -868,7 +874,7 @@ after the message:
 
 `CliException` takes every failure of the package, and its `$errorCode` is a
 `CliCode`. `InvalidScaffoldRequestException` (8900–8904) and
-`ScaffoldFailureException` (8940–8942) are interfaces of their codes.
+`ScaffoldFailureException` (8940–8945) are interfaces of their codes.
 
 ## Upgrading from 5.0.0-rc.2 and 4.x
 

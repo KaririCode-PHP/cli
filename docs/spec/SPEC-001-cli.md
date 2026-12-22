@@ -56,7 +56,9 @@ application or an adapter package and bound in its container:
 `make:*` except `make:operation` run through `ScaffoldRunner`; `FileWriter`
 checks the whole batch before the first write and never overwrites without
 `--force` (ADR-005, ADR-008). `make:operation` creates its directory
-exclusively and never replaces an existing one.
+exclusively and never replaces an existing one. `new` also refuses to write
+through a symbolic link at its destination or below it (8945), with `--force`
+and in `--dry-run` too; links above the destination are followed (ADR-016).
 
 The migration and OpenAPI commands above are allowlisted delegates. They run
 the trusted application's `bin/console` in a child PHP process from the current
@@ -103,6 +105,9 @@ the family says who must act (Specification 4.8.1 §8.4).
 | 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
 | 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
 | 8942 | `RegistrySealedException` | Configuration | `afterFirstRead(GeneratorTarget $target)` |
+| 8943 | `ScaffoldToolchainUnavailableException` | Runtime | `bundledLockUnavailable()` |
+| 8944 | `ScaffoldSecurityUnavailableException` | Runtime | `bundledTemplateUnavailable()` |
+| 8945 | `LinkedDestinationException` | Conflict | `throughLink(string $path)` |
 
 Messages start with `[CLI_89xx]` and contain neither the input nor a path
 (E-047): the target and the paths are typed data, and
