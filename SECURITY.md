@@ -21,8 +21,8 @@ reproduction. Do not open a public issue.
 ## Supported versions
 
 Start with the [latest stable release](https://github.com/KaririCode-PHP/cli/releases/latest)
-when reporting a suspected issue. The v5.3.1 release is published; a tag
-alone does not establish a maintenance commitment. Older lines receive
+when reporting a suspected issue. A tag alone does not establish a
+maintenance commitment. Older lines receive
 security fixes only when explicitly listed as maintained in release notices.
 Report older affected versions if known; that is not a backport commitment.
 

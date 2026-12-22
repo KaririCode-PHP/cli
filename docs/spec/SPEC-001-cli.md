@@ -1,6 +1,6 @@
 # SPEC-001 — KaririCode\Cli
 
-**Version:** 5.0.0 · **Spec:** 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Version:** 5.4.0 · **Spec:** 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
 **Status:** Implemented; gates pass (QD-V480-COMPLIANCE)
 
 ## 1. Purpose

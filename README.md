@@ -224,7 +224,7 @@ kcli serve
 ```
 
 The generated `GET /books` route uses RestApi's responder through the
-container. The preset requires OpenAPI 3.1.2 or later in the 3.x line.
+container. The preset requires OpenAPI 3.1.4 or later in the 3.x line.
 With `kcli` 5.4 or later, run `kcli openapi:export --output=-` from the project
 directory to inspect the schema without writing a file. OpenAPI reads the same
 route registry as the application, not a parallel route list. On `kcli` 5.3,
