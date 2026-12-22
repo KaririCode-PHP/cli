@@ -10,7 +10,9 @@ use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
+use KaririCode\Console\Contract\Signalable;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\Signal;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 
 /**
@@ -19,16 +21,28 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * Preconditions: run from a trusted project root with Composer dependencies.
  * Thread-safety: each invocation owns one foreground server process.
  * Side effects: listens on loopback and writes server diagnostics to the terminal.
+ * A signal that ends kcli ends the server too; without ext-pcntl, as on
+ * Windows, only the terminal's Ctrl+C reaches both.
  * Example:
  *     kcli serve --port=8080
  *
- * References: ADR-016, ADR-019; PHP CLI development server manual.
+ * References: ADR-016, ADR-019; kariricode/console ADR-008 (signals); PHP CLI development server manual.
  * @see https://www.php.net/manual/en/features.commandline.webserver.php
  * @internal
  */
 #[AsCommand(name: 'serve', description: 'Start the local PHP development server')]
-final class ServeCommand implements Command
+final class ServeCommand implements Command, Signalable
 {
+    private const int POLL_MICROSECONDS = 100_000;
+
+    /** @var list<Signal> */
+    public array $subscribedSignals {
+        get => [Signal::Interrupt, Signal::Terminate, Signal::Hangup];
+    }
+
+    /** @var resource|null the server while it runs */
+    private mixed $server = null;
+
     public string $name {
         get => 'serve';
     }
@@ -80,12 +94,44 @@ final class ServeCommand implements Command
         $address = '127.0.0.1:' . $port;
         $output->writeln('Starting the development server at http://' . $address . ' (Ctrl+C to stop).');
         $process = proc_open(command: [PHP_BINARY, '-S', $address, '-t', 'public'], descriptor_spec: [STDIN, STDOUT, STDERR], pipes: $pipes);
-        if (!is_resource($process) || proc_close($process) !== 0) {
+        if (!is_resource($process) || $this->wait($process) !== 0) {
             $output->errorOutput->writeln('The development server exited with an error. See the PHP message above; if the port is in use, try kcli serve --port=8080.');
 
             return ExitCode::Failure;
         }
 
         return ExitCode::Success;
+    }
+
+    /** Passes the signal on to the server. False lets it end kcli as well, with the status a signal gives. */
+    #[\Override]
+    public function handleSignal(Signal $signal): bool
+    {
+        if (is_resource($this->server)) {
+            proc_terminate($this->server, $signal->pcntlConstant());
+        }
+
+        return false;
+    }
+
+    /**
+     * The exit code of the server. proc_close() alone would wait inside PHP,
+     * where no signal handler runs, and kcli could not be stopped.
+     *
+     * @param resource $process
+     */
+    private function wait(mixed $process): int
+    {
+        $this->server = $process;
+
+        try {
+            while (proc_get_status($process)['running']) {
+                usleep(self::POLL_MICROSECONDS);
+            }
+        } finally {
+            $this->server = null;
+        }
+
+        return proc_close($process);
     }
 }

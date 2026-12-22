@@ -257,7 +257,8 @@ kcli serve --port=8080
 ```
 
 This runs PHP's development server on `127.0.0.1` only, with `public/`
-as the document root. Stop it with Ctrl+C. It is not a production server.
+as the document root. Stop it with Ctrl+C; a signal that ends kcli, such as
+the `kill` of a script, ends the server too. It is not a production server.
 Existing projects can keep using their `composer serve` script.
 
 ### `add` and `remove` — Packages and their recipes

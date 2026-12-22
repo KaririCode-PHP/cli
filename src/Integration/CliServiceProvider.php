@@ -91,7 +91,7 @@ final class CliServiceProvider implements ServiceProvider
     /** Standalone application for bin/kcli; adapters come from $container when given. */
     public static function buildApplication(?BindableContainer $container = null): Application
     {
-        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.4.0');
+        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.5.0');
 
         foreach (self::commands($container) as $command) {
             $application->add($command);
