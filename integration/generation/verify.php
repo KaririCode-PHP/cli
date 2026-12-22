@@ -170,6 +170,54 @@ function verifyEnvironment(string $project): void
     }
 }
 
+/** A command that cannot be built, as one whose database is away, fails alone. */
+function verifyConsole(string $project): void
+{
+    $package = $project . '/config/packages/generation-console-proof.php';
+    check(!file_exists($package), 'Unexpected preexisting console fixture.');
+    $console = static function (string $arguments) use ($project): array {
+        exec('cd ' . escapeshellarg($project) . ' && ' . escapeshellarg(PHP_BINARY) . ' bin/console ' . $arguments . ' 2>&1', $lines, $status);
+
+        return [$status, implode("\n", $lines)];
+    };
+
+    try {
+        file_put_contents($package, <<<'PHP'
+        <?php
+
+        use KaririCode\Console\Attribute\AsCommand;
+        use KaririCode\Console\Contract\Command;
+        use KaririCode\Console\Contract\Input;
+        use KaririCode\Console\Contract\InputDefinition;
+        use KaririCode\Console\Contract\Output;
+        use KaririCode\Console\Enum\ExitCode;
+
+        #[AsCommand(name: 'fixture:away', description: 'Needs a server that is away', aliases: ['away'])]
+        final class GenerationConsoleProof implements Command
+        {
+            public string $name { get => 'fixture:away'; }
+            public string $description { get => 'Needs a server that is away'; }
+            public function __construct() { throw new RuntimeException('the server is away'); }
+            public function configure(InputDefinition $definition): void {}
+            public function execute(Input $input, Output $output): ExitCode { return ExitCode::Success; }
+        }
+
+        return static fn (): array => ['commands' => [GenerationConsoleProof::class]];
+        PHP);
+
+        [$status, $said] = $console('list');
+        check($status === 0 && str_contains($said, 'fixture:away') && str_contains($said, 'Needs a server that is away'), "Expected list to name every command, got $status: $said");
+        [$status, $said] = $console('container:compile');
+        check($status === 0, "Expected another command to run, got $status: $said");
+        unlink($project . '/var/cache/container.php');
+        [$status, $said] = $console('away');
+        check($status === 1 && str_contains($said, '[CN_9002]') && !str_contains($said, 'Stack trace'), "Expected the command to fail alone, got $status: $said");
+        echo "Generated console verified with a command that cannot be built.\n";
+    } finally {
+        unlink($package);
+    }
+}
+
 function verifyErrorResponse(string $project): void
 {
     $routes = $project . '/config/routes.php';
@@ -426,6 +474,7 @@ function verify(array $arguments, string $work): void
     verifyScaffoldMutation($project, $work);
     verifyQuality($project, $work);
     verifyEnvironment($project);
+    verifyConsole($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
 }
@@ -476,6 +525,7 @@ function verifyApi(string $work, bool $update = false): void
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
     verifyEnvironment($project);
+    verifyConsole($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
 }

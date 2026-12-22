@@ -1,6 +1,6 @@
 # ADR-016 — `kcli new` Creates an Application That Runs
 
-**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment)
+**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment; commands built when they run)
 **Date:** 2026-12-18
 
 ## Context
@@ -88,6 +88,19 @@ default                      of the file of config/packages/ that asks
   like the process to the next boot, and to another application in it.
 - A value that is set and wrong is not replaced: `APP_ENV=prod` and an empty
   `APP_ENV` stop the boot, in the process as in `.env`.
+
+### Amendment — 2026-12-22: a command is built when it runs
+
+`bin/console` built every command before it ran one. The migration commands of
+kariricode/orm open the connection when they are built, so with the database
+away, or without its driver, no command worked: not `list`, not
+`container:compile`, which a container image runs while it is built.
+
+`bin/console` now reads the name, the description and the aliases that a class
+declares in `#[AsCommand]`, and builds the command when it runs. The console
+reports the failure of that one and exits with 1. A command that declares no
+attribute, such as the console edge that `make:flow` writes, is built at once,
+because only the object knows its name.
 
 ## Consequences
 

@@ -4,7 +4,7 @@
     ".php-cs-fixer.dist.php": "4d8eae7445e4865d5b60e7dab7348df229c138ebc442d6930603e6eba2700b7d",
     "README.md": "c2d8ef172bddabe06910e4d05b1547990c4502cd3ad9f291680b17947677cdc7",
     "SECURITY.md": "476c1ba81724e5e30b4829acc006acec91d0be30cde07701feda6303c67d0316",
-    "bin/console": "5bdf31f30854f3075c0c7029bbe9ddd5585a18697041c829dfcbb90235f31da2",
+    "bin/console": "c2ab32a3ad4f11eae22ecaa5442f8daaeb34fde4fc04c6f705a257f3ab78a971",
     "bin/security-check": "e493335040425c70ff93ccbe03c2235093e9766da59ff76b13894f954488ae07",
     "composer.json": "adde1814c4d61d4994dff7d9a0f336b6da515ac66902bc22cd969ae023aba00c",
     "config/commands.php": "291c7c979db776e7ded5d5b43d31b1151c4bf308a3211faa86e7f82bd65a8fc7",
