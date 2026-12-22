@@ -4,104 +4,88 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.4.0] — 2026-12-22
+
+### Added
+
 - `kcli new` writes an application whose services are the classes of `src/`
   with `#[Singleton]`, `#[Scoped]` or `#[Transient]`, compiled on deployment by
   `php bin/console container:compile` (ADR-026). It requires
   kariricode/dependency-injection 5.2 and kariricode/class-discovery 3.2.
-
-- Scope AST E-001 checks to an explicitly declared domain namespace with
-  `check:arfa --engine=ast --domain-namespace=...`. Invalid or unmatched
-  scopes cannot produce a clean verdict; other checks still scan all
-  sources. JSON identifies static evidence separately from behavioral
-  conformance.
-
-- Keep generated resource data inside the project for absolute output paths
-  that point into it, even when the directory depth differs from the default.
-- Validate an existing recipe lock before `kcli add` can install a package or
-  apply its recipe.
-
-- Generate a password example that satisfies the inferred minimum length in
-  Flow smoke tests, including the HTTP and console examples.
-
-- Add opt-in `check:arfa --engine=ast` using KaririCode Parser 5.0.1+ for
-  eight source rules. Missing support fails closed; the default is unchanged.
-  Inspect attached docblocks and declared parameter types without mistaking
-  fenced examples, return types or comments for findings.
-
-- `check:arfa` rejects incomplete or inconsistent static results before filtering
-  displayed findings. JSON keeps one response object without a false clean verdict.
-- Align the main CI workflow with the generation matrix’s pinned DevKit,
-  so `spec:check` uses Specification 4.8.1.
-
-- Require OpenAPI 3.1.4 or newer for the API preset and verify full mutation
-  for both unmodified generated applications in the generation matrix.
-
-### Tests
-
-- Lock the documented field types, scaffold options, security template outputs
-  and container inspection summaries with behavioral tests.
-
-- Cover inspection through a selected project adapter and pin the labels and
-  default paths exposed by all generator targets.
-
-- Verify that the API preset copies both package recipes and records their installed
-  versions and file digests. Check that an empty scaffold cannot publish a project.
-
-- Reconcile the generated subscription console with the HTTP contract, and
-  verify the catalog response and its exported OpenAPI operation.
-
-### Added
-
+- `kcli openapi:export` runs the application's OpenAPI recipe command, preserving
+  its options, stdin, stdout, stderr and exit status, without introducing an
+  OpenAPI runtime dependency into the CLI.
+- `check:arfa --engine=ast` runs the 15 built-in checks on the syntax tree of
+  KaririCode Parser 5.0.1 or later. It reads attached docblocks and declared
+  parameter types, so fenced examples, return types and comments are not
+  findings. Without the parser the result is incomplete; the default engine is
+  unchanged.
+- `check:arfa --engine=ast --domain-namespace=...` limits the E-001 checks to an
+  explicitly declared domain namespace. Invalid or unmatched scopes cannot
+  produce a clean verdict; other checks still scan all sources.
 - New minimal and API projects can run mutation testing with the pinned DevKit
   toolchain. The generated Infection configuration includes all application
   source and sets both mutation score floors to 80%; generation alone does not
   attest that either floor has been reached.
 
-### Security
+### Changed
 
-- Resolve generated ASVS gate inputs from a trusted runner directory by default,
-  with digest-only overrides for default paths and complete pairs for custom paths.
-- Generate review-only examples for providers, policy and the trusted runner environment.
+- `check:arfa` reports a clean scan as `NO STATIC VIOLATIONS DETECTED`; it said
+  `COMPLIANT`. JSON identifies static evidence separately from behavioral
+  conformance (`assessment_scope`, `behavioral_conformance`). A script that
+  compares the old status must change; the exit code of a clean scan is still 0.
+- Generate the business stage separately from preparation and transport
+  composition. New starters resolve the generated HTTP and console adapters
+  from the same registered flow; existing generated files stay untouched.
+- Require OpenAPI 3.1.4 or newer for the API preset.
+
+### Security
 
 - Generated applications include a mandatory ASVS security entry point
   (`composer security`), a fail-closed test and a security guide. Missing
   owner policy or provider evidence blocks the check; no level is claimed
   by generation alone.
-
-### Security
-
+- Resolve generated ASVS gate inputs from a trusted runner directory by default,
+  with digest-only overrides for default paths and complete pairs for custom paths.
+  Review-only examples cover the providers, the policy and the environment of
+  the trusted runner.
 - New HTTP scaffolds log the exception type, never the raw message or stack.
   Reuse a configured PSR-3 logger when available and preserve a generic
   Problem Details response if the log sink fails. Existing apps are unchanged.
 
 ### Fixed
 
-- Generate root Psalm and PER Coding Style configuration and fail PHPUnit on
-  notices and deprecations in both project presets. Bundle a reproducible
-  DevKit lock and audit the application and toolchain dependencies in the
-  generation matrix.
-
-## [5.4.0] — 2026-12-19
-
-### Added
-
-- `kcli openapi:export` runs the application's OpenAPI recipe command, preserving
-  its options, stdin, stdout, stderr and exit status, without introducing an
-  OpenAPI runtime dependency into the CLI.
-
-### Changed
-
-- Generate the business stage separately from preparation and transport
-  composition. New starters resolve the generated HTTP and console adapters
-  from the same registered flow; existing generated files stay untouched.
-
-### Fixed
-
-- Generate REST resources that pass strict static analysis without weakening the
-  runtime checks on decoded data or HTTP query parameters.
+- `check:arfa` rejects incomplete or inconsistent static results before filtering
+  displayed findings. A tree without PHP files, which used to pass, and a tree
+  with a file that does not parse are `INCOMPLETE` and exit 1.
 - `check:ecosystem` no longer treats malformed or empty KaririCode locks as
   successful. Lock errors requested with `--json` are emitted as one JSON
   object. Established graph output and the `orders-v1` profile are unchanged.
+- Validate an existing recipe lock before `kcli add` can install a package or
+  apply its recipe.
+- Generate REST resources that pass strict static analysis without weakening the
+  runtime checks on decoded data or HTTP query parameters.
+- Keep generated resource data inside the project for absolute output paths
+  that point into it, even when the directory depth differs from the default.
+- Generate root Psalm and PER Coding Style configuration and fail PHPUnit on
+  notices and deprecations in both project presets. Bundle a reproducible
+  DevKit lock.
+- Generate a password example that satisfies the inferred minimum length in
+  Flow smoke tests, including the HTTP and console examples.
+- Reconcile the generated subscription console with the HTTP contract.
+
+### Tests
+
+- The generation matrix verifies full mutation for both unmodified generated
+  applications, audits their application and toolchain dependencies, and
+  verifies the catalog response and its exported OpenAPI operation.
+- Lock the documented field types, scaffold options, security template outputs,
+  container inspection summaries, generator labels and default paths with
+  behavioral tests, and cover inspection through a selected project adapter.
+- Verify that the API preset copies both package recipes and records their installed
+  versions and file digests, and that an empty scaffold cannot publish a project.
+- Align the main CI workflow with the generation matrix's pinned DevKit,
+  so `spec:check` uses Specification 4.8.1.
 
 ## [5.3.1] — 2026-12-19
 

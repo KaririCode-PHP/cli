@@ -22,12 +22,17 @@
 | [ADR-012](adr/ADR-012-documentation-and-generated-code.md) | Documentation Elements, Generated Code and No Ambient Time | Accepted |
 | [ADR-013](adr/ADR-013-toolchain-through-kcode.md) | Quality Gate through KaririCode Devkit, with the Root Configs | Accepted |
 | [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
+| [ADR-015](adr/ADR-015-flows-instead-of-operations.md) | Generate Flows, not Starter Operations | Accepted (5.1.0) |
+| [ADR-016](adr/ADR-016-new-application.md) | `kcli new` Creates an Application That Runs | Accepted (5.1.0) |
+| [ADR-017](adr/ADR-017-recipes-add-and-remove.md) | Recipes: `kcli add` and `kcli remove` | Accepted (5.1.0) |
+| [ADR-018](adr/ADR-018-make-resource.md) | `make:resource`: REST Resources on kariricode/rest-api | Accepted (5.1.0) |
 | [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed |
 | [ADR-020](adr/ADR-020-local-development-server.md) | One Local Development Server Command | Proposed |
 | [ADR-021](adr/ADR-021-read-only-environment-check.md) | Check the Workstation Without Running Its Tools | Proposed |
 | [ADR-022](adr/ADR-022-publish-after-composer-install.md) | Publish Only After Opt-In Installation Succeeds | Proposed |
 | [ADR-023](adr/ADR-023-initialize-git-in-staging.md) | Initialize Git in the Staging Directory | Proposed |
 | [ADR-024](adr/ADR-024-api-preset-from-package-recipes.md) | Build the API Preset From Package Recipes | Proposed |
+| [ADR-025](adr/ADR-025-generated-quality-toolchain.md) | Version the Generated Application's Quality Toolchain | Proposed |
 | [ADR-026](adr/ADR-026-services-declared-with-attributes.md) | Services Declared With Attributes in a New Application | Accepted |
 
 ## Quality and security
