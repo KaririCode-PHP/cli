@@ -1,6 +1,6 @@
 # ADR-016 — `kcli new` Creates an Application That Runs
 
-**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination)
+**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment)
 **Date:** 2026-12-18
 
 ## Context
@@ -63,6 +63,31 @@ plan; a staged creation (ADR-022) already refused a linked destination.
 
 PHP cannot open a file without following links, so a link that another process
 creates between the check and the write is not seen.
+
+### Amendment — 2026-12-22: the environment
+
+The generated bootstrap read `.env` alone. Without that file, which is how a
+container runs, `APP_ENV` and `DATABASE_URL` of the process were ignored: the
+application ran in production on `var/app.sqlite`. With it, a variable that
+both defined stopped the boot (`ENV_2711`), and so did a second boot in the
+same process, because the first had copied `.env` into `$_ENV`.
+
+`config/container.php` now composes the two resolvers that exist:
+
+```
+SystemEnvironmentResolver    $_ENV, $_SERVER, getenv(): the process
+DotenvEnvironmentResolver    what .env holds
+default                      of the file of config/packages/ that asks
+```
+
+- `CompositeEnvironmentResolver` and `SystemEnvironmentResolver` come from
+  kariricode/configurator, which the application now requires.
+- `.env` is loaded with `SkipExisting`, so `${NAME}` inside it also takes the
+  value of the process.
+- `.env` is not copied to `$_ENV`, `$_SERVER` or `getenv()`. A copy would look
+  like the process to the next boot, and to another application in it.
+- A value that is set and wrong is not replaced: `APP_ENV=prod` and an empty
+  `APP_ENV` stop the boot, in the process as in `.env`.
 
 ## Consequences
 

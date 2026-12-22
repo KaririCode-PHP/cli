@@ -83,6 +83,21 @@ final class ProjectGeneratorTest extends TestCase
         }
     }
 
+    /** integration/generation/verify-environment.php boots it. */
+    #[Test]
+    public function aVariableOfTheProcessComesBeforeTheOneOfTheFile(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $files   = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $content = array_column(array_map(static fn(GeneratedFile $file): array => [$file->label, $file->content], $files), 1, 0);
+
+            self::assertStringContainsString('$environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));', $content['Container']);
+            self::assertStringContainsString('new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false)', $content['Container']);
+            self::assertStringContainsString('"kariricode/configurator": "^7.0"', $content['Composer manifest']);
+            self::assertStringContainsString('## Environment', $content['Read me']);
+        }
+    }
+
     #[Test]
     public function theManifestNamesThePackageAndRequiresTheFramework(): void
     {

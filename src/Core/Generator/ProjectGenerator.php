@@ -343,29 +343,37 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
-        {{subscribe-provider-import}}use KaririCode\Contract\DI\ServiceProvider;
+        {{subscribe-provider-import}}use KaririCode\Configurator\Core\Environment\CompositeEnvironmentResolver;
+        use KaririCode\Configurator\Core\Environment\SystemEnvironmentResolver;
+        use KaririCode\Contract\DI\ServiceProvider;
         use KaririCode\Contract\Environment\EnvironmentResolver;
         use KaririCode\Contract\Inspection\PropertyChangeApplier;
         use KaririCode\Contract\Inspection\PropertyInspector;
         use KaririCode\DependencyInjection\Integration\Console\CompileContainerCommand;
         use KaririCode\DependencyInjection\Integration\DiscoveredContainer;
         use KaririCode\Dotenv\Dotenv;
+        use KaririCode\Dotenv\Enum\LoadMode;
         use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
+        use KaririCode\Dotenv\ValueObject\DotenvConfiguration;
         use KaririCode\Framework\Core\Application\Application;
         use KaririCode\Framework\Core\Discovery\PackageManifest;
         use KaririCode\Framework\Enum\Environment;
         use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
         use KaririCode\PropertyInspector\Core\ReflectionPropertyInspector;
 
-        // The services of the application: .env first, then one file per package
-        // in config/packages/ (kcli add writes it, kcli remove deletes it), each
-        // returning its providers, commands and HTTP middleware, then the
+        // The services of the application: the environment, then one file per
+        // package in config/packages/ (kcli add writes it, kcli remove deletes it),
+        // each returning its providers, commands and HTTP middleware, then the
         // classes of src/ with #[Singleton], #[Scoped] or #[Transient], and the
         // providers that the installed packages declare in their composer.json.
         $root = dirname(__DIR__);
-        $dotenv = new Dotenv($root);
+
+        // A variable comes from the process, then from .env, then from the default
+        // of whoever reads it. What .env holds stays in $dotenv, out of $_ENV and
+        // $_SERVER, so a second boot in this process reads the file again.
+        $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
         $dotenv->safeLoad();
-        $environment = new DotenvEnvironmentResolver($dotenv);
+        $environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));
 
         $providers = [{{subscribe-provider}}];
         $commands = [CompileContainerCommand::class];
@@ -495,6 +503,25 @@ final readonly class ProjectGenerator
         }
 
         JSON;
+
+    private const string ENVIRONMENT_README = <<<'MD'
+        ## Environment
+
+        A variable comes from the process, then from `.env`, then from the default
+        that each file of `config/packages/` gives. On a server, set it in the
+        process; `.env` is for development, and Git ignores it.
+
+        ```bash
+        cp .env.example .env
+        php bin/console list                     # APP_ENV of .env
+        APP_ENV=production php bin/console list  # of the process, whatever .env says
+        ```
+
+        Without `APP_ENV` the application runs in production. A value that is not
+        `local`, `testing`, `staging` or `production` stops the boot. The values of
+        `.env` do not reach `$_ENV` or `getenv()`: read them through the
+        `EnvironmentResolver` that a file of `config/packages/` receives.
+        MD;
 
     private const string MUTATION_README = <<<'MD'
         ## Mutation testing
@@ -631,7 +658,7 @@ final readonly class ProjectGenerator
         | `config/routes.php`, `config/commands.php` | Which edges the application serves |
         | `config/http.php` | The HTTP pipeline: Problem Details, the middleware of the packages, then the router |
         | `public/index.php`, `bin/console` | The HTTP and console entries |
-        | `config/container.php`, `config/packages/` | The services: `.env`, then one file per package that kcli add installed |
+        | `config/container.php`, `config/packages/` | The services: the environment, then one file per package that kcli add installed |
         | `tests/Flow/SubscribeFlowTest.php` | The flow and both edges, on the real packages |
         | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and 404 |
 
@@ -674,6 +701,7 @@ final readonly class ProjectGenerator
     private const array REQUIRE = [
         'php'                             => '^8.4',
         'kariricode/class-discovery'      => '^3.2',
+        'kariricode/configurator'         => '^7.0',
         'kariricode/console'              => '^7.0',
         'kariricode/dependency-injection' => '^5.2',
         'kariricode/dotenv'               => '^5.1',
@@ -719,7 +747,7 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, '.php-cs-fixer.dist.php'), content: self::CODING_STYLE, label: 'PER coding style configuration'),
             new GeneratedFile(path: self::path($directory, '.env.example'), content: "# Copy to .env to change these; kcli add documents the variables of each package here.\nAPP_ENV=local\n", label: 'Environment example'),
             new GeneratedFile(path: self::path($directory, '.gitignore'), content: "/vendor/\n/.env\n/.env.*\n!/.env.example\n/var/*\n!/var/.gitkeep\n/.kcode/\n/.phpunit.cache/\n/.php-cs-fixer.cache\n", label: 'Git ignore list'),
-            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . self::MUTATION_README . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
+            new GeneratedFile(path: self::path($directory, 'README.md'), content: str_replace('{{name}}', $name, rtrim($readme) . "\n\n" . self::ENVIRONMENT_README . "\n\n" . self::MUTATION_README . "\n\n" . ProjectSecurityTemplates::README), label: 'Read me'),
         ];
     }
 

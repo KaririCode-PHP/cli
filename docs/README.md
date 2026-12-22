@@ -23,7 +23,7 @@
 | [ADR-013](adr/ADR-013-toolchain-through-kcode.md) | Quality Gate through KaririCode Devkit, with the Root Configs | Accepted |
 | [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
 | [ADR-015](adr/ADR-015-flows-instead-of-operations.md) | Generate Flows, not Starter Operations | Accepted (5.1.0) |
-| [ADR-016](adr/ADR-016-new-application.md) | `kcli new` Creates an Application That Runs | Accepted (5.1.0); amended 2026-12-22 (links in the destination) |
+| [ADR-016](adr/ADR-016-new-application.md) | `kcli new` Creates an Application That Runs | Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment) |
 | [ADR-017](adr/ADR-017-recipes-add-and-remove.md) | Recipes: `kcli add` and `kcli remove` | Accepted (5.1.0) |
 | [ADR-018](adr/ADR-018-make-resource.md) | `make:resource`: REST Resources on kariricode/rest-api | Accepted (5.1.0) |
 | [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed; implemented in part |

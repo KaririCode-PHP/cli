@@ -4,6 +4,27 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- **An application of `kcli new` reads the environment of the process**, and
+  then `.env`. It read `.env` alone: in a container without that file,
+  `APP_ENV` and `DATABASE_URL` were ignored and the application ran in
+  production on `var/app.sqlite`. With the file, a variable that both defined
+  stopped the boot, and so did a second boot in the same process (ADR-016).
+  It requires kariricode/configurator ^7.0.
+
+  An application created before needs three lines in `config/container.php`,
+  after `composer require kariricode/configurator:^7.0`:
+
+  ```php
+  $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
+  $dotenv->safeLoad();
+  $environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));
+  ```
+
+  Code that reads `$_ENV` or `$_SERVER` for a value of `.env` must ask the
+  `EnvironmentResolver` instead.
+
 ## [5.5.0] — 2026-12-22
 
 ### Changed
