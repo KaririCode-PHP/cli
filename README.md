@@ -283,9 +283,15 @@ still holds what was written (`--force` deletes it anyway) and a directory
 only when nothing but its `.gitkeep` is left. Every path of a recipe is
 relative and stays inside the package and the application.
 
-`kcli add` changes the application whole or not at all. Composer first works
-the command out in a copy of the manifest: when a file of the recipe exists
-(`--force` replaces it) or the package cannot be installed, nothing changes.
+Both commands change the application whole or not at all. Composer first
+works the command out in a copy of the manifest, and nothing changes when:
+
+- a file of the recipe exists (`kcli add --force` replaces it);
+- a file that would stay in `bin/`, `config/`, `public/` or `src/` names a
+  class of the package, such as settings you edited in `config/packages/`;
+  `kcli remove` lists those files, and `--force` removes the package anyway;
+- the package cannot be installed, or another one requires it.
+
 When a later step fails, or you press Ctrl+C, kcli puts the files back and
 runs `composer install`.
 
@@ -869,6 +875,7 @@ generator registry for `Configuration`.
 | 8943 | `ScaffoldToolchainUnavailableException` | Runtime | `bundledLockUnavailable()` |
 | 8944 | `ScaffoldSecurityUnavailableException` | Runtime | `bundledTemplateUnavailable()` |
 | 8945 | `LinkedDestinationException` | Conflict | `throughLink(string $path)` |
+| 8946 | `PackageInUseException` | Conflict | `byFiles(array $files)` |
 
 A message never repeats what the person typed, nor a path (E-047): the
 target and the paths are typed data (`$target`, `$path`, `$directory`), and
@@ -919,7 +926,7 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 63 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The 64 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 

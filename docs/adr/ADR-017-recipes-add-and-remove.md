@@ -1,6 +1,6 @@
 # ADR-017 — Recipes: `kcli add` and `kcli remove`
 
-**Status:** Accepted (5.1.0); amended 2026-12-22 (`add` whole or not at all)
+**Status:** Accepted (5.1.0); amended 2026-12-22 (`add` and `remove` whole or not at all; a package in use)
 **Date:** 2026-12-18
 
 ## Context
@@ -61,6 +61,32 @@ Reading the recipe from Packagist was not chosen: it knows neither private
 nor path repositories. Neither was `composer require --no-install` in the
 application: a process killed in between would leave the manifest changed.
 
+### Amendment — 2026-12-22: `remove` refuses a package in use
+
+`kcli remove` kept a file that had changed and removed the package all the
+same. config/container.php reads every file of config/packages/ at every
+boot, so an edited config/packages/orm.php stopped the application with a
+class that no longer existed. When `composer remove` failed, the recipe was
+already reverted.
+
+- Composer works the removal out in a copy of the manifest, as for `add`.
+  A package that another one requires stops the command there.
+- The namespaces of autoload.psr-4 that nothing would provide any more are
+  looked for in the code of bin/, config/, public/ and src/, without the
+  files that go with the recipe. A file that names one stops the command
+  with `PackageInUseException` (8946), which lists the files. `--force`
+  removes the package anyway and prints the files that still use it.
+- A file that changed and does not name the package, such as the messages of
+  kariricode/i18n in lang/, is kept, as before.
+- The recipe is reverted first and the package removed after it, so a script
+  that Composer runs finds no settings of a package that is gone. When
+  something fails, `PackageChange` puts everything back.
+
+Refusing any file that had changed was not chosen: the messages of
+kariricode/i18n are there to be edited, and `--force` would delete them. A
+class that reaches the application in another way (`classmap`, `files`, a
+name in a string) is not seen.
+
 ## Consequences
 
 - `kcli add orm` and `php bin/console migrate` work with no step by hand.
@@ -69,7 +95,7 @@ application: a process killed in between would leave the manifest changed.
 - A recipe cannot edit PHP code of the application, only add files; what a
   package plugs in goes through `config/packages/`.
 - kcli removes only what it can prove it wrote, so an edited file survives
-  `kcli remove`.
+  `kcli remove`, or stops it when it uses the package.
 
 ## Alternatives Considered
 

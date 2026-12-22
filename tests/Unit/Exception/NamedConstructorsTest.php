@@ -12,6 +12,7 @@ use KaririCode\Cli\Exception\InvalidClassNameException;
 use KaririCode\Cli\Exception\InvalidFieldDefinitionException;
 use KaririCode\Cli\Exception\InvalidNamespaceException;
 use KaririCode\Cli\Exception\LinkedDestinationException;
+use KaririCode\Cli\Exception\PackageInUseException;
 use KaririCode\Cli\Exception\RegistrySealedException;
 use KaririCode\Cli\Exception\TargetFileExistsException;
 use KaririCode\Cli\Exception\WriteFailedException;
@@ -55,6 +56,7 @@ final class NamedConstructorsTest extends TestCase
         yield 'WriteFailedException::fileNotWritten' => [static fn(): CliException => WriteFailedException::fileNotWritten(path: 'src/Domain/Entity/User.php'), CliCode::WriteFailed, Runtime::class, '[CLI_8941] The target file could not be written.', ['path' => 'src/Domain/Entity/User.php']];
         yield 'RegistrySealedException::afterFirstRead' => [static fn(): CliException => RegistrySealedException::afterFirstRead(target: GeneratorTarget::Middleware), CliCode::RegistrySealed, Configuration::class, '[CLI_8942] The generator registry is sealed; register the Middleware generator before its first read.', ['target' => GeneratorTarget::Middleware]];
         yield 'LinkedDestinationException::throughLink' => [static fn(): CliException => LinkedDestinationException::throughLink(path: '/app/src'), CliCode::LinkedDestination, Conflict::class, '[CLI_8945] The files would be written through a symbolic link; remove the link or pass the real directory.', ['path' => '/app/src']];
+        yield 'PackageInUseException::byFiles' => [static fn(): CliException => PackageInUseException::byFiles(files: ['config/packages/orm.php']), CliCode::PackageInUse, Conflict::class, '[CLI_8946] Files of the application use the package, so nothing changed; take it out of them, or pass --force to remove it anyway.', ['files' => ['config/packages/orm.php']]];
     }
 
     /**

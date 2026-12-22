@@ -69,6 +69,14 @@ All notable changes to this package are documented here. The format follows [Kee
   checks the recipe before anything changes; when a later step fails, or a
   signal arrives, it puts the files back and runs `composer install`
   (ADR-017).
+- **`kcli remove` refuses a package that the application still uses.** It
+  kept edited settings of `config/packages/` and removed the package they
+  name, and the application no longer started. Files of `bin/`, `config/`,
+  `public/` and `src/` that name a class of the package now stop the command
+  before anything changes (`PackageInUseException`, 8946); `--force` removes
+  the package anyway and lists them. A package that another one requires
+  also stops it there, and a failure of Composer puts the recipe back
+  (ADR-017).
 
 ## [5.5.0] — 2026-12-22
 
