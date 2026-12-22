@@ -26,14 +26,14 @@
 | [ADR-016](adr/ADR-016-new-application.md) | `kcli new` Creates an Application That Runs | Accepted (5.1.0) |
 | [ADR-017](adr/ADR-017-recipes-add-and-remove.md) | Recipes: `kcli add` and `kcli remove` | Accepted (5.1.0) |
 | [ADR-018](adr/ADR-018-make-resource.md) | `make:resource`: REST Resources on kariricode/rest-api | Accepted (5.1.0) |
-| [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed |
-| [ADR-020](adr/ADR-020-local-development-server.md) | One Local Development Server Command | Proposed |
-| [ADR-021](adr/ADR-021-read-only-environment-check.md) | Check the Workstation Without Running Its Tools | Proposed |
-| [ADR-022](adr/ADR-022-publish-after-composer-install.md) | Publish Only After Opt-In Installation Succeeds | Proposed |
-| [ADR-023](adr/ADR-023-initialize-git-in-staging.md) | Initialize Git in the Staging Directory | Proposed |
-| [ADR-024](adr/ADR-024-api-preset-from-package-recipes.md) | Build the API Preset From Package Recipes | Proposed |
-| [ADR-025](adr/ADR-025-generated-quality-toolchain.md) | Version the Generated Application's Quality Toolchain | Proposed |
-| [ADR-026](adr/ADR-026-services-declared-with-attributes.md) | Services Declared With Attributes in a New Application | Accepted |
+| [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed; implemented in part |
+| [ADR-020](adr/ADR-020-local-development-server.md) | One Local Development Server Command | Accepted (5.3.0) |
+| [ADR-021](adr/ADR-021-read-only-environment-check.md) | Check the Workstation Without Running Its Tools | Accepted (5.3.0) |
+| [ADR-022](adr/ADR-022-publish-after-composer-install.md) | Publish Only After Opt-In Installation Succeeds | Accepted (5.3.0) |
+| [ADR-023](adr/ADR-023-initialize-git-in-staging.md) | Initialize Git in the Staging Directory | Accepted (5.3.0) |
+| [ADR-024](adr/ADR-024-api-preset-from-package-recipes.md) | Build the API Preset From Package Recipes | Accepted (5.3.0); amended 2026-12-22 (OpenAPI 3.1.4) |
+| [ADR-025](adr/ADR-025-generated-quality-toolchain.md) | Version the Generated Application's Quality Toolchain | Accepted (5.4.0) |
+| [ADR-026](adr/ADR-026-services-declared-with-attributes.md) | Services Declared With Attributes in a New Application | Accepted (5.4.0) |
 
 ## Quality and security
 - [Competitive scorecard](competitive-scorecard.md): project creation baseline and proof required per capability.

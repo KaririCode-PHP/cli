@@ -1,6 +1,6 @@
 # ADR-025 — Version the Generated Application's Quality Toolchain
 
-**Status:** Proposed
+**Status:** Accepted (5.4.0)
 **Date:** 2026-12-19
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-019 — Compose Projects and Verify the Generated Tree
 
-**Status:** Proposed for the project-generation program; Phase 0 only changes verification
+**Status:** Proposed; implemented in part. ADR-022, ADR-023 and ADR-024 (5.3.0) cover the staged publication, the Git step and the API preset. The project plan with its conflict rules, saved preferences and the web and worker presets are not implemented
 **Date:** 2026-12-19
 
 ## Context
