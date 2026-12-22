@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.5.0] — 2026-12-22
+
 ### Changed
 
 - kcli installs next to kariricode/console 7.0 as well as 6.1
@@ -15,6 +17,13 @@ All notable changes to this package are documented here. The format follows [Kee
   versions; `composer require kariricode/console:^7.0 kariricode/framework:^6.4 -W`
   moves it. Console 7 refuses a `console` setting of the wrong type instead
   of ignoring it.
+
+### Fixed
+
+- `kcli serve` stops the PHP server when a signal ends it. After a `kill`, or
+  when the terminal closed, kcli ended and its server stayed on the port; the
+  next `kcli serve` could not start, or the old server answered in its place.
+  It needs ext-pcntl; on Windows nothing changes.
 
 ## [5.4.0] — 2026-12-22
 
