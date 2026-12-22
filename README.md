@@ -178,7 +178,7 @@ installs it:
 | `composer.json` | `app/hello-api`, kariricode/framework 6.3 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
 | `public/index.php`, `config/http.php` | HTTP entry and pipeline: framework `HttpKernel`, `ProblemDetailsMiddleware` as the error boundary, `RouterRequestHandler` |
 | `bin/console` | Console entry: the commands of `config/commands.php` and of the packages in `config/packages/` |
-| `config/container.php`, `config/packages/`, `.env.example` | The services: `.env` through kariricode/dotenv, one file per package that `kcli add` installed, the providers that packages declare, booted by the framework's `Application` |
+| `config/container.php`, `config/packages/`, `.env.example` | The services: `.env` through kariricode/dotenv, one file per package that `kcli add` installed, the classes of `src/` with a DI attribute (compiled by `php bin/console container:compile`), the providers that packages declare, booted by the framework's `Application` |
 | `config/routes.php`, `config/commands.php` | One line per edge the application serves, plus `GET /health` |
 | `src/Flow/Subscribe/`, `tests/Flow/SubscribeFlowTest.php` | A first flow from `make:flow`: email and name in, trimmed and validated, `POST /subscriptions` and `subscribe` |
 | `tests/ApplicationTest.php` | The whole HTTP pipeline: health check and a 404 as Problem Details |

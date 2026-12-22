@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Generator;
 use KaririCode\Cli\Contract\Generator;
 use KaririCode\Cli\Core\Generator\FlowGenerator;
 use KaririCode\Cli\Core\Generator\ProjectGenerator;
+use KaririCode\Cli\Enum\ProjectPreset;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -64,6 +65,22 @@ final class ProjectGeneratorTest extends TestCase
         $byLabel = array_column($files, 'content', 'label');
         self::assertStringNotContainsString('SubscribeFlowProvider', $byLabel['Container']);
         self::assertStringContainsString('SubscribeConsole::create()', $byLabel['Commands']);
+    }
+
+    #[Test]
+    public function theContainerFindsTheServicesOfTheApplicationOrReadsThemCompiled(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $files     = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $content   = array_column(array_map(static fn(GeneratedFile $file): array => [$file->label, $file->content], $files), 1, 0);
+            $container = $content['Container'];
+
+            self::assertStringContainsString("new DiscoveredContainer(directories: [\$root . '/src'], file: \$root . '/var/cache/container.php')->load()", $container);
+            self::assertStringContainsString('$commands = [CompileContainerCommand::class];', $container);
+            self::assertStringNotContainsString('new Container()', $container);
+            self::assertStringContainsString('"kariricode/class-discovery": "^3.2"', $content['Composer manifest']);
+            self::assertStringContainsString('"kariricode/dependency-injection": "^5.2"', $content['Composer manifest']);
+        }
     }
 
     #[Test]

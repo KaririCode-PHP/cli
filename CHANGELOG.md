@@ -4,6 +4,11 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- `kcli new` writes an application whose services are the classes of `src/`
+  with `#[Singleton]`, `#[Scoped]` or `#[Transient]`, compiled on deployment by
+  `php bin/console container:compile` (ADR-026). It requires
+  kariricode/dependency-injection 5.2 and kariricode/class-discovery 3.2.
+
 - Scope AST E-001 checks to an explicitly declared domain namespace with
   `check:arfa --engine=ast --domain-namespace=...`. Invalid or unmatched
   scopes cannot produce a clean verdict; other checks still scan all

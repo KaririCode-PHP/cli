@@ -347,7 +347,8 @@ final readonly class ProjectGenerator
         use KaririCode\Contract\Environment\EnvironmentResolver;
         use KaririCode\Contract\Inspection\PropertyChangeApplier;
         use KaririCode\Contract\Inspection\PropertyInspector;
-        use KaririCode\DependencyInjection\Core\Container;
+        use KaririCode\DependencyInjection\Integration\Console\CompileContainerCommand;
+        use KaririCode\DependencyInjection\Integration\DiscoveredContainer;
         use KaririCode\Dotenv\Dotenv;
         use KaririCode\Dotenv\Integration\DotenvEnvironmentResolver;
         use KaririCode\Framework\Core\Application\Application;
@@ -359,6 +360,7 @@ final readonly class ProjectGenerator
         // The services of the application: .env first, then one file per package
         // in config/packages/ (kcli add writes it, kcli remove deletes it), each
         // returning its providers, commands and HTTP middleware, then the
+        // classes of src/ with #[Singleton], #[Scoped] or #[Transient], and the
         // providers that the installed packages declare in their composer.json.
         $root = dirname(__DIR__);
         $dotenv = new Dotenv($root);
@@ -366,7 +368,7 @@ final readonly class ProjectGenerator
         $environment = new DotenvEnvironmentResolver($dotenv);
 
         $providers = [{{subscribe-provider}}];
-        $commands = [];
+        $commands = [CompileContainerCommand::class];
         $middleware = [];
         $packages = glob(__DIR__ . '/packages/*.php');
 
@@ -383,7 +385,9 @@ final readonly class ProjectGenerator
             array_push($middleware, ...$declared['middleware'] ?? []);
         }
 
-        $container = new Container();
+        // "php bin/console container:compile" writes the classes to this file on
+        // deployment; without the file, src/ is scanned on every boot.
+        $container = new DiscoveredContainer(directories: [$root . '/src'], file: $root . '/var/cache/container.php')->load();
         $container->bind(abstract: PropertyInspector::class, concrete: ReflectionPropertyInspector::class, singleton: true);
         $container->bind(abstract: PropertyChangeApplier::class, concrete: ReflectionChangeApplier::class, singleton: true);
 
@@ -580,6 +584,20 @@ final readonly class ProjectGenerator
         php bin/console subscribe maria@example.com Maria
         ```
 
+        ## Services
+
+        A class of `src/` with `#[Singleton]`, `#[Scoped]` or `#[Transient]`
+        (`KaririCode\DependencyInjection\Attribute`) is a service, and its
+        constructor receives the others. On deployment, compile them:
+
+        ```bash
+        php bin/console container:compile
+        ```
+
+        It writes `var/cache/container.php` and fails when a service needs
+        something that nothing provides. Delete the file to go back to
+        scanning `src/` on every boot, which development needs.
+
         ## Test
 
         ```bash
@@ -655,8 +673,9 @@ final readonly class ProjectGenerator
 
     private const array REQUIRE = [
         'php'                             => '^8.4',
+        'kariricode/class-discovery'      => '^3.2',
         'kariricode/console'              => '^6.1',
-        'kariricode/dependency-injection' => '^5.1',
+        'kariricode/dependency-injection' => '^5.2',
         'kariricode/dotenv'               => '^5.1',
         'kariricode/framework'            => '^6.3',
         'kariricode/http'                 => '^6.1',
