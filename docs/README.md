@@ -28,6 +28,7 @@
 | [ADR-022](adr/ADR-022-publish-after-composer-install.md) | Publish Only After Opt-In Installation Succeeds | Proposed |
 | [ADR-023](adr/ADR-023-initialize-git-in-staging.md) | Initialize Git in the Staging Directory | Proposed |
 | [ADR-024](adr/ADR-024-api-preset-from-package-recipes.md) | Build the API Preset From Package Recipes | Proposed |
+| [ADR-026](adr/ADR-026-services-declared-with-attributes.md) | Services Declared With Attributes in a New Application | Accepted |
 
 ## Quality and security
 - [Competitive scorecard](competitive-scorecard.md): project creation baseline and proof required per capability.
