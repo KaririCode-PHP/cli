@@ -260,7 +260,7 @@ final class SpecConformanceTest extends TestCase
             }
         }
 
-        self::assertCount(12, $classes);
+        self::assertCount(13, $classes);
 
         return $classes;
     }

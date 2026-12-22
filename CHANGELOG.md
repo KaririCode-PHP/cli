@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Security
+
+- `kcli new` refuses a destination that is a symbolic link, or that has one where
+  a file would go (`LinkedDestinationException`, 8945), also with `--force` and in
+  `--dry-run`. It used to follow the link and write outside the project. Links
+  above the destination are still followed, and the `make:*` commands are
+  unchanged (ADR-016).
+
 ## [5.4.0] — 2026-12-22
 
 ### Added
