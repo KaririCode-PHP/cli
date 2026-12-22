@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Core\Recipe;
 
 use KaririCode\Cli\Core\Application\FileWriter;
 use KaririCode\Cli\Exception\InvalidRecipeException;
+use KaririCode\Cli\Exception\TargetFileExistsException;
 use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\InstalledRecipe;
@@ -41,7 +42,21 @@ use KaririCode\Cli\ValueObject\Recipe;
  */
 final readonly class RecipeInstaller
 {
-    private const string ENV_FILE = '.env.example';
+    public const string ENV_FILE = '.env.example';
+
+    /**
+     * What apply() would refuse, from the recipe alone: a target that exists.
+     *
+     * @throws TargetFileExistsException 8940
+     */
+    public function refuseConflicts(Recipe $recipe, string $project, bool $force): void
+    {
+        foreach ($force ? [] : $recipe->files as $file) {
+            if (file_exists($project . '/' . $file)) {
+                throw TargetFileExistsException::withoutForce($project . '/' . $file);
+            }
+        }
+    }
 
     /**
      * @throws InvalidRecipeException 8921 for a recipe file the package does not have
@@ -142,8 +157,8 @@ final readonly class RecipeInstaller
             $added[] = $name;
         }
 
-        if ($added !== []) {
-            file_put_contents($path, $text);
+        if ($added !== [] && file_put_contents($path, $text) === false) {
+            throw WriteFailedException::fileNotWritten($path);
         }
 
         return $added;

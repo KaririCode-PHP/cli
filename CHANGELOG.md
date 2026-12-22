@@ -62,6 +62,13 @@ All notable changes to this package are documented here. The format follows [Kee
   them all, and those of kariricode/orm open the connection when they are built:
   with the database away, neither `list` nor `container:compile` worked. A
   command that declares its name in `#[AsCommand]` now fails alone (ADR-016).
+- **`kcli add` changes the application whole or not at all.** With a file of
+  the recipe already there, it stopped after `composer require`:
+  composer.json, composer.lock and vendor/ had changed and kariricode.lock
+  had no entry. It now resolves the package in a copy of the manifest and
+  checks the recipe before anything changes; when a later step fails, or a
+  signal arrives, it puts the files back and runs `composer install`
+  (ADR-017).
 
 ## [5.5.0] — 2026-12-22
 

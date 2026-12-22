@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Recipe;
 
 use KaririCode\Cli\Exception\InvalidRecipeException;
+use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\InstalledRecipe;
 use KaririCode\Cli\ValueObject\Recipe;
 
@@ -67,7 +68,11 @@ final readonly class RecipeLock
         return $entries;
     }
 
-    /** @param array<string, InstalledRecipe> $entries */
+    /**
+     * @param array<string, InstalledRecipe> $entries
+     *
+     * @throws WriteFailedException 8941
+     */
     public static function write(string $project, array $entries): void
     {
         ksort($entries);
@@ -78,7 +83,11 @@ final readonly class RecipeLock
             'env'         => $entry->env,
         ], $entries);
 
-        file_put_contents($project . '/' . self::FILE, json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
+        $path = $project . '/' . self::FILE;
+
+        if (file_put_contents($path, json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n") === false) {
+            throw WriteFailedException::fileNotWritten($path);
+        }
     }
 
     /** The version Composer installed, from vendor/composer/installed.json; "" when it is not listed there. */

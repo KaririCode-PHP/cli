@@ -283,6 +283,12 @@ still holds what was written (`--force` deletes it anyway) and a directory
 only when nothing but its `.gitkeep` is left. Every path of a recipe is
 relative and stays inside the package and the application.
 
+`kcli add` changes the application whole or not at all. Composer first works
+the command out in a copy of the manifest: when a file of the recipe exists
+(`--force` replaces it) or the package cannot be installed, nothing changes.
+When a later step fails, or you press Ctrl+C, kcli puts the files back and
+runs `composer install`.
+
 `kcli add orm:^7.1` passes a Composer constraint; `kcli add acme/billing`
 installs a package of another vendor, applying its recipe when it has one.
 

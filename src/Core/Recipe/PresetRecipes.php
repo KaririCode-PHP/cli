@@ -62,7 +62,7 @@ final readonly class PresetRecipes
 
         /** @var mixed $raw */
         $raw    = json_decode((string) file_get_contents($path), true);
-        $recipe = Recipe::fromManifest(self::value(self::value(self::value($raw, 'extra'), 'kariricode'), 'recipe'));
+        $recipe = Recipe::ofPackage($raw);
 
         if ($recipe->files === [] || $recipe->directories !== [] || $recipe->env !== []) {
             throw InvalidRecipeException::malformed();
@@ -75,11 +75,6 @@ final readonly class PresetRecipes
         }
 
         return $recipe;
-    }
-
-    private static function value(mixed $map, string $key): mixed
-    {
-        return is_array($map) ? ($map[$key] ?? null) : null;
     }
 
     private static function allowed(string $package, string $source, string $target): bool

@@ -6,14 +6,17 @@ namespace KaririCode\Cli\Tests\Unit\Core\Command;
 
 use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
 use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
+use KaririCode\Cli\Core\Recipe\PackageChange;
 use KaririCode\Cli\Core\Recipe\RecipeInstaller;
 use KaririCode\Cli\Core\Recipe\RecipeLock;
 use KaririCode\Cli\Tests\Support\FakeComposer;
 use KaririCode\Cli\Tests\Support\RecordingOutput;
 use KaririCode\Cli\ValueObject\PackageReference;
 use KaririCode\Cli\ValueObject\Recipe;
+use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\Signal;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,6 +25,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(AddPackageCommand::class)]
 #[CoversClass(RemovePackageCommand::class)]
+#[CoversClass(PackageChange::class)]
 #[CoversClass(RecipeInstaller::class)]
 #[CoversClass(RecipeLock::class)]
 #[CoversClass(Recipe::class)]
@@ -44,6 +48,7 @@ final class PackageCommandsTest extends TestCase
         mkdir($this->dir);
         file_put_contents($this->dir . '/composer.json', '{}');
         file_put_contents($this->dir . '/.env.example', "APP_ENV=local\n");
+        new FakeComposer([])->run(['install'], $this->dir);
     }
 
     protected function tearDown(): void
@@ -98,21 +103,138 @@ final class PackageCommandsTest extends TestCase
     }
 
     #[Test]
-    public function addRefusesAnExistingFileABadNameAndARecipeThatLeavesTheApplication(): void
+    public function addRefusesBeforeAnythingChanges(): void
     {
         mkdir($this->dir . '/config/packages', 0o777, true);
-        file_put_contents($this->dir . '/config/packages/orm.php', '<?php');
+        file_put_contents($this->dir . '/config/packages/orm.php', '<?php // mine');
+        $before = $this->tree();
 
-        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm'])->exitCode);
-        self::assertStringContainsString('[CLI_8940]', implode("\n", $this->output->lines));
-        self::assertDirectoryDoesNotExist($this->dir . '/var');
+        foreach ([
+            '[CLI_8940]'               => [self::RECIPE, 'orm', 1],
+            '[CLI_8904]'               => [self::RECIPE, 'Orm Tools', 0],
+            '[CLI_8921]'               => [['files' => ['recipe/orm.php' => '../outside.php']], 'orm', 1],
+            'kcli add changed nothing' => [self::RECIPE, 'orm:^99', 2],
+        ] as $said => [$recipe, $package, $rehearsals]) {
+            $composer = new FakeComposer($recipe, failing: $package === 'orm:^99' ? ['rehearsal'] : []);
 
-        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'Orm Tools'])->exitCode);
-        self::assertStringContainsString('[CLI_8904]', implode("\n", $this->output->lines));
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => $package])->exitCode, $said);
+            self::assertStringContainsString($said, implode("\n", $this->output->lines));
+            self::assertCount($rehearsals, $composer->rehearsals, $said);
+            self::assertSame([], $composer->calls, $said);
+            self::assertSame($before, $this->tree(), $said);
+        }
 
-        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(['files' => ['recipe/orm.php' => '../outside.php']]), 'add', ['package' => 'orm'])->exitCode);
-        self::assertStringContainsString('[CLI_8921]', implode("\n", $this->output->lines));
         self::assertFileDoesNotExist(\dirname($this->dir) . '/outside.php');
+    }
+
+    /** auth.json and a relative path repository are read from the directory of the manifest. */
+    #[Test]
+    public function composerRehearsesWithACopyBesideTheManifest(): void
+    {
+        file_put_contents($this->dir . '/composer.json', '{"name": "app/shop"}');
+
+        foreach ([null, '{"packages": []}'] as $lock) {
+            $lock === null || file_put_contents($this->dir . '/composer.lock', $lock);
+            $composer = new FakeComposer(self::RECIPE, failing: ['require']);
+            $this->dispatch($composer, 'add', ['package' => 'orm']);
+
+            [[$path, $manifest, $copied]] = $composer->copies;
+            self::assertMatchesRegularExpression('#\A' . preg_quote($this->dir, '#') . '/composer\.kcli-[0-9a-f]{8}\.json\z#', $path);
+            self::assertSame('{"name": "app/shop"}', $manifest);
+            self::assertSame($lock, $copied);
+        }
+    }
+
+    /** The rehearsal that fails runs a second time without --quiet, so that Composer says why. */
+    #[Test]
+    public function theRehearsalLeavesTheVariableOfComposerAsItWas(): void
+    {
+        $composer = new FakeComposer(self::RECIPE, failing: ['rehearsal']);
+
+        foreach ([false, 'other.json'] as $value) {
+            putenv($value === false ? 'COMPOSER' : 'COMPOSER=' . $value);
+
+            try {
+                $this->dispatch($composer, 'add', ['package' => 'orm']);
+                self::assertSame($value, getenv('COMPOSER'));
+            } finally {
+                putenv('COMPOSER');
+            }
+        }
+
+        $command = ['require', 'kariricode/orm', '--no-interaction', '--no-install', '--no-scripts', '--no-audit'];
+        self::assertSame([[...$command, '--quiet'], $command, [...$command, '--quiet'], $command], $composer->rehearsals);
+        self::assertStringContainsString('kcli add changed nothing', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function addThatFailsLaterPutsTheApplicationBack(): void
+    {
+        mkdir($this->dir . '/config/packages', 0o777, true);
+        file_put_contents($this->dir . '/config/packages/orm.php', '<?php // mine');
+        $before = $this->tree();
+
+        foreach ([
+            'composer require ends with an error'    => [new FakeComposer(self::RECIPE, failing: ['require']), 'did not complete'],
+            'the package lacks a file of its recipe' => [new FakeComposer(self::RECIPE, complete: false), '[CLI_8921]'],
+            'the last write, of kariricode.lock'     => [new FakeComposer(self::RECIPE), '[CLI_8941]'],
+        ] as $case => [$composer, $said]) {
+            $case === 'the last write, of kariricode.lock' && $composer->during = fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require' && mkdir($this->dir . '/' . RecipeLock::FILE);
+            $result                                                             = @$this->dispatch($composer, 'add', ['package' => 'orm'], ['force' => true]);
+            is_dir($this->dir . '/' . RecipeLock::FILE) && rmdir($this->dir . '/' . RecipeLock::FILE);
+
+            self::assertSame(ExitCode::Failure, $result->exitCode, $case);
+            self::assertStringContainsString($said, implode("\n", $this->output->lines), $case);
+            self::assertStringContainsString('as it was before the command', implode("\n", $this->output->lines), $case);
+            self::assertSame(['install', '--no-interaction'], $composer->calls[1], $case);
+            self::assertSame($before, $this->tree(), $case);
+        }
+    }
+
+    #[Test]
+    public function anUnexpectedErrorAlsoPutsTheApplicationBackWithTheDirectoriesItHad(): void
+    {
+        $before           = $this->tree();
+        $composer         = new FakeComposer(['files' => ['recipe/orm.php' => 'lang/orm.php'], 'directories' => ['lang/en/orm', 'lang/en']]);
+        $composer->during = fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require' && mkdir($this->dir . '/' . RecipeLock::FILE);
+        @$this->dispatch($composer, 'add', ['package' => 'orm']);
+        rmdir($this->dir . '/' . RecipeLock::FILE);
+        self::assertStringContainsString('[CLI_8941]', implode("\n", $this->output->lines));
+        self::assertSame($before, $this->tree());
+
+        $composer->during = static fn(string $command, bool $rehearsal): null => ! $rehearsal && $command === 'require' ? throw new \LogicException('unexpected') : null;
+
+        self::assertNotSame(ExitCode::Success, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        self::assertSame($before, $this->tree());
+    }
+
+    #[Test]
+    public function anUndoThatComposerDoesNotCompleteSaysWhatIsLeftToDo(): void
+    {
+        $before = $this->tree();
+
+        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE, failing: ['require', 'install']), 'add', ['package' => 'orm'])->exitCode);
+        self::assertStringContainsString('run composer install to bring vendor/ back', implode("\n", $this->output->lines));
+        self::assertSame($before, $this->tree());
+    }
+
+    #[Test]
+    public function aSignalDuringTheChangeUndoesIt(): void
+    {
+        $before = $this->tree();
+
+        foreach (['the rehearsal' => [true, 1, []], 'composer require' => [false, 1, ['require', 'install']]] as $moment => [$early, $rehearsals, $calls]) {
+            $composer         = new FakeComposer(self::RECIPE);
+            $add              = new AddPackageCommand($composer);
+            $composer->during = static fn(string $command, bool $rehearsal): bool => $rehearsal === $early && $command === 'require' && $add->handleSignal(Signal::Interrupt);
+
+            self::assertFalse($add->handleSignal(Signal::Interrupt));
+            self::assertSame([Signal::Interrupt, Signal::Terminate, Signal::Hangup], $add->subscribedSignals);
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'], command: $add)->exitCode, $moment);
+            self::assertCount($rehearsals, $composer->rehearsals, $moment);
+            self::assertSame($calls, array_column($composer->calls, 0), $moment);
+            self::assertSame($before, $this->tree(), $moment);
+        }
     }
 
     #[Test]
@@ -170,18 +292,16 @@ final class PackageCommandsTest extends TestCase
     {
         unlink($this->dir . '/composer.json');
         $composer = new FakeComposer(self::RECIPE);
+        $before   = $this->tree();
 
         self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
-        self::assertSame([], $composer->calls);
-        self::assertFileDoesNotExist($this->dir . '/' . RecipeLock::FILE);
-        self::assertDirectoryDoesNotExist($this->dir . '/vendor');
+        self::assertSame([], [...$composer->rehearsals, ...$composer->calls]);
+        self::assertSame($before, $this->tree());
     }
 
     #[Test]
-    public function aFailedComposerChangesNothing(): void
+    public function aPathThatLeavesItsRootIsNotContained(): void
     {
-        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE, exitCode: 1), 'add', ['package' => 'orm'])->exitCode);
-        self::assertFileDoesNotExist($this->dir . '/' . RecipeLock::FILE);
         self::assertFalse(Recipe::contained('/etc/passwd') || Recipe::contained('a/../../b') || Recipe::contained('C:\\x'));
     }
 
@@ -189,17 +309,32 @@ final class PackageCommandsTest extends TestCase
      * @param array<string, string> $arguments
      * @param array<string, bool> $options
      */
-    private function dispatch(FakeComposer $composer, string $command, array $arguments, array $options = []): CommandResult
+    private function dispatch(FakeComposer $composer, string $name, array $arguments, array $options = [], ?Command $command = null): CommandResult
     {
         $this->output = new RecordingOutput();
-        $console      = ConsoleServiceProvider::buildApplication()->add(new AddPackageCommand($composer))->add(new RemovePackageCommand($composer));
+        $console      = ConsoleServiceProvider::buildApplication()->add($command ?? new AddPackageCommand($composer))->add(new RemovePackageCommand($composer));
         $cwd          = (string) getcwd();
         chdir($this->dir);
 
         try {
-            return $console->run($command, new ArrayInput($arguments, $options), $this->output);
+            return $console->run($name, new ArrayInput($arguments, $options), $this->output);
         } finally {
             chdir($cwd);
         }
+    }
+
+    /** @return array<string, string|null> every path of the application, with the content of a file */
+    private function tree(): array
+    {
+        $tree = [];
+
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST) as $path) {
+            \assert($path instanceof \SplFileInfo);
+            $tree[$path->getPathname()] = $path->isDir() ? null : (string) file_get_contents($path->getPathname());
+        }
+
+        ksort($tree);
+
+        return $tree;
     }
 }

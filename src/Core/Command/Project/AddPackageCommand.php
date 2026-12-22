@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Core\Command\Project;
 use KaririCode\Cli\Contract\ComposerRunner;
 use KaririCode\Cli\Core\Application\InputValue;
 use KaririCode\Cli\Core\Application\ScaffoldRunner;
+use KaririCode\Cli\Core\Recipe\PackageChange;
 use KaririCode\Cli\Core\Recipe\RecipeInstaller;
 use KaririCode\Cli\Core\Recipe\RecipeLock;
 use KaririCode\Cli\ValueObject\InstalledRecipe;
@@ -17,8 +18,10 @@ use KaririCode\Console\Contract\Command;
 use KaririCode\Console\Contract\Input;
 use KaririCode\Console\Contract\InputDefinition;
 use KaririCode\Console\Contract\Output;
+use KaririCode\Console\Contract\Signalable;
 use KaririCode\Console\Core\Formatter\AnsiFormatter;
 use KaririCode\Console\Enum\ExitCode;
+use KaririCode\Console\Enum\Signal;
 use KaririCode\Console\ValueObject\ArgumentDescriptor;
 use KaririCode\Console\ValueObject\OptionDescriptor;
 use KaririCode\Contract\Exception\ExceptionInterface;
@@ -27,16 +30,19 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Installs a package with Composer and applies the recipe it declares in
  * `extra.kariricode.recipe`: its files, its directories and the variables
  * it documents in .env.example. kariricode.lock records what was written,
- * so kcli remove undoes it (ADR-017).
+ * so kcli remove undoes it. Composer first works the change out in a copy
+ * of the manifest, and a file of the recipe that exists refuses it before
+ * anything changes; a later failure, or a signal, puts the application back
+ * as it was (ADR-017).
  *
  * Preconditions: the working directory is the application root, with
  * composer.json; Composer is on the PATH.
  *
  * Thread-safety: one kcli add or remove at a time in an application.
  *
- * Side effects: runs composer require; writes the recipe's files and
- * kariricode.lock; lines to Output; exit 1 when Composer fails or on any
- * kariricode/contract exception.
+ * Side effects: runs composer require, and composer install to undo it;
+ * writes the recipe's files and kariricode.lock; lines to Output; exit 1
+ * when Composer fails or on any kariricode/contract exception.
  *
  * Example:
  *   kcli add orm
@@ -48,8 +54,16 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * @api
  */
 #[AsCommand(name: 'add', description: 'Install a package with Composer and apply its recipe')]
-final class AddPackageCommand implements Command
+final class AddPackageCommand implements Command, Signalable
 {
+    /** @var list<Signal> */
+    public array $subscribedSignals {
+        get => [Signal::Interrupt, Signal::Terminate, Signal::Hangup];
+    }
+
+    /** The change under way, which a signal interrupts. */
+    private ?PackageChange $change = null;
+
     public string $name {
         get => 'add';
     }
@@ -85,51 +99,93 @@ final class AddPackageCommand implements Command
     public function execute(Input $input, Output $output): ExitCode
     {
         $project = rtrim((string) getcwd(), '/\\');
+        $force   = InputValue::flag($input, 'force');
 
         try {
             $package = PackageReference::fromArgument(InputValue::argument($input, 'package'));
             $entries = RecipeLock::read($project);
-
-            if (! is_file($project . '/composer.json') || $this->composer->run(['require', $package->requirement(), '--no-interaction'], $project) !== 0) {
-                $output->writeln('<e>✗ composer require did not complete in this directory; kcli add changed no file of the application.</e>');
-
-                return ExitCode::Failure;
-            }
-
-            $recipe  = Recipe::fromManifest(self::declared(project: $project, package: $package->name));
-            $written = $this->installer->apply(recipe: $recipe, package: $project . '/vendor/' . $package->name, project: $project, force: InputValue::flag($input, 'force'));
-
-            $entries[$package->name] = new InstalledRecipe(
-                version: RecipeLock::installedVersion(project: $project, package: $package->name),
-                files: $written->files,
-                directories: $written->directories,
-                env: $written->env,
-            );
-            RecipeLock::write($project, $entries);
+            $change  = $this->change = new PackageChange($this->composer, $project);
+            $recipe  = $this->planned(change: $change, package: $package, force: $force);
         } catch (ExceptionInterface $e) {
             return ScaffoldRunner::report($e, $output);
         }
 
-        self::report(written: $written, output: $output);
-        $output->writeln('<info>✓</info> ' . $package->name . ($recipe->files === [] && $recipe->directories === [] && $recipe->env === [] ? ': installed; it declares no recipe' : ': installed and its recipe applied'));
+        if ($recipe === null) {
+            $output->writeln('<e>✗ composer require did not complete in this directory; kcli add changed nothing.</e>');
 
-        return ExitCode::Success;
+            return ExitCode::Failure;
+        }
+
+        $written = null;
+
+        try {
+            $written = $change->compose(['require', $package->requirement(), '--no-interaction'])
+                ? $this->apply(change: $change, package: $package->name, entries: $entries, force: $force)
+                : null;
+        } catch (ExceptionInterface $e) {
+            ScaffoldRunner::report($e, $output);
+        } finally {
+            $written === null && $change->undo($output);
+        }
+
+        return $written === null ? ExitCode::Failure : self::report(package: $package->name, recipe: $recipe, written: $written, output: $output);
     }
 
-    /** extra.kariricode.recipe of the installed package, or null. */
-    private static function declared(string $project, string $package): mixed
+    /** False before the change begins: the signal then ends kcli, as without the command. */
+    #[\Override]
+    public function handleSignal(Signal $signal): bool
     {
-        /** @var mixed $manifest */
-        $manifest = json_decode((string) file_get_contents($project . '/vendor/' . $package . '/composer.json'), true);
-        /** @var mixed $extra */
-        $extra = \is_array($manifest) ? ($manifest['extra'] ?? null) : null;
-        /** @var mixed $kariricode */
-        $kariricode = \is_array($extra) ? ($extra['kariricode'] ?? null) : null;
+        $this->change?->interrupt();
 
-        return \is_array($kariricode) ? ($kariricode['recipe'] ?? null) : null;
+        return $this->change !== null;
     }
 
-    private static function report(InstalledRecipe $written, Output $output): void
+    /**
+     * The recipe of the version Composer would install, which the application
+     * has room for; null when Composer would install none.
+     *
+     * @throws ExceptionInterface
+     */
+    private function planned(PackageChange $change, PackageReference $package, bool $force): ?Recipe
+    {
+        $packages = is_file($change->project . '/composer.json') ? $change->rehearse('require', $package->requirement()) : null;
+
+        if ($packages === null) {
+            return null;
+        }
+
+        $recipe = Recipe::ofPackage($packages[$package->name] ?? null);
+        $this->installer->refuseConflicts(recipe: $recipe, project: $change->project, force: $force);
+
+        return $recipe;
+    }
+
+    /**
+     * Applies the recipe of the package Composer installed and records it.
+     *
+     * @param array<string, InstalledRecipe> $entries
+     *
+     * @throws ExceptionInterface
+     */
+    private function apply(PackageChange $change, string $package, array $entries, bool $force): InstalledRecipe
+    {
+        $directory = $change->project . '/vendor/' . $package;
+        $recipe    = Recipe::ofPackage(json_decode((string) file_get_contents($directory . '/composer.json'), true));
+        $change->remember([...array_values($recipe->files), ...array_map(static fn(string $created): string => $created . '/.gitkeep', $recipe->directories)]);
+
+        $written = $this->installer->apply(recipe: $recipe, package: $directory, project: $change->project, force: $force);
+        $entry   = new InstalledRecipe(
+            version: RecipeLock::installedVersion(project: $change->project, package: $package),
+            files: $written->files,
+            directories: $written->directories,
+            env: $written->env,
+        );
+        RecipeLock::write($change->project, [...$entries, $package => $entry]);
+
+        return $entry;
+    }
+
+    private static function report(string $package, Recipe $recipe, InstalledRecipe $written, Output $output): ExitCode
     {
         foreach (array_keys($written->files) as $file) {
             $output->writeln('<info>  wrote</info>  ' . AnsiFormatter::escape($file));
@@ -142,5 +198,9 @@ final class AddPackageCommand implements Command
         foreach ($written->env as $variable) {
             $output->writeln('<info>  documented</info>  ' . $variable . ' in .env.example');
         }
+
+        $output->writeln('<info>✓</info> ' . $package . ($recipe->files === [] && $recipe->directories === [] && $recipe->env === [] ? ': installed; it declares no recipe' : ': installed and its recipe applied'));
+
+        return ExitCode::Success;
     }
 }
