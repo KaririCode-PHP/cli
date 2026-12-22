@@ -1,6 +1,6 @@
 # ADR-026 — Services Declared With Attributes in a New Application
 
-**Status:** Proposed; waits for kariricode/dependency-injection 5.2.0
+**Status:** Accepted
 **Date:** 2026-12-22
 
 ## Context
