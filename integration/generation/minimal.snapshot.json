@@ -6,7 +6,7 @@
     "SECURITY.md": "476c1ba81724e5e30b4829acc006acec91d0be30cde07701feda6303c67d0316",
     "bin/console": "5bdf31f30854f3075c0c7029bbe9ddd5585a18697041c829dfcbb90235f31da2",
     "bin/security-check": "e493335040425c70ff93ccbe03c2235093e9766da59ff76b13894f954488ae07",
-    "composer.json": "36da80c5e0c4cc52fab96d6d9e1d64cb5c1ac412f6ffafecb5440c6eb50252cf",
+    "composer.json": "03cb62da2e80c929cf00b13fb5feac20c6661736ef304322bccb1d8f0b5257b9",
     "config/commands.php": "291c7c979db776e7ded5d5b43d31b1151c4bf308a3211faa86e7f82bd65a8fc7",
     "config/container.php": "ac1f7788d2f53bba9173fc487e2877645bd0cd4a453aa7fe17ff46028a5102b4",
     "config/http.php": "cb9707465d5da85931bb8f59e6d90a262c9830e70334457bfc8da51f2628b4bc",

@@ -95,7 +95,7 @@ credentials or tools. Generation does not declare an ASVS level.
 | API contract | `openapi:export` | runs the project console with the installed OpenAPI recipe |
 | Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
 
-Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1,
+Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1 or ^7.0,
 `kariricode/contract` ^2.12 and `kariricode/exception` ^2.2.1. Generated DPOs name validation and
 sanitization rules (`Cpf`, `Cnpj`, `ZipCode`, ...); kariricode/validator and
 kariricode/sanitizer implement them, not this package.
@@ -105,7 +105,7 @@ kariricode/sanitizer implement them, not this package.
 - PHP >=8.4
 - `ext-json`
 - `ext-mbstring`
-- [kariricode/console](https://github.com/KaririCode-PHP/console) ^6.1
+- [kariricode/console](https://github.com/KaririCode-PHP/console) ^6.1 or ^7.0
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
 - [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.2.1
 
@@ -175,7 +175,7 @@ installs it:
 
 | Path | What it holds |
 |---|---|
-| `composer.json` | `app/hello-api`, kariricode/framework 6.3 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
+| `composer.json` | `app/hello-api`, kariricode/framework 6.4, kariricode/console 7.0 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
 | `public/index.php`, `config/http.php` | HTTP entry and pipeline: framework `HttpKernel`, `ProblemDetailsMiddleware` as the error boundary, `RouterRequestHandler` |
 | `bin/console` | Console entry: the commands of `config/commands.php` and of the packages in `config/packages/` |
 | `config/container.php`, `config/packages/`, `.env.example` | The services: `.env` through kariricode/dotenv, one file per package that `kcli add` installed, the classes of `src/` with a DI attribute (compiled by `php bin/console container:compile`), the providers that packages declare, booted by the framework's `Application` |
@@ -397,8 +397,8 @@ Both edges call the same flow, so the business rule lives once, in
 `datetime`: JSON and console arguments carry text, so declare a date as
 `string` and parse it in a stage. `--http` takes `POST`, `PUT` or `PATCH`,
 because the edge decodes the JSON body. The application needs
-kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1,
-kariricode/validator 4.2 and kariricode/sanitizer 3.2.
+kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1 or
+7.0, kariricode/validator 4.2 and kariricode/sanitizer 3.2.
 
 The generated flow keeps business behavior in `handle()`. Infrastructure is
 wired through the provider's `BindableContainer` contract. Register
