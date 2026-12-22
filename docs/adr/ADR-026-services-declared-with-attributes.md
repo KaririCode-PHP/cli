@@ -1,6 +1,6 @@
 # ADR-026 — Services Declared With Attributes in a New Application
 
-**Status:** Accepted
+**Status:** Accepted (5.4.0)
 **Date:** 2026-12-22
 
 ## Context

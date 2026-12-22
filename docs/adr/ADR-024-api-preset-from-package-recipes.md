@@ -1,6 +1,6 @@
 # ADR-024 — Build the API Preset From Package Recipes
 
-**Status:** Proposed; strict release gate depends on the OpenAPI recipe fix
+**Status:** Accepted (5.3.0); amended 2026-12-22 (since 5.4.0 the preset requires OpenAPI 3.1.4)
 **Date:** 2026-12-19
 
 ## Context

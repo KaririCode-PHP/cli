@@ -1,6 +1,6 @@
 # ADR-021 — Check the Workstation Without Running Its Tools
 
-**Status:** Proposed
+**Status:** Accepted (5.3.0)
 **Date:** 2026-12-19
 
 ## Context

@@ -1,6 +1,6 @@
 # ADR-022 — Publish Only After Opt-In Installation Succeeds
 
-**Status:** Proposed
+**Status:** Accepted (5.3.0)
 **Date:** 2026-12-19
 
 ## Context
