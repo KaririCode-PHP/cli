@@ -1,6 +1,6 @@
 # ADR-027 — A New Application Reads Its Settings Once
 
-**Status:** Accepted (5.6.0)
+**Status:** Accepted (5.6.0); amended 2026-12-23 (what a request pays)
 **Date:** 2026-12-22
 
 ## Context
@@ -34,9 +34,28 @@ The Configurator already merges files, overlays one per environment, replaces
 
 - `php bin/console list` stops with the key of a value that is not of its type,
   before any provider and without repeating the value.
-- The settings are read on every boot, and no file keeps their values. One boot
-  costs about 118,000 more instructions: 5.61 to 5.73 million scanned, 5.42 to
-  5.54 million compiled (2%).
+- The settings are read on every boot, and no file keeps their values. In a
+  process that boots many times, one boot costs about 118,000 more instructions:
+  5.61 to 5.73 million scanned, 5.42 to 5.54 million compiled (2%).
+
+### Amendment — 2026-12-23: what a request pays
+
+Under PHP-FPM every request boots, and also loads the classes that read the
+settings. Instructions for one request, counted as in ADR-016, with
+kariricode/configurator 7.0.0:
+
+| | `GET /health` | `POST /subscriptions` |
+|---|---:|---:|
+| No settings | 1,192,218 | 2,229,692 |
+| One, as in a new application | 1,375,223 | 2,413,774 |
+| 31 settings in six files | 2,492,655 | 3,535,368 |
+
+- The first setting costs 183,000 instructions, 13% of `GET /health`. The other
+  30 cost about 37,000 each, their files included. Two thirds of what the 31
+  cost is the search for `${NAME:default}`, letter by letter.
+- Versions of the Configurator after 7.0.0 search from marker to marker (its
+  ADR-013). `GET /health` then takes 1,316,814 instructions with one setting and
+  1,823,617 with 31.
 
 ## Alternatives Considered
 
