@@ -4,6 +4,16 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **`config/settings/app.php`, the settings of a new application.** Each one
+  has its variable, its default and its type in one place. The Configurator
+  reads them when the application boots, before any provider, and seals them:
+  a value that is missing or is not of its type stops the boot. A service takes
+  `Configuration` in its constructor, and a file of `config/packages/` receives
+  it after the environment. Applications that exist, and the recipes published,
+  do not change (ADR-027).
+
 ### Fixed
 
 - **An application of `kcli new` reads the environment of the process**, and
