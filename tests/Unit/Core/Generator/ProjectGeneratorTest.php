@@ -173,6 +173,15 @@ final class ProjectGeneratorTest extends TestCase
     }
 
     #[Test]
+    public function theReadmeShowsTheRealTree(): void
+    {
+        $paths = array_map(static fn(GeneratedFile $file): string => str_replace('\\', '/', $file->path), (new ProjectGenerator(new FlowGenerator()))->generate('hello-api', 'app/hello-api'));
+        $shown = str_replace("\r\n", "\n", (string) file_get_contents(\dirname(__DIR__, 4) . '/README.md'));
+
+        self::assertStringContainsString("```text\nhello-api/\n" . self::drawn(array_map(static fn(string $path): string => substr($path, \strlen('hello-api/')), $paths)) . "```\n", $shown);
+    }
+
+    #[Test]
     public function theManifestNamesThePackageAndRequiresTheFramework(): void
     {
         [$composer, , $console] = (new ProjectGenerator(new FlowGenerator()))->generate('/srv/hello-api', 'app/hello-api');
@@ -206,5 +215,30 @@ final class ProjectGeneratorTest extends TestCase
         self::assertStringContainsString('hello-api', $byLabel['Read me']);
         self::assertStringNotContainsString('{{name}}', $byLabel['Read me']);
         self::assertSame('/srv/hello-api' . \DIRECTORY_SEPARATOR . 'composer.json', $files[0]->path);
+    }
+
+    /**
+     * The directories, then the files, by name.
+     *
+     * @param list<string> $paths inside one directory
+     */
+    private static function drawn(array $paths, string $before = ''): string
+    {
+        $inside = [];
+
+        foreach ($paths as $path) {
+            $name            = strtok($path, '/') . (str_contains($path, '/') ? '/' : '');
+            $inside[$name][] = substr($path, \strlen($name));
+        }
+
+        uksort($inside, static fn(string $a, string $b): int => [! str_ends_with($a, '/'), $a] <=> [! str_ends_with($b, '/'), $b]);
+        $lines = '';
+
+        foreach ($inside as $name => $rest) {
+            $last = $name === array_key_last($inside);
+            $lines .= $before . ($last ? '└── ' : '├── ') . $name . "\n" . (str_ends_with($name, '/') ? self::drawn($rest, $before . ($last ? '    ' : '│   ')) : '');
+        }
+
+        return $lines;
     }
 }
