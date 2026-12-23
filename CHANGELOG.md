@@ -18,14 +18,15 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Changed
 
-- **A new application answers with 33% to 44% fewer instructions.** It read
-  Composer's `installed.json` on every request to find the providers of the
-  packages. It now keeps what it found in `var/packages.json`, with
-  `PackageManifest::cached()` of kariricode/framework, until Composer installs
-  again; where `var/` is read only it reads Composer's file as before. The
-  classes of kariricode/dotenv load only when there is a `.env`. `GET /health`
-  went from 6.43 to 3.62 million instructions under PHP-FPM, and
-  `POST /subscriptions` from 8.42 to 5.60 (ADR-016).
+- **A new application answers with 46% to 60% fewer instructions than one
+  created by kcli 5.5.0.** It read Composer's `installed.json` on every request
+  to find the providers of the packages. It now keeps what it found in
+  `var/packages.json`, with `PackageManifest::cached()` of kariricode/framework,
+  until Composer installs again; where `var/` is read only it reads Composer's
+  file as before. The classes of kariricode/dotenv load only when there is a
+  `.env`. `GET /health` went from 3.45 to 1.38 million instructions under
+  PHP-FPM, and `POST /subscriptions` from 4.49 to 2.41 (ADR-016). This entry
+  first said 33% to 44%, counted with the coverage extension pcov enabled.
 
 ### Fixed
 

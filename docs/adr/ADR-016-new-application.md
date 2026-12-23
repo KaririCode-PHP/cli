@@ -113,13 +113,21 @@ last file of `config/packages/`, and deleted that one when it ended. Both
 ### Amendment — 2026-12-23: what a boot reads
 
 Under PHP-FPM every request boots. Instructions for one request, OPcache warm,
-counted by Valgrind on PHP 8.4.28 with the container compiled:
+counted by Valgrind on PHP 8.4.29 with the container compiled and no coverage
+extension:
 
 | | `GET /health` | `POST /subscriptions` |
 |---|---:|---:|
-| `PackageManifest::fromComposer()` | 6,434,221 | 8,423,630 |
-| `PackageManifest::cached()` | 3,785,672 | 5,776,402 |
-| and no class of dotenv without a `.env` | 3,615,124 | 5,598,178 |
+| Application of kcli 5.5.0 | 3,453,973 | 4,489,969 |
+| `PackageManifest::fromComposer()` | 3,791,917 | 4,830,864 |
+| `PackageManifest::cached()` | 1,475,082 | 2,516,101 |
+| and no class of dotenv without a `.env` | 1,375,309 | 2,413,748 |
+
+The second row costs more than 5.5.0 because it also reads the environment of
+the process and the settings (ADR-027). The counts first published here, 6.43 to
+3.62 million and 8.42 to 5.60, were taken with the coverage extension pcov
+enabled. It replaces the executor of PHP, so each request looked more expensive
+and the reduction smaller.
 
 - The bootstrap keeps the manifest in `var/packages.json`. The framework
   compares the size and the time of both files of Composer, and writes again
