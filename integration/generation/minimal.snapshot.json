@@ -30,5 +30,6 @@
     "src/Flow/Subscribe/SubscribeInput.php": "8b48d0a452011ea82d7d9babb3b4b64ee1e522f5c9cd8d60b595df74d3b8b241",
     "tests/ApplicationTest.php": "fdb25ffc84b235d120141f2aca4c3be8a1085df6ccbd83236a4f7b8e13feae9b",
     "tests/Flow/SubscribeFlowTest.php": "849b98749ccfad38ca6e16e09224423ab384c2f995d0ea20312121d31c16b46b",
-    "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3"
+    "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3",
+    "var/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 }
