@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.6.0] — 2026-12-23
+
 ### Added
 
 - **`config/settings/app.php`, the settings of a new application.** Each one

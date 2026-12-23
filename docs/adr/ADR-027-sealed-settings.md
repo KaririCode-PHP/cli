@@ -1,6 +1,6 @@
 # ADR-027 — A New Application Reads Its Settings Once
 
-**Status:** Proposed
+**Status:** Accepted (5.6.0)
 **Date:** 2026-12-22
 
 ## Context
