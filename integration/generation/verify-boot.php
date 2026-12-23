@@ -173,7 +173,15 @@ try {
     foreach ([Application::class, BootReport::class, BootProofFirst::class, App\BootProof\Report::class] as $service) {
         check($first['container']->get($service) !== $second['container']->get($service), "Two boots share $service.");
     }
-    echo "Generated boot verified: its order, a failure and the boot after it.\n";
+    foreach (['config/container.php', 'config/http.php'] as $file) {
+        $left = (static function () use ($file): array {
+            require $file;
+
+            return array_diff(array_keys(get_defined_vars()), ['file']);
+        })();
+        check($left === [], "{$file} writes over the variables of who requires it: " . implode(', ', $left));
+    }
+    echo "Generated boot verified: its order, a failure, the boot after it and its variables.\n";
 
     $scanned = finish(start([__FILE__, $argv[1], 'graph']));
     check($scanned[0] === 0, 'The scanned container failed: ' . $scanned[1]);

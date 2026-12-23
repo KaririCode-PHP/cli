@@ -69,71 +69,74 @@ final readonly class ProjectGenerator
         use Psr\Http\Server\MiddlewareInterface;
         use Psr\Log\LoggerInterface;
 
-        $routes = require __DIR__ . '/routes.php';
+        // In a function, so its variables are not those of who requires this file.
+        return (static function (): HttpKernel {
+            $routes = require __DIR__ . '/routes.php';
 
-        $services = require __DIR__ . '/container.php';
+            $services = require __DIR__ . '/container.php';
 
-        // The middleware of the packages that kcli add installed (config/packages/).
-        $packages = array_map(static function (string $id) use ($services): MiddlewareInterface {
-            $middleware = $services['container']->get($id);
-            assert($middleware instanceof MiddlewareInterface, $id . ' is not a PSR-15 middleware.');
+            // The middleware of the packages that kcli add installed (config/packages/).
+            $packages = array_map(static function (string $id) use ($services): MiddlewareInterface {
+                $middleware = $services['container']->get($id);
+                assert($middleware instanceof MiddlewareInterface, $id . ' is not a PSR-15 middleware.');
 
-            return $middleware;
-        }, $services['middleware']);
+                return $middleware;
+            }, $services['middleware']);
 
-        // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
-        // router, 422 from a flow, 500 for the rest, which is also logged. A route
-        // points to a class, or to [the class, one of its methods]: a callable
-        // static create() takes precedence; otherwise use the container.
-        return new HttpKernel(
-            handler: new RouterRequestHandler(
-                router: $routes,
-                resolver: static function (mixed $handler) use ($services): mixed {
-                    $pair = is_array($handler) && array_is_list($handler) && count($handler) === 2;
-                    /** @var mixed $class */
-                    $class = $pair ? $handler[0] : $handler;
+            // Every failure becomes RFC 9457 Problem Details: 404 and 405 from the
+            // router, 422 from a flow, 500 for the rest, which is also logged. A route
+            // points to a class, or to [the class, one of its methods]: a callable
+            // static create() takes precedence; otherwise use the container.
+            return new HttpKernel(
+                handler: new RouterRequestHandler(
+                    router: $routes,
+                    resolver: static function (mixed $handler) use ($services): mixed {
+                        $pair = is_array($handler) && array_is_list($handler) && count($handler) === 2;
+                        /** @var mixed $class */
+                        $class = $pair ? $handler[0] : $handler;
 
-                    if (! is_string($class) || ! class_exists($class)) {
-                        return $handler;
-                    }
-
-                    $factory = [$class, 'create'];
-                    if (method_exists($class, 'create') && is_callable($factory)) {
-                        /** @var mixed $instance */
-                        $instance = $factory();
-                    } else {
-                        /** @var mixed $instance */
-                        $instance = $services['container']->get($class);
-                    }
-
-                    return $pair && $handler[1] !== null ? [$instance, $handler[1]] : $instance;
-                },
-            ),
-            middleware: [
-                new ProblemDetailsMiddleware(report: static function (Throwable $error) use ($services): void {
-                    // Keep the event useful without copying exception text, stack, or input into logs.
-                    $type = get_debug_type($error);
-                    $report = static function (mixed $logger) use ($type): bool {
-                        if (! $logger instanceof LoggerInterface) {
-                            return false;
+                        if (! is_string($class) || ! class_exists($class)) {
+                            return $handler;
                         }
-                        $logger->error('Unexpected HTTP failure', ['error.type' => $type]);
 
-                        return true;
-                    };
-                    try {
-                        $container = $services['container'];
-                        if ($container->has(LoggerInterface::class) && $report($container->get(LoggerInterface::class))) {
-                            return;
+                        $factory = [$class, 'create'];
+                        if (method_exists($class, 'create') && is_callable($factory)) {
+                            /** @var mixed $instance */
+                            $instance = $factory();
+                        } else {
+                            /** @var mixed $instance */
+                            $instance = $services['container']->get($class);
                         }
-                    } catch (Throwable) {
-                        // A failed log sink must not replace the generic Problem Details response.
-                    }
-                    error_log('Unexpected HTTP failure [' . $type . ']');
-                }),
-                ...$packages,
-            ],
-        );
+
+                        return $pair && $handler[1] !== null ? [$instance, $handler[1]] : $instance;
+                    },
+                ),
+                middleware: [
+                    new ProblemDetailsMiddleware(report: static function (Throwable $error) use ($services): void {
+                        // Keep the event useful without copying exception text, stack, or input into logs.
+                        $type = get_debug_type($error);
+                        $report = static function (mixed $logger) use ($type): bool {
+                            if (! $logger instanceof LoggerInterface) {
+                                return false;
+                            }
+                            $logger->error('Unexpected HTTP failure', ['error.type' => $type]);
+
+                            return true;
+                        };
+                        try {
+                            $container = $services['container'];
+                            if ($container->has(LoggerInterface::class) && $report($container->get(LoggerInterface::class))) {
+                                return;
+                            }
+                        } catch (Throwable) {
+                            // A failed log sink must not replace the generic Problem Details response.
+                        }
+                        error_log('Unexpected HTTP failure [' . $type . ']');
+                    }),
+                    ...$packages,
+                ],
+            );
+        })();
 
         PHP;
 
@@ -388,59 +391,60 @@ final readonly class ProjectGenerator
         // deletes it), each returning its providers, commands and HTTP middleware,
         // then the classes of src/ with #[Singleton], #[Scoped] or #[Transient], and
         // the providers that the installed packages declare in their composer.json.
-        $root = dirname(__DIR__);
+        // It runs in a function, so its variables are not those of who requires it.
+        return (static function (string $root): array {
+            // A variable comes from the process, then from .env, then from the default
+            // of whoever reads it. What .env holds stays in $dotenv, out of $_ENV and
+            // $_SERVER, so a second boot in this process reads the file again.
+            $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
+            $dotenv->safeLoad();
+            $environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));
+            $stage = Environment::fromResolver($environment);
 
-        // A variable comes from the process, then from .env, then from the default
-        // of whoever reads it. What .env holds stays in $dotenv, out of $_ENV and
-        // $_SERVER, so a second boot in this process reads the file again.
-        $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
-        $dotenv->safeLoad();
-        $environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));
-        $stage = Environment::fromResolver($environment);
+            // Every setting of config/settings/, read once and sealed. One that is missing,
+            // or is not of its type, stops the boot here, before any provider.
+            $settings = ConfigurationBuilder::create()
+                ->withEnvironment($stage->value)
+                ->withEnvInterpolation($environment)
+                ->withValueProcessor(new TypeCastProcessor())
+                ->withSchema(['app.name' => 'string'])
+                ->withDirectory($root . '/config/settings')
+                ->build();
 
-        // Every setting of config/settings/, read once and sealed. One that is missing,
-        // or is not of its type, stops the boot here, before any provider.
-        $settings = ConfigurationBuilder::create()
-            ->withEnvironment($stage->value)
-            ->withEnvInterpolation($environment)
-            ->withValueProcessor(new TypeCastProcessor())
-            ->withSchema(['app.name' => 'string'])
-            ->withDirectory($root . '/config/settings')
-            ->build();
+            $providers = [{{subscribe-provider}}];
+            $commands = [CompileContainerCommand::class];
+            $middleware = [];
+            $packages = glob(__DIR__ . '/packages/*.php');
 
-        $providers = [{{subscribe-provider}}];
-        $commands = [CompileContainerCommand::class];
-        $middleware = [];
-        $packages = glob(__DIR__ . '/packages/*.php');
+            foreach ($packages === false ? [] : $packages as $file) {
+                if (! is_file($file)) {
+                    continue;
+                }
 
-        foreach ($packages === false ? [] : $packages as $file) {
-            if (! is_file($file)) {
-                continue;
+                /** @var Closure(EnvironmentResolver, Configuration): array{providers?: list<ServiceProvider>, commands?: list<string>, middleware?: list<string>} $package */
+                $package = require $file;
+                $declared = $package($environment, $settings);
+                array_push($providers, ...$declared['providers'] ?? []);
+                array_push($commands, ...$declared['commands'] ?? []);
+                array_push($middleware, ...$declared['middleware'] ?? []);
             }
 
-            /** @var Closure(EnvironmentResolver, Configuration): array{providers?: list<ServiceProvider>, commands?: list<string>, middleware?: list<string>} $package */
-            $package = require $file;
-            $declared = $package($environment, $settings);
-            array_push($providers, ...$declared['providers'] ?? []);
-            array_push($commands, ...$declared['commands'] ?? []);
-            array_push($middleware, ...$declared['middleware'] ?? []);
-        }
+            // "php bin/console container:compile" writes the classes to this file on
+            // deployment; without the file, src/ is scanned on every boot.
+            $container = new DiscoveredContainer(directories: [$root . '/src'], file: $root . '/var/cache/container.php')->load();
+            $container->instance(Configuration::class, $settings);
+            $container->bind(abstract: PropertyInspector::class, concrete: ReflectionPropertyInspector::class, singleton: true);
+            $container->bind(abstract: PropertyChangeApplier::class, concrete: ReflectionChangeApplier::class, singleton: true);
 
-        // "php bin/console container:compile" writes the classes to this file on
-        // deployment; without the file, src/ is scanned on every boot.
-        $container = new DiscoveredContainer(directories: [$root . '/src'], file: $root . '/var/cache/container.php')->load();
-        $container->instance(Configuration::class, $settings);
-        $container->bind(abstract: PropertyInspector::class, concrete: ReflectionPropertyInspector::class, singleton: true);
-        $container->bind(abstract: PropertyChangeApplier::class, concrete: ReflectionChangeApplier::class, singleton: true);
+            Application::create(
+                basePath: $root,
+                environment: $stage,
+                container: $container,
+                providers: PackageManifest::fromComposer($root)->providers(...$providers),
+            )->boot();
 
-        Application::create(
-            basePath: $root,
-            environment: $stage,
-            container: $container,
-            providers: PackageManifest::fromComposer($root)->providers(...$providers),
-        )->boot();
-
-        return ['container' => $container, 'settings' => $settings, 'commands' => $commands, 'middleware' => $middleware];
+            return ['container' => $container, 'settings' => $settings, 'commands' => $commands, 'middleware' => $middleware];
+        })(dirname(__DIR__));
 
         PHP;
 
