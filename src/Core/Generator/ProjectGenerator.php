@@ -383,6 +383,7 @@ final readonly class ProjectGenerator
         use KaririCode\Framework\Core\Application\Application;
         use KaririCode\Framework\Core\Discovery\PackageManifest;
         use KaririCode\Framework\Enum\Environment;
+        use KaririCode\Framework\Exception\ManifestUnwritableException;
         use KaririCode\PropertyInspector\Core\ReflectionChangeApplier;
         use KaririCode\PropertyInspector\Core\ReflectionPropertyInspector;
 
@@ -396,9 +397,13 @@ final readonly class ProjectGenerator
             // A variable comes from the process, then from .env, then from the default
             // of whoever reads it. What .env holds stays in $dotenv, out of $_ENV and
             // $_SERVER, so a second boot in this process reads the file again.
-            $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
-            $dotenv->safeLoad();
-            $environment = new CompositeEnvironmentResolver(new SystemEnvironmentResolver(), new DotenvEnvironmentResolver($dotenv));
+            $environment = new SystemEnvironmentResolver();
+
+            if (is_file($root . '/.env')) {
+                $dotenv = new Dotenv($root, new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false));
+                $dotenv->load();
+                $environment = new CompositeEnvironmentResolver($environment, new DotenvEnvironmentResolver($dotenv));
+            }
             $stage = Environment::fromResolver($environment);
 
             // Every setting of config/settings/, read once and sealed. One that is missing,
@@ -436,11 +441,19 @@ final readonly class ProjectGenerator
             $container->bind(abstract: PropertyInspector::class, concrete: ReflectionPropertyInspector::class, singleton: true);
             $container->bind(abstract: PropertyChangeApplier::class, concrete: ReflectionChangeApplier::class, singleton: true);
 
+            // The providers that the installed packages declare, kept in var/ until Composer
+            // installs again. Where var/ is read only, Composer's own file is read each time.
+            try {
+                $manifest = PackageManifest::cached($root, $root . '/var/packages.json');
+            } catch (ManifestUnwritableException) {
+                $manifest = PackageManifest::fromComposer($root);
+            }
+
             Application::create(
                 basePath: $root,
                 environment: $stage,
                 container: $container,
-                providers: PackageManifest::fromComposer($root)->providers(...$providers),
+                providers: $manifest->providers(...$providers),
             )->boot();
 
             return ['container' => $container, 'settings' => $settings, 'commands' => $commands, 'middleware' => $middleware];
@@ -705,7 +718,9 @@ final readonly class ProjectGenerator
 
         It writes `var/cache/container.php` and fails when a service needs
         something that nothing provides. Delete the file to go back to
-        scanning `src/` on every boot, which development needs.
+        scanning `src/` on every boot, which development needs. The same boot
+        leaves `var/packages.json`, the providers of the installed packages,
+        which is written again when Composer installs.
 
         ## Test
 
