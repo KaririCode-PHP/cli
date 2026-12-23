@@ -91,23 +91,9 @@ final readonly class RecipeInstaller
      */
     public function revert(InstalledRecipe $installed, string $project, bool $force): array
     {
-        $kept = [];
-
-        foreach ($installed->files as $file => $hash) {
-            $path = $project . '/' . $file;
-
-            if (! is_file($path)) {
-                continue;
-            }
-
-            if (! $force && hash_file('sha256', $path) !== $hash) {
-                $kept[] = $file;
-
-                continue;
-            }
-
-            unlink($path);
-            self::pruneEmptyParents(path: \dirname($path), project: $project);
+        foreach ($this->removable(installed: $installed, project: $project, force: $force) as $file) {
+            unlink($project . '/' . $file);
+            self::pruneEmptyParents(path: \dirname($project . '/' . $file), project: $project);
         }
 
         foreach (array_reverse($installed->directories) as $directory) {
@@ -116,7 +102,25 @@ final readonly class RecipeInstaller
 
         $this->undocument(installed: $installed, project: $project);
 
-        return $kept;
+        return array_values(array_filter(array_keys($installed->files), static fn(string $file): bool => is_file($project . '/' . $file)));
+    }
+
+    /**
+     * @return list<string> the files revert() removes: those that still hold what kcli add wrote, or all of them
+     */
+    public function removable(InstalledRecipe $installed, string $project, bool $force): array
+    {
+        $files = [];
+
+        foreach ($installed->files as $file => $hash) {
+            $path = $project . '/' . $file;
+
+            if (is_file($path) && ($force || hash_file('sha256', $path) === $hash)) {
+                $files[] = $file;
+            }
+        }
+
+        return $files;
     }
 
     /** @return list<string> the directories created */
@@ -173,7 +177,10 @@ final readonly class RecipeInstaller
         }
 
         $names = implode('|', array_map(static fn(string $name): string => preg_quote($name, '/'), $installed->env));
-        file_put_contents($path, (string) preg_replace('/^(?:' . $names . ')=.*\R?/m', '', (string) file_get_contents($path)));
+
+        if (file_put_contents($path, (string) preg_replace('/^(?:' . $names . ')=.*\R?/m', '', (string) file_get_contents($path))) === false) {
+            throw WriteFailedException::fileNotWritten($path);
+        }
     }
 
     /** Removes the directories that a removed file leaves empty, up to the application root. */

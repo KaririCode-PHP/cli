@@ -27,11 +27,14 @@ final class FakeComposer implements ComposerRunner
     /**
      * @param array<string, mixed> $recipe
      * @param list<string> $failing the commands that end with 1 after they changed the application, and "rehearsal"
+     * @param bool $complete whether the package has the files of its recipe
+     * @param bool $needed   whether another package requires it, so composer remove leaves it
      */
     public function __construct(
         private readonly array $recipe,
         private readonly array $failing = [],
         private readonly bool $complete = true,
+        private readonly bool $needed = false,
     ) {}
 
     #[\Override]
@@ -47,7 +50,7 @@ final class FakeComposer implements ComposerRunner
         }
 
         if ($arguments[0] !== 'install') {
-            $this->lock($manifest, $arguments[0] === 'require');
+            $this->lock($manifest, $arguments[0] === 'require' || $this->needed);
         }
 
         if (! $rehearsal) {
@@ -55,6 +58,11 @@ final class FakeComposer implements ComposerRunner
         }
 
         ($this->during ?? static fn(): null => null)($arguments[0], $rehearsal);
+
+        // As Composer does: remove ends with 2 while vendor/ has the package, and --no-install leaves it there.
+        if ($arguments[0] === 'remove' && is_dir($workingDirectory . '/vendor/kariricode/orm')) {
+            return 2;
+        }
 
         return \in_array($rehearsal ? 'rehearsal' : $arguments[0], $this->failing, true) ? 1 : 0;
     }

@@ -91,17 +91,25 @@ final class PackageChange
             $this->copyManifest($copy);
             putenv('COMPOSER=' . $copy . '.json');
 
-            if (! $this->compose([...$run, '--quiet'])) {
-                $this->interrupted || $this->compose($run);
-
-                return null;
+            // With --no-install, composer remove ends with an error while vendor/ has the package: composer.lock tells.
+            if ($this->compose([...$run, '--quiet']) || ($command === 'remove' && ! $this->interrupted && ! isset(self::packages($copy . '.lock')[$package]))) {
+                return self::packages($copy . '.lock');
             }
 
-            return self::packages($copy . '.lock');
+            $this->copyManifest($copy);
+            $this->interrupted || $this->compose($run);
+
+            return null;
         } finally {
             putenv($previous === false ? 'COMPOSER' : 'COMPOSER=' . $previous);
             array_map(unlink(...), array_filter([$copy . '.json', $copy . '.lock'], is_file(...)));
         }
+    }
+
+    /** @return array<string, array<array-key, mixed>> the packages in vendor/, by name */
+    public function installed(): array
+    {
+        return self::packages($this->project . '/vendor/composer/installed.json');
     }
 
     /**

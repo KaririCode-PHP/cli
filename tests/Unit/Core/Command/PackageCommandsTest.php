@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Command;
 use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
 use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
 use KaririCode\Cli\Core\Recipe\PackageChange;
+use KaririCode\Cli\Core\Recipe\PackageUsage;
 use KaririCode\Cli\Core\Recipe\RecipeInstaller;
 use KaririCode\Cli\Core\Recipe\RecipeLock;
 use KaririCode\Cli\Tests\Support\FakeComposer;
@@ -30,6 +31,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(RecipeLock::class)]
 #[CoversClass(Recipe::class)]
 #[CoversClass(PackageReference::class)]
+#[CoversClass(PackageUsage::class)]
 final class PackageCommandsTest extends TestCase
 {
     private const array RECIPE = [
@@ -100,6 +102,72 @@ final class PackageCommandsTest extends TestCase
         self::assertFileExists($this->dir . '/config/packages/orm.php');
         self::assertDirectoryExists($this->dir . '/database/migrations');
         self::assertStringContainsString('kept', implode("\n", $this->output->lines));
+    }
+
+    #[Test]
+    public function removeRefusesWhileAFileOfTheApplicationUsesThePackage(): void
+    {
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        file_put_contents($this->dir . '/config/packages/orm.php', "<?php\n\nuse KaririCode\\ORM\\Provider;\n\nreturn ['providers' => [new Provider()]];\n");
+        mkdir($this->dir . '/src');
+        file_put_contents($this->dir . '/src/Products.php', '<?php class Products extends \KaririCode\ORM\Repository {}');
+        $before   = $this->tree();
+        $composer = new FakeComposer(self::RECIPE);
+
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode);
+        self::assertStringContainsString('[CLI_8946]', $this->output->lines[0]);
+        self::assertSame(['  config/packages/orm.php', '  src/Products.php'], \array_slice($this->output->lines, 1));
+        self::assertSame([], $composer->calls);
+        self::assertSame($before, $this->tree());
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'remove', ['package' => 'orm'], ['force' => true])->exitCode);
+        self::assertFileDoesNotExist($this->dir . '/config/packages/orm.php');
+        self::assertContains('<info>  removed</info>  config/packages/orm.php', $this->output->lines);
+        self::assertContains('<comment>  still uses it</comment>  src/Products.php', $this->output->lines);
+        self::assertSame([], RecipeLock::read($this->dir));
+    }
+
+    #[Test]
+    public function removeSaysWhatItRemovedAndWhatItKept(): void
+    {
+        $recipe = ['files' => ['recipe/orm.php' => 'config/packages/orm.php', 'composer.json' => 'lang/en.json']];
+        $this->dispatch(new FakeComposer($recipe), 'add', ['package' => 'orm']);
+        file_put_contents($this->dir . '/lang/en.json', '{"hello": "Hi"}');
+
+        $this->dispatch(new FakeComposer($recipe), 'remove', ['package' => 'orm']);
+        self::assertSame([
+            '<info>  removed</info>  config/packages/orm.php',
+            '<comment>  kept</comment>  lang/en.json (changed since kcli add wrote it; --force removes it)',
+            '<info>✓</info> kariricode/orm: removed with its recipe',
+        ], $this->output->lines);
+        self::assertStringEqualsFile($this->dir . '/lang/en.json', '{"hello": "Hi"}');
+
+        $this->dispatch(new FakeComposer([]), 'remove', ['package' => 'orm']);
+        self::assertSame(['<info>✓</info> kariricode/orm: removed; kariricode.lock recorded no recipe of it'], $this->output->lines);
+    }
+
+    #[Test]
+    public function removeThatCannotCompleteLeavesTheApplicationAsItWas(): void
+    {
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        $before = $this->tree();
+
+        foreach ([
+            'another package needs it'           => [new FakeComposer(self::RECIPE, needed: true), 2, [], 'kcli remove changed nothing'],
+            'composer remove ends with an error' => [new FakeComposer(self::RECIPE, failing: ['remove']), 1, ['remove', 'install'], 'as it was before the command'],
+            'an unexpected error'                => [new FakeComposer(self::RECIPE), 1, ['remove', 'install'], 'as it was before the command'],
+        ] as $case => [$composer, $rehearsals, $calls, $said]) {
+            $case === 'an unexpected error' && $composer->during = static fn(string $command, bool $rehearsal): null => ! $rehearsal && $command === 'remove' ? throw new \LogicException('unexpected') : null;
+            self::assertNotSame(ExitCode::Success, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode, $case);
+            self::assertStringContainsString($said, implode("\n", $this->output->lines), $case);
+            self::assertCount($rehearsals, $composer->rehearsals, $case);
+            self::assertSame($calls, array_column($composer->calls, 0), $case);
+            self::assertSame($before, $this->tree(), $case);
+        }
+
+        unlink($this->dir . '/composer.json');
+        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE), 'remove', ['package' => 'orm'])->exitCode);
+        self::assertFileExists($this->dir . '/config/packages/orm.php');
     }
 
     #[Test]
@@ -236,6 +304,17 @@ final class PackageCommandsTest extends TestCase
             self::assertSame($calls, array_column($composer->calls, 0), $moment);
             self::assertSame($before, $this->tree(), $moment);
         }
+
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        $before           = $this->tree();
+        $composer         = new FakeComposer(self::RECIPE);
+        $remove           = new RemovePackageCommand($composer);
+        $composer->during = static fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'remove' && $remove->handleSignal(Signal::Interrupt);
+
+        self::assertFalse($remove->handleSignal(Signal::Interrupt));
+        self::assertSame([Signal::Interrupt, Signal::Terminate, Signal::Hangup], $remove->subscribedSignals);
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'remove', ['package' => 'orm'], command: $remove)->exitCode);
+        self::assertSame($before, $this->tree());
     }
 
     #[Test]
@@ -313,7 +392,7 @@ final class PackageCommandsTest extends TestCase
     private function dispatch(FakeComposer $composer, string $name, array $arguments, array $options = [], ?Command $command = null): CommandResult
     {
         $this->output = new RecordingOutput();
-        $console      = ConsoleServiceProvider::buildApplication()->add($command ?? new AddPackageCommand($composer))->add(new RemovePackageCommand($composer));
+        $console      = ConsoleServiceProvider::buildApplication()->add($command ?? ($name === 'add' ? new AddPackageCommand($composer) : new RemovePackageCommand($composer)));
         $cwd          = (string) getcwd();
         chdir($this->dir);
 
