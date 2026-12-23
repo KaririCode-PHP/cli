@@ -24,7 +24,7 @@
 | [ADR-014](adr/ADR-014-one-class-per-failure.md) | One Final Class per Failure | Accepted (5.0.0) |
 | [ADR-015](adr/ADR-015-flows-instead-of-operations.md) | Generate Flows, not Starter Operations | Accepted (5.1.0) |
 | [ADR-016](adr/ADR-016-new-application.md) | `kcli new` Creates an Application That Runs | Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment; commands built when they run; the scope of the bootstrap; what a boot reads) |
-| [ADR-017](adr/ADR-017-recipes-add-and-remove.md) | Recipes: `kcli add` and `kcli remove` | Accepted (5.1.0) |
+| [ADR-017](adr/ADR-017-recipes-add-and-remove.md) | Recipes: `kcli add` and `kcli remove` | Accepted (5.1.0); amended 2026-12-22 (`add` whole or not at all) |
 | [ADR-018](adr/ADR-018-make-resource.md) | `make:resource`: REST Resources on kariricode/rest-api | Accepted (5.1.0) |
 | [ADR-019](adr/ADR-019-composable-project-generation.md) | Compose Projects and Verify the Generated Tree | Proposed; implemented in part |
 | [ADR-020](adr/ADR-020-local-development-server.md) | One Local Development Server Command | Accepted (5.3.0) |

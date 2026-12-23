@@ -36,7 +36,7 @@ application or an adapter package and bound in its container:
 |---|---|---|
 | `make:dpo`, `make:entity`, `make:value-object` | PHP files (`--fields` inferred) | 0 done or dry run; 1 any contract exception |
 | `make:command`, `make:repository`, `make:service`, `make:grammar`, `make:visitor` | PHP files | 0; 1 |
-| `add`, `remove` | `kcli add` runs `composer require` and writes the recipe of `extra.kariricode.recipe` and `kariricode.lock`; `kcli remove` reverts what the lock records and runs `composer remove` | 0; 1 |
+| `add`, `remove` | `kcli add` resolves the package in a copy of the manifest, refuses a recipe file that exists, then runs `composer require` and writes the recipe of `extra.kariricode.recipe` and `kariricode.lock`, or puts the application back as it was; `kcli remove` reverts what the lock records and runs `composer remove` | 0; 1 |
 | `new` | `<directory>/` with `composer.json`, `public/index.php`, `bin/console`, `config/routes.php`, `config/commands.php`, the `Subscribe` flow of `make:flow`, `devkit.php`, `phpstan.neon.dist`, `phpunit.xml.dist`, `.gitignore` and `README.md`; optional staged installation with `--install` and Git initialization with `--git`; `--preset=api` installs and applies the official package recipes | 0 complete or preview; 1 installation or write failure; 2 invalid staging arguments |
 | `serve` | Foreground PHP development server on loopback; `--port` defaults to 8000 | 0 normal exit; 1 missing project, dependencies or process failure; 2 invalid port |
 | `doctor` | Read-only environment checks; text or `--format=json` | 0 required checks pass; 1 prerequisites missing; 2 invalid format |

@@ -43,6 +43,22 @@ final readonly class Recipe
         public array $env = [],
     ) {}
 
+    /**
+     * The recipe of a package as Composer describes it: its composer.json or
+     * its entry in composer.lock. Empty when it declares none.
+     *
+     * @throws InvalidRecipeException 8921
+     */
+    public static function ofPackage(mixed $manifest): self
+    {
+        foreach (['extra', 'kariricode', 'recipe'] as $key) {
+            /** @var mixed $manifest */
+            $manifest = \is_array($manifest) ? ($manifest[$key] ?? null) : null;
+        }
+
+        return self::fromManifest($manifest);
+    }
+
     /** @throws InvalidRecipeException 8921 */
     public static function fromManifest(mixed $recipe): self
     {

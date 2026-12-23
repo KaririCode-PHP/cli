@@ -493,6 +493,7 @@ function verify(array $arguments, string $work): void
     verifyBoot($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
+    run([PHP_BINARY, __DIR__ . '/verify-packages.php', $project], $project, '/dev/stdout');
 }
 
 function verifyApi(string $work, bool $update = false): void

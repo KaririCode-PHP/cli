@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+// Run only by verify.php, against its disposable generated application: kcli add
+// with the real Composer, whole or not at all.
+if ($argc !== 2 || !chdir($argv[1])) {
+    exit(2);
+}
+
+/** @return array<string, string> every file with its digest and every directory, vendor/ included */
+function tree(): array
+{
+    $tree = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator('.', FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $path => $file) {
+        $tree[$path] = $file->isDir() ? 'directory' : hash_file('sha256', $path);
+    }
+    ksort($tree);
+
+    return $tree;
+}
+
+function kcli(string ...$arguments): bool
+{
+    $process = proc_open([PHP_BINARY, dirname(__DIR__, 2) . '/bin/kcli', ...$arguments], [['file', '/dev/null', 'r'], STDERR, STDERR], $pipes);
+
+    return is_resource($process) && proc_close($process) === 0;
+}
+
+function boots(): bool
+{
+    $process = proc_open([PHP_BINARY, 'bin/console', 'list'], [['file', '/dev/null', 'r'], ['file', '/dev/null', 'w'], STDERR], $pipes);
+
+    return is_resource($process) && proc_close($process) === 0;
+}
+
+function check(bool $condition, string $failure): void
+{
+    $condition || throw new RuntimeException($failure);
+}
+
+/** Runs the command and requires that it fails and leaves every byte of the application where it was. */
+function refused(string $case, string ...$arguments): void
+{
+    $before = tree();
+    check(!kcli(...$arguments), "Expected kcli to refuse: $case.");
+    $after = tree();
+    check($before === $after, "The application changed, $case: " . implode(', ', array_slice(array_keys(array_diff_assoc($after, $before) + array_diff_assoc($before, $after)), 0, 5)));
+    echo "Generated application unchanged: $case.\n";
+}
+
+// The steps before this one made the application a git repository, and Composer
+// writes the version it reads there in vendor/: the baseline is what it writes now.
+$install = proc_open(['composer', 'install', '--no-interaction', '--quiet'], [['file', '/dev/null', 'r'], STDERR, STDERR], $pipes);
+check(is_resource($install) && proc_close($install) === 0, 'Expected composer install to complete.');
+
+$settings = 'config/packages/cache.php';
+file_put_contents($settings, "<?php\n\nreturn static fn (): array => [];\n");
+refused('add with a file of the recipe that exists', 'add', 'cache');
+unlink($settings);
+
+refused('add of a version that does not exist', 'add', 'cache:^999');
+
+$manifest = (string) file_get_contents('composer.json');
+file_put_contents('composer.json', json_encode(['scripts' => ['post-update-cmd' => '@php -r "exit(3);"'] + json_decode($manifest, true)['scripts']] + json_decode($manifest, true), JSON_THROW_ON_ERROR));
+refused('add with a script of the application that fails after the installation', 'add', 'cache');
+file_put_contents('composer.json', $manifest);
+
+check(kcli('add', 'cache') && is_file($settings) && is_dir('vendor/kariricode/cache') && boots(), 'Expected kcli add to install kariricode/cache.');
+echo "Generated application with an added package verified.\n";
