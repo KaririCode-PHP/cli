@@ -168,6 +168,11 @@ final class SpecConformanceTest extends TestCase
                     );
                     continue;
                 }
+                if ($type === 'ManifestUnwritableException' && basename($file) === 'ProjectGenerator.php') {
+                    // The generated bootstrap loses its cache and nothing else: it reads the file of Composer.
+                    self::assertMatchesRegularExpression('/catch \(ManifestUnwritableException\) \{\s*\$manifest = PackageManifest::fromComposer\(\$root\);\s*\}/', $code);
+                    continue;
+                }
                 if ($type === '\\ParseError' && $file === 'src/Core/Inspector/PhpSourceTreeScan.php') {
                     // The parser boundary rejects the source rather than continuing the scan.
                     self::assertStringContainsString("catch (\\ParseError) {\n            return false;", $code);

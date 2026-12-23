@@ -173,6 +173,13 @@ try {
     foreach ([Application::class, BootReport::class, BootProofFirst::class, App\BootProof\Report::class] as $service) {
         check($first['container']->get($service) !== $second['container']->get($service), "Two boots share $service.");
     }
+    check(is_file('var/packages.json'), 'The providers of the packages are read again on each boot.');
+    unlink('var/packages.json');
+    mkdir('var/packages.json');
+    $unwritable = require 'config/container.php';
+    rmdir('var/packages.json');
+    check($unwritable['container']->get(BootReport::class)->providers === $providers, 'With var/ read only the application boots other providers.');
+
     foreach (['config/container.php', 'config/http.php'] as $file) {
         $left = (static function () use ($file): array {
             require $file;
@@ -181,7 +188,7 @@ try {
         })();
         check($left === [], "{$file} writes over the variables of who requires it: " . implode(', ', $left));
     }
-    echo "Generated boot verified: its order, a failure, the boot after it and its variables.\n";
+    echo "Generated boot verified: its order, a failure, the boot after it, a var/ that is read only and its variables.\n";
 
     $scanned = finish(start([__FILE__, $argv[1], 'graph']));
     check($scanned[0] === 0, 'The scanned container failed: ' . $scanned[1]);

@@ -1,6 +1,6 @@
 # ADR-016 — `kcli new` Creates an Application That Runs
 
-**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment; commands built when they run; the scope of the bootstrap)
+**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment; commands built when they run; the scope of the bootstrap; what a boot reads)
 **Date:** 2026-12-18
 
 ## Context
@@ -109,6 +109,26 @@ PHP gives a required file the variables of the scope that requires it, and
 that required it inside a method, with a `$file` of its own, was left with the
 last file of `config/packages/`, and deleted that one when it ended. Both
 `config/container.php` and `config/http.php` now return what a function returns.
+
+### Amendment — 2026-12-23: what a boot reads
+
+Under PHP-FPM every request boots. Instructions for one request, OPcache warm,
+counted by Valgrind on PHP 8.4.28 with the container compiled:
+
+| | `GET /health` | `POST /subscriptions` |
+|---|---:|---:|
+| `PackageManifest::fromComposer()` | 6,434,221 | 8,423,630 |
+| `PackageManifest::cached()` | 3,785,672 | 5,776,402 |
+| and no class of dotenv without a `.env` | 3,615,124 | 5,598,178 |
+
+- The bootstrap keeps the manifest in `var/packages.json`. The framework
+  compares the size and the time of both files of Composer, and writes again
+  when one changed. `php bin/console container:compile` boots the application,
+  so a deployment that compiles the container leaves this file too.
+- When the file cannot be written, the framework throws 9307. The bootstrap then
+  reads Composer's file: a read only `var/` costs time, and stops nothing.
+- `Dotenv` is built only when there is a `.env`. A server sets its variables in
+  the process, and the answer is the same.
 
 ## Consequences
 
