@@ -31,7 +31,7 @@
 | [ADR-021](adr/ADR-021-read-only-environment-check.md) | Check the Workstation Without Running Its Tools | Accepted (5.3.0) |
 | [ADR-022](adr/ADR-022-publish-after-composer-install.md) | Publish Only After Opt-In Installation Succeeds | Accepted (5.3.0) |
 | [ADR-023](adr/ADR-023-initialize-git-in-staging.md) | Initialize Git in the Staging Directory | Accepted (5.3.0) |
-| [ADR-024](adr/ADR-024-api-preset-from-package-recipes.md) | Build the API Preset From Package Recipes | Accepted (5.3.0); amended 2026-12-22 (OpenAPI 3.1.4) |
+| [ADR-024](adr/ADR-024-api-preset-from-package-recipes.md) | Build the API Preset From Package Recipes | Accepted (5.3.0); amended 2026-12-22 (OpenAPI 3.1.4), 2026-12-23 (no other preset) |
 | [ADR-025](adr/ADR-025-generated-quality-toolchain.md) | Version the Generated Application's Quality Toolchain | Accepted (5.4.0) |
 | [ADR-026](adr/ADR-026-services-declared-with-attributes.md) | Services Declared With Attributes in a New Application | Accepted (5.4.0) |
 | [ADR-027](adr/ADR-027-sealed-settings.md) | A New Application Reads Its Settings Once | Proposed |

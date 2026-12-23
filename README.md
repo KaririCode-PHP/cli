@@ -187,6 +187,57 @@ installs it:
 | `phpstan.neon.dist`, `psalm.xml`, `.php-cs-fixer.dist.php`, `phpunit.xml.dist` | PHPStan maximum level, Psalm level 1, PER Coding Style and PHPUnit strict checks |
 | `.gitignore`, `README.md` | Local files to ignore and the application's own guide |
 
+The files of `kcli new hello-api`:
+
+```text
+hello-api/
+├── bin/
+│   ├── console
+│   └── security-check
+├── config/
+│   ├── packages/
+│   │   └── .gitkeep
+│   ├── settings/
+│   │   └── app.php
+│   ├── commands.php
+│   ├── container.php
+│   ├── http.php
+│   └── routes.php
+├── public/
+│   └── index.php
+├── security/
+│   ├── owner.env.example
+│   ├── policy.example.json
+│   └── providers.example.json
+├── src/
+│   └── Flow/
+│       └── Subscribe/
+│           ├── SubscribeConsole.php
+│           ├── SubscribeFlow.php
+│           ├── SubscribeFlowProvider.php
+│           ├── SubscribeHttp.php
+│           └── SubscribeInput.php
+├── tests/
+│   ├── Flow/
+│   │   └── SubscribeFlowTest.php
+│   ├── ApplicationTest.php
+│   └── SecurityBoundaryTest.php
+├── var/
+│   └── .gitkeep
+├── .env.example
+├── .gitignore
+├── .php-cs-fixer.dist.php
+├── README.md
+├── SECURITY.md
+├── composer.json
+├── devkit.lock
+├── devkit.php
+├── infection.json.dist
+├── phpstan.neon.dist
+├── phpunit.xml.dist
+└── psalm.xml
+```
+
 After installing the application dependencies, run `kcode --no-docker init`
 and `kcode --no-docker quality` from the application directory. The generation
 matrix runs all four checks, audits both dependency locks and scans the
