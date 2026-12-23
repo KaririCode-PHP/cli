@@ -307,10 +307,12 @@ final readonly class ProjectGenerator
 
         declare(strict_types=1);
 
+        use KaririCode\Console\Attribute\AsCommand;
         use KaririCode\Console\Contract\Command;
         use KaririCode\Console\Core\Input\ArgvInput;
         use KaririCode\Console\Core\Output\ConsoleOutput;
         use KaririCode\Console\Provider\ConsoleServiceProvider;
+        use KaririCode\Console\ValueObject\CommandDescriptor;
         use KaririCode\DependencyInjection\Core\Container;
 
         require dirname(__DIR__) . '/vendor/autoload.php';
@@ -321,17 +323,33 @@ final readonly class ProjectGenerator
         $commands = require dirname(__DIR__) . '/config/commands.php';
         $application = ConsoleServiceProvider::buildApplication(name: '{{name}}', version: '0.1.0');
 
-        foreach ($commands as $entry) {
-            $command = is_string($entry) ? $services['container']->get($entry) : $entry;
-            assert($command instanceof Command);
-            $application->add($command);
-        }
+        // The commands of the application, then those of the packages that kcli add
+        // installed (config/packages/). One that says its name in #[AsCommand] is built
+        // when it runs, so a command whose server is away does not stop the others.
+        foreach ([...$commands, ...$services['commands']] as $entry) {
+            $build = static function () use ($entry, $services): Command {
+                $command = is_string($entry) ? $services['container']->get($entry) : $entry;
+                assert($command instanceof Command, get_debug_type($command) . ' is not a console command.');
 
-        // The commands of the packages that kcli add installed (config/packages/).
-        foreach ($services['commands'] as $id) {
-            $command = $services['container']->get($id);
-            assert($command instanceof Command, $id . ' is not a console command.');
-            $application->add($command);
+                return $command;
+            };
+            $declared = is_string($entry) && class_exists($entry) ? new ReflectionClass($entry)->getAttributes(AsCommand::class) : [];
+
+            if (! is_string($entry) || $declared === []) {
+                $application->add($build());
+
+                continue;
+            }
+
+            $command = $declared[0]->newInstance();
+            $application->registry->register(new CommandDescriptor(
+                name: $command->name,
+                description: $command->description,
+                className: $entry,
+                aliases: $command->aliases,
+                hidden: $command->hidden,
+                factory: $build,
+            ));
         }
 
         exit($application->dispatch(new ArgvInput(), new ConsoleOutput()));

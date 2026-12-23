@@ -24,6 +24,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
   Code that reads `$_ENV` or `$_SERVER` for a value of `.env` must ask the
   `EnvironmentResolver` instead.
+- **A command of a new application is built when it runs.** `bin/console` built
+  them all, and those of kariricode/orm open the connection when they are built:
+  with the database away, neither `list` nor `container:compile` worked. A
+  command that declares its name in `#[AsCommand]` now fails alone (ADR-016).
 
 ## [5.5.0] — 2026-12-22
 

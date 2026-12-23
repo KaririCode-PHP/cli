@@ -83,6 +83,20 @@ final class ProjectGeneratorTest extends TestCase
         }
     }
 
+    /** integration/generation/verify.php runs it with a command that cannot be built. */
+    #[Test]
+    public function aCommandThatSaysItsNameIsBuiltWhenItRuns(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $files   = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $console = array_column(array_map(static fn(GeneratedFile $file): array => [$file->label, $file->content], $files), 1, 0)['Console entry'];
+
+            self::assertStringContainsString('getAttributes(AsCommand::class)', $console);
+            self::assertStringContainsString('factory: $build,', $console);
+            self::assertStringContainsString('$application->add($build());', $console);
+        }
+    }
+
     /** integration/generation/verify-environment.php boots it. */
     #[Test]
     public function aVariableOfTheProcessComesBeforeTheOneOfTheFile(): void
