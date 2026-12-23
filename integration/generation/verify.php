@@ -127,6 +127,49 @@ function verifyHttp(string $project, string $log, bool $api = false): void
     }
 }
 
+function verifyEnvironment(string $project): void
+{
+    $dotenv = $project . '/.env';
+    $package = $project . '/config/packages/generation-environment-proof.php';
+    check(!file_exists($dotenv) && !file_exists($package), 'Unexpected preexisting environment fixture.');
+    // env(1), because proc_open() leaves out a variable whose value is empty.
+    $command = ['env', '-u', 'APP_ENV', '-u', 'FIXTURE_NAME', '-u', 'FIXTURE_URL', '-u', 'FIXTURE_GREETING'];
+    $file = "APP_ENV=local\nFIXTURE_NAME=file\nFIXTURE_URL=file\nFIXTURE_GREETING=\"hello \${FIXTURE_NAME}\"\n";
+    // .env, the process, and what the application must be given: its environment and the three variables.
+    $cases = [
+        'nothing set' => [null, [], ['production', null, null, null]],
+        'the process alone' => [null, ['APP_ENV=staging', 'FIXTURE_URL=process'], ['staging', null, 'process', null]],
+        '.env alone' => [$file, [], ['local', 'file', 'file', 'hello file']],
+        'the process over .env' => [$file, ['APP_ENV=staging', 'FIXTURE_NAME=process'], ['staging', 'process', 'file', 'hello process']],
+        'an invalid value of the process' => [$file, ['APP_ENV=prod'], 'FW_9303'],
+        'an empty value of the process' => [$file, ['APP_ENV='], 'FW_9303'],
+        'an invalid value of .env' => ["APP_ENV=prod\n", [], 'FW_9303'],
+    ];
+
+    try {
+        file_put_contents($package, <<<'PHP'
+        <?php
+
+        use KaririCode\Contract\Environment\EnvironmentResolver;
+
+        return static function (EnvironmentResolver $environment): array {
+            $GLOBALS['fixture'] = array_map($environment->get(...), ['FIXTURE_NAME', 'FIXTURE_URL', 'FIXTURE_GREETING']);
+
+            return [];
+        };
+        PHP);
+
+        foreach ($cases as $name => [$content, $process, $expected]) {
+            $content === null || file_put_contents($dotenv, $content);
+            run([...$command, ...$process, PHP_BINARY, __DIR__ . '/verify-environment.php', $project, json_encode($expected, JSON_THROW_ON_ERROR), $name], $project, '/dev/stdout');
+            $content === null || unlink($dotenv);
+        }
+    } finally {
+        unlink($package);
+        is_file($dotenv) && unlink($dotenv);
+    }
+}
+
 function verifyErrorResponse(string $project): void
 {
     $routes = $project . '/config/routes.php';
@@ -382,6 +425,7 @@ function verify(array $arguments, string $work): void
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyScaffoldMutation($project, $work);
     verifyQuality($project, $work);
+    verifyEnvironment($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
 }
@@ -431,6 +475,7 @@ function verifyApi(string $work, bool $update = false): void
     check(is_file($project . '/tests/Resource/InventoryItemResourceTest.php'), 'Expected a generated resource test.');
     run(['composer', 'test'], $project, '/dev/stdout');
     verifyQuality($project, $work);
+    verifyEnvironment($project);
     verifyErrorResponse($project);
     verifyMandatorySecurity($project, $work);
 }
