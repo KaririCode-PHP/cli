@@ -1,6 +1,6 @@
 # ADR-016 — `kcli new` Creates an Application That Runs
 
-**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment; commands built when they run)
+**Status:** Accepted (5.1.0); amended 2026-12-22 (links in the destination; the environment; commands built when they run; the scope of the bootstrap)
 **Date:** 2026-12-18
 
 ## Context
@@ -101,6 +101,14 @@ declares in `#[AsCommand]`, and builds the command when it runs. The console
 reports the failure of that one and exits with 1. A command that declares no
 attribute, such as the console edge that `make:flow` writes, is built at once,
 because only the object knows its name.
+
+### Amendment — 2026-12-22: the bootstrap runs in a function
+
+PHP gives a required file the variables of the scope that requires it, and
+`config/container.php` sets a dozen: `$file`, `$packages`, `$container`. A test
+that required it inside a method, with a `$file` of its own, was left with the
+last file of `config/packages/`, and deleted that one when it ended. Both
+`config/container.php` and `config/http.php` now return what a function returns.
 
 ## Consequences
 

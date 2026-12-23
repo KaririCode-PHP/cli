@@ -34,6 +34,11 @@ All notable changes to this package are documented here. The format follows [Kee
 
   Code that reads `$_ENV` or `$_SERVER` for a value of `.env` must ask the
   `EnvironmentResolver` instead.
+- **`config/container.php` and `config/http.php` keep their variables to
+  themselves.** They ran in the scope of who required them, and wrote over its
+  `$file`, `$services` or `$container`: a test that required one inside a method
+  went on with the values of the bootstrap. Each runs in a function now
+  (ADR-016).
 - **A command of a new application is built when it runs.** `bin/console` built
   them all, and those of kariricode/orm open the connection when they are built:
   with the database away, neither `list` nor `container:compile` worked. A

@@ -129,6 +129,21 @@ final class ProjectGeneratorTest extends TestCase
         }
     }
 
+    /** integration/generation/verify-boot.php requires both inside a function. */
+    #[Test]
+    public function theBootstrapKeepsItsVariables(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $files   = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $content = array_column(array_map(static fn(GeneratedFile $file): array => [$file->label, $file->content], $files), 1, 0);
+
+            self::assertStringContainsString("\nreturn (static function (string \$root): array {\n", $content['Container']);
+            self::assertStringEndsWith("\n})(dirname(__DIR__));\n", $content['Container']);
+            self::assertStringContainsString("\nreturn (static function (): HttpKernel {\n", $content['HTTP kernel']);
+            self::assertStringEndsWith("\n})();\n", $content['HTTP kernel']);
+        }
+    }
+
     #[Test]
     public function theManifestNamesThePackageAndRequiresTheFramework(): void
     {
