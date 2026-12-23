@@ -816,6 +816,7 @@ final readonly class ProjectGenerator
             new GeneratedFile(path: self::path($directory, 'config/container.php'), content: self::container($provided), label: 'Container'),
             new GeneratedFile(path: self::path($directory, 'config/settings/app.php'), content: str_replace('{{name}}', $name, self::SETTINGS), label: 'Settings'),
             new GeneratedFile(path: self::path($directory, 'config/packages/.gitkeep'), content: '', label: 'Package files'),
+            new GeneratedFile(path: self::path($directory, 'var/.gitkeep'), content: '', label: 'Files of the application'),
             new GeneratedFile(path: self::path($directory, 'config/http.php'), content: self::HTTP_KERNEL, label: 'HTTP kernel'),
             new GeneratedFile(path: self::path($directory, 'config/routes.php'), content: self::routes($preset), label: 'Routes'),
             new GeneratedFile(path: self::path($directory, 'config/commands.php'), content: $api ? "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n" : self::commands($provided), label: 'Commands'),
@@ -902,7 +903,7 @@ final readonly class ProjectGenerator
     {
         $require = self::REQUIRE + $preset->requirements();
         if ($preset !== ProjectPreset::Minimal) {
-            ksort($require);
+            uksort($require, static fn(string $a, string $b): int => [$a !== 'php', $a] <=> [$b !== 'php', $b]);
         }
         $manifest = [
             'name'         => $package,

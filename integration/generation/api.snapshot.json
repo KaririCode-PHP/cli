@@ -6,7 +6,7 @@
     "SECURITY.md": "476c1ba81724e5e30b4829acc006acec91d0be30cde07701feda6303c67d0316",
     "bin/console": "9b066522980027d7fa86606b5f75e218c37e2d658bdc6e3dcc462f67c4b7b713",
     "bin/security-check": "e493335040425c70ff93ccbe03c2235093e9766da59ff76b13894f954488ae07",
-    "composer.json": "6cbd629dab50cf521f8bf1a4ba588130842ce6e4a426df02dbce5a1c3413dfe8",
+    "composer.json": "33413e7ff2a69976338cefdee88d3dcf31bf1c3e4b6c5eeea61e1efa1a569602",
     "config/commands.php": "50b842500050094116202088109abfac734d2fd9341eb14b25dd870fc63936f3",
     "config/container.php": "230e54f7229c1b4519acb15b0e9939622183fb90202800e8f0ae71b48880f6c4",
     "config/http.php": "e8ed495506d7f748cfeb4defd28caadf29fcaa8c97fbe830107881f3d32f5d26",
@@ -26,5 +26,6 @@
     "src/Resource/BookCatalog.php": "a595c2906439ba20708aff7d909061fd563fc3d551df099133a0d672198866b3",
     "tests/ApplicationTest.php": "d252b3681d61fca34e286b3d4bd0f28d2c28a544ddd8c6c8263c9fa4a196d982",
     "tests/BookCatalogTest.php": "4b3fff91b553fed4df431068b14e03dc3fead9dba9600454bd925ae379b9811c",
-    "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3"
+    "tests/SecurityBoundaryTest.php": "f61a2c20625bbfd975c66a0fec5cb72aac8bceca8b66156924d4337992b738e3",
+    "var/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 }

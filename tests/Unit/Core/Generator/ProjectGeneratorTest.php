@@ -24,7 +24,7 @@ final class ProjectGeneratorTest extends TestCase
         $paths = array_map(static fn(GeneratedFile $file): string => str_replace(['\\', '/srv/hello-api/'], ['/', ''], $file->path), $files);
 
         self::assertSame([
-            'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/settings/app.php', 'config/packages/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
+            'composer.json', 'public/index.php', 'bin/console', 'config/container.php', 'config/settings/app.php', 'config/packages/.gitkeep', 'var/.gitkeep', 'config/http.php', 'config/routes.php', 'config/commands.php',
             'src/Flow/Subscribe/SubscribeInput.php', 'src/Flow/Subscribe/SubscribeFlow.php', 'src/Flow/Subscribe/SubscribeFlowProvider.php', 'src/Flow/Subscribe/SubscribeHttp.php',
             'src/Flow/Subscribe/SubscribeConsole.php', 'tests/Flow/SubscribeFlowTest.php', 'tests/ApplicationTest.php', 'bin/security-check', 'SECURITY.md',
             'security/owner.env.example', 'security/providers.example.json', 'security/policy.example.json', 'tests/SecurityBoundaryTest.php', 'phpunit.xml.dist', 'devkit.php', 'devkit.lock', 'infection.json.dist', 'phpstan.neon.dist', 'psalm.xml', '.php-cs-fixer.dist.php', '.env.example', '.gitignore', 'README.md',
@@ -141,6 +141,22 @@ final class ProjectGeneratorTest extends TestCase
             self::assertStringEndsWith("\n})(dirname(__DIR__));\n", $content['Container']);
             self::assertStringContainsString("\nreturn (static function (): HttpKernel {\n", $content['HTTP kernel']);
             self::assertStringEndsWith("\n})();\n", $content['HTTP kernel']);
+        }
+    }
+
+    /** Composer sorts the packages again on the first kcli add, and php goes first. */
+    #[Test]
+    public function theManifestIsInTheOrderOfComposer(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $manifest = json_decode((new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset)[0]->content, true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($manifest);
+            self::assertIsArray($manifest['require']);
+            $packages = array_keys($manifest['require']);
+            self::assertSame('php', array_shift($packages));
+            $sorted = $packages;
+            sort($sorted);
+            self::assertSame($sorted, $packages);
         }
     }
 
