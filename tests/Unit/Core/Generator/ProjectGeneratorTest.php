@@ -175,21 +175,10 @@ final class ProjectGeneratorTest extends TestCase
     #[Test]
     public function theReadmeShowsTheRealTree(): void
     {
-        $tree = [];
+        $paths = array_map(static fn(GeneratedFile $file): string => str_replace('\\', '/', $file->path), (new ProjectGenerator(new FlowGenerator()))->generate('hello-api', 'app/hello-api'));
+        $shown = str_replace("\r\n", "\n", (string) file_get_contents(\dirname(__DIR__, 4) . '/README.md'));
 
-        foreach ((new ProjectGenerator(new FlowGenerator()))->generate('hello-api', 'app/hello-api') as $file) {
-            $names  = explode('/', str_replace('\\', '/', $file->path));
-            $branch = &$tree;
-
-            foreach ($names as $depth => $name) {
-                $key = $name . ($depth < \count($names) - 1 ? '/' : '');
-                $branch[$key] ??= [];
-                $branch = &$branch[$key];
-            }
-            unset($branch);
-        }
-
-        self::assertStringContainsString("```text\nhello-api/\n" . self::drawn($tree['hello-api/']) . "```\n", str_replace("\r\n", "\n", (string) file_get_contents(\dirname(__DIR__, 4) . '/README.md')));
+        self::assertStringContainsString("```text\nhello-api/\n" . self::drawn(array_map(static fn(string $path): string => substr($path, \strlen('hello-api/')), $paths)) . "```\n", $shown);
     }
 
     #[Test]
@@ -228,16 +217,26 @@ final class ProjectGeneratorTest extends TestCase
         self::assertSame('/srv/hello-api' . \DIRECTORY_SEPARATOR . 'composer.json', $files[0]->path);
     }
 
-    /** @param array<string, array<string, mixed>> $branch the directories, then the files, by name */
-    private static function drawn(array $branch, string $before = ''): string
+    /**
+     * The directories, then the files, by name.
+     *
+     * @param list<string> $paths inside one directory
+     */
+    private static function drawn(array $paths, string $before = ''): string
     {
-        uksort($branch, static fn(string $a, string $b): int => [! str_ends_with($a, '/'), $a] <=> [! str_ends_with($b, '/'), $b]);
+        $inside = [];
+
+        foreach ($paths as $path) {
+            $name            = strtok($path, '/') . (str_contains($path, '/') ? '/' : '');
+            $inside[$name][] = substr($path, \strlen($name));
+        }
+
+        uksort($inside, static fn(string $a, string $b): int => [! str_ends_with($a, '/'), $a] <=> [! str_ends_with($b, '/'), $b]);
         $lines = '';
 
-        foreach ($branch as $name => $inside) {
-            $last = $name === array_key_last($branch);
-            /** @var array<string, array<string, mixed>> $inside */
-            $lines .= $before . ($last ? '└── ' : '├── ') . $name . "\n" . self::drawn($inside, $before . ($last ? '    ' : '│   '));
+        foreach ($inside as $name => $rest) {
+            $last = $name === array_key_last($inside);
+            $lines .= $before . ($last ? '└── ' : '├── ') . $name . "\n" . (str_ends_with($name, '/') ? self::drawn($rest, $before . ($last ? '    ' : '│   ')) : '');
         }
 
         return $lines;
