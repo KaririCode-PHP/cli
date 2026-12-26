@@ -587,6 +587,7 @@ function verifyQuality(string $project, string $work): void
     run(['composer', 'audit', '--locked', '--abandoned=fail', '--working-dir=.kcode'], $project, '/dev/stdout');
     run(['kcode', '--no-docker', 'secret:scan', '--self-test'], $project, '/dev/stdout');
     run(['kcode', '--no-docker', 'secret:scan'], $project, '/dev/stdout');
+    run(['kcode', '--no-docker', 'docs:examples:run'], $project, '/dev/stdout');
 
     $phpstan = (string) file_get_contents($project . '/phpstan.neon.dist');
     $psalm = (string) file_get_contents($project . '/psalm.xml');

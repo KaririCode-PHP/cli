@@ -2,7 +2,7 @@
     ".env.example": "1edfe08dd44fb34fc95d9b91b4b6d49a063ba2840c0331c12a3f7cdefc543d70",
     ".gitignore": "8a417cf90bd3d508dfef98138c5ab349ef3b9609f3c427e4b9ec78aee9b88aec",
     ".php-cs-fixer.dist.php": "4d8eae7445e4865d5b60e7dab7348df229c138ebc442d6930603e6eba2700b7d",
-    "README.md": "fa48e3e442fe94cc6cf66cc09c5169b52ca25034aa8d63c8ab42b2c3c0e04c72",
+    "README.md": "e2c52fa4798da3c98b55cb55137fae149f96c48648b238d5b2745b1c79095942",
     "SECURITY.md": "476c1ba81724e5e30b4829acc006acec91d0be30cde07701feda6303c67d0316",
     "bin/console": "9b066522980027d7fa86606b5f75e218c37e2d658bdc6e3dcc462f67c4b7b713",
     "bin/security-check": "e493335040425c70ff93ccbe03c2235093e9766da59ff76b13894f954488ae07",
