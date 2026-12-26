@@ -146,7 +146,16 @@ final class FlowGenerator implements Generator
 
             namespace {$namespace};
 
-            /** The business stage of {$name}; every transport uses this rule. */
+            /**
+             * The business stage of {$name}; every transport uses this rule.
+             *
+             * Preconditions: preparation has validated the input.
+             * Thread-safety: the generated stage owns no mutable state.
+             * Side effects: none in the generated stage; review changes to the business rule.
+             * Example: {$name}Flow::handle(\$input) receives a prepared {$name}Input.
+             * References: CLI ADR-015, the shared flow and its edges.
+             * @see https://github.com/KaririCode-PHP/cli/blob/main/docs/adr/ADR-015-flows-instead-of-operations.md
+             */
             final readonly class {$name}Flow
             {
                 public static function handle({$name}Input \$input): {$name}Input
@@ -209,7 +218,16 @@ final class FlowGenerator implements Generator
             use KaririCode\\Validator\\Core\\AttributeValidator;
             use KaririCode\\Validator\\Core\\ValidatorEngine;
 
-            /** Wires {$name} at the application boundary, not in the business stage. */
+            /**
+             * Wires {$name} at the application boundary, not in the business stage.
+             *
+             * Preconditions: a container provides the sanitizer and validator, or use standalone().
+             * Thread-safety: register bindings before concurrent container use.
+             * Side effects: register() changes the supplied container; standalone() builds local services.
+             * Example: {$name}FlowProvider::standalone()->run(\$payload).
+             * References: CLI ADR-015, preparation and flow composition.
+             * @see https://github.com/KaririCode-PHP/cli/blob/main/docs/adr/ADR-015-flows-instead-of-operations.md
+             */
             final readonly class {$name}FlowProvider implements ServiceProvider
             {
                 public const string FLOW = self::class . ':flow';
@@ -378,6 +396,13 @@ final class FlowGenerator implements Generator
              * stage's result as JSON, a rejected one 422 as RFC 9457 problem details.
              * Route it with kariricode/router: `(new RouteRegistry())->{$registry}('{$path}', {$name}Http::class)`,
              * and register {$name}FlowProvider in your application's container.
+             *
+             * Preconditions: the supplied Flow is composed; the request body carries the JSON payload.
+             * Thread-safety: depends on the supplied Flow and request-owned streams.
+             * Side effects: reads the request body and constructs the response; invokes the Flow.
+             * Example: (new {$name}Http(\$flow))(\$request).
+             * References: CLI ADR-015, PSR-15, RFC 9457.
+             * @see https://www.rfc-editor.org/rfc/rfc9457
              */
             final readonly class {$name}Http
             {
@@ -466,6 +491,13 @@ final class FlowGenerator implements Generator
              *
              * Each field is an argument; a completed run prints the stage's result as
              * JSON and exits 0, a rejected one prints each error and exits 65.
+             *
+             * Preconditions: the supplied Flow is composed and the command is registered.
+             * Thread-safety: depends on the supplied Flow and invocation-owned console streams.
+             * Side effects: invokes the Flow and writes to the console output.
+             * Example: {$name}Console::create(\$flow) builds the registered command.
+             * References: CLI ADR-015, the shared flow and its console edge.
+             * @see https://github.com/KaririCode-PHP/cli/blob/main/docs/adr/ADR-015-flows-instead-of-operations.md
              */
             final readonly class {$name}Console
             {

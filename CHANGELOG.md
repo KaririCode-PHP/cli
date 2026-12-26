@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Generate contract docblocks on all flow types and edges, as required by ADR-012.
+
 ## [5.6.0] — 2026-12-23
 
 ### Added
