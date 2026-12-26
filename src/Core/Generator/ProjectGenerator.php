@@ -592,13 +592,28 @@ final readonly class ProjectGenerator
         afterwards. A value that is missing, or is not of its type, stops the boot.
         `withSchema()` in `config/container.php` lists the ones that must be there.
         A service takes them in its constructor, and so does a file of
-        `config/packages/`, after the environment:
+        `config/packages/`, after the environment. This standalone example builds
+        a sealed configuration with a supplied value and injects it into a service:
 
         ```php
-        public function __construct(Configuration $settings)
-        {
-            $this->pageSize = $settings->getInt('shop.page_size');
-        }
+        use KaririCode\Configurator\Configuration;
+        use KaririCode\Configurator\ConfigurationBuilder;
+
+        $settings = ConfigurationBuilder::create()
+            ->withOverrides(['shop' => ['page_size' => 20]])
+            ->withSchema(['shop.page_size' => 'int'])
+            ->build();
+
+        $pagination = new readonly class ($settings) {
+            public int $pageSize;
+
+            public function __construct(Configuration $settings)
+            {
+                $this->pageSize = $settings->getInt('shop.page_size');
+            }
+        };
+
+        assert($pagination->pageSize === 20);
         ```
 
         ## Environment

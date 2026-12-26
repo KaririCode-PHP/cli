@@ -6,6 +6,7 @@ namespace KaririCode\Cli\Tests\Unit\Core\Generator;
 
 use KaririCode\Cli\Core\Generator\FlowGenerator;
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\Exception\InvalidFieldDefinitionException;
 use KaririCode\Cli\Exception\InvalidFlowEdgeException;
@@ -52,6 +53,29 @@ final class FlowGeneratorTest extends TestCase
         self::assertStringContainsString('$services->get(AttributeValidator::class)', $provider);
         self::assertStringContainsString("new ServerRequest('POST', '/orders'", $test);
         self::assertStringContainsString("\$console->run('orders:place'", $test);
+    }
+
+    #[Test]
+    public function generatedFlowTypesPassTheDocumentationRule(): void
+    {
+        $directory = sys_get_temp_dir() . '/kcli-flow-docblocks-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        try {
+            $files = self::generate('email:email,name:string', ['http' => 'post:/orders', 'console' => 'orders:place']);
+            foreach ($files as $file) {
+                if (!str_ends_with($file->path, 'Test.php')) {
+                    file_put_contents($directory . '/' . basename($file->path), $file->content);
+                }
+            }
+
+            $result = (new RegexComplianceEngine())->scan($directory);
+            self::assertSame(5, $result->summary['files_scanned']);
+            self::assertNotContains('V15', array_column($result->rows, 'code'));
+            self::assertSame([], $result->rows);
+        } finally {
+            array_map(unlink(...), glob($directory . '/*') ?: []);
+            rmdir($directory);
+        }
     }
 
     #[Test]

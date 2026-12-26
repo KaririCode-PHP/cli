@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+- Make the generated settings injection example executable and run generated README examples in the generation matrix.
+
+- Generate contract docblocks on all flow types and edges, as required by ADR-012.
+
 ## [5.6.0] — 2026-12-23
 
 ### Added

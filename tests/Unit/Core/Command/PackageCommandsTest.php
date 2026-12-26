@@ -46,8 +46,9 @@ final class PackageCommandsTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->dir = sys_get_temp_dir() . '/kcli-add-' . bin2hex(random_bytes(6));
-        mkdir($this->dir);
+        $fixture   = sys_get_temp_dir() . '/kcli-add-' . bin2hex(random_bytes(6));
+        $this->dir = $fixture . '/project';
+        mkdir($this->dir, 0o700, true);
         file_put_contents($this->dir . '/composer.json', '{}');
         file_put_contents($this->dir . '/.env.example', "APP_ENV=local\n");
         new FakeComposer([])->run(['install'], $this->dir);
@@ -55,14 +56,33 @@ final class PackageCommandsTest extends TestCase
 
     protected function tearDown(): void
     {
-        $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+        $fixture = \dirname($this->dir);
+        $paths   = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($fixture, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
 
         foreach ($paths as $path) {
             \assert($path instanceof \SplFileInfo);
-            $path->isDir() ? rmdir($path->getPathname()) : unlink($path->getPathname());
+            $path->isDir() && !$path->isLink() ? rmdir($path->getPathname()) : unlink($path->getPathname());
         }
 
-        rmdir($this->dir);
+        rmdir($fixture);
+    }
+
+    #[Test]
+    public function fixtureOwnsAndCleansASiblingEscapeCanary(): void
+    {
+        $outer = \dirname($this->dir);
+        self::assertNotSame(realpath(sys_get_temp_dir()), realpath($outer));
+        $canary = $outer . '/outside.php';
+        self::assertFileDoesNotExist($canary);
+        file_put_contents($canary, '<?php return [];');
+        self::assertFileExists($canary);
+
+        try {
+            $this->tearDown();
+            self::assertDirectoryDoesNotExist($outer);
+        } finally {
+            $this->setUp();
+        }
     }
 
     #[Test]
