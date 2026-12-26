@@ -133,7 +133,7 @@ final class ProjectGeneratorTest extends TestCase
     public function generatedReadmePhpExamplesAreStandalonePrograms(): void
     {
         foreach (ProjectPreset::cases() as $preset) {
-            $files = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $files  = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
             $readme = array_find($files, static fn(GeneratedFile $file): bool => $file->label === 'Read me');
             self::assertNotNull($readme);
             $count = preg_match_all('/^```php\R(.*?)^```$/ms', $readme->content, $matches);

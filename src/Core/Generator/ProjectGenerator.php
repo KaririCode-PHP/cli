@@ -599,22 +599,21 @@ final readonly class ProjectGenerator
         use KaririCode\Configurator\Configuration;
         use KaririCode\Configurator\ConfigurationBuilder;
 
-        final readonly class ShopPagination
-        {
+        $settings = ConfigurationBuilder::create()
+            ->withOverrides(['shop' => ['page_size' => 20]])
+            ->withSchema(['shop.page_size' => 'int'])
+            ->build();
+
+        $pagination = new readonly class ($settings) {
             public int $pageSize;
 
             public function __construct(Configuration $settings)
             {
                 $this->pageSize = $settings->getInt('shop.page_size');
             }
-        }
+        };
 
-        $settings = ConfigurationBuilder::create()
-            ->withOverrides(['shop' => ['page_size' => 20]])
-            ->withSchema(['shop.page_size' => 'int'])
-            ->build();
-
-        assert((new ShopPagination($settings))->pageSize === 20);
+        assert($pagination->pageSize === 20);
         ```
 
         ## Environment
