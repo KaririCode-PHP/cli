@@ -54,7 +54,7 @@ final class MakeFlowCommandTest extends TestCase
         $result = $this->make('PlaceOrder', ['fields' => 'sku:string']);
 
         self::assertSame(ExitCode::Success, $result->exitCode);
-        self::assertSame($previous, getcwd());
+        self::assertWorkingDirectory($previous);
         self::assertFileExists($this->dir . '/tests/Flow/PlaceOrderFlowTest.php');
         self::assertSame(['.', '..'], scandir($this->cwd));
     }
@@ -98,6 +98,14 @@ final class MakeFlowCommandTest extends TestCase
         self::assertSame([], glob($this->dir . '/*') ?: []);
     }
 
+    private static function assertWorkingDirectory(string $expected): void
+    {
+        // Windows may return a short DOS alias from getcwd().
+        $canonical = realpath($expected);
+        self::assertNotFalse($canonical);
+        self::assertSame($canonical, realpath('.'));
+    }
+
     /** @param array<string, mixed> $options */
     private function make(string $name, array $options): CommandResult
     {
@@ -108,7 +116,7 @@ final class MakeFlowCommandTest extends TestCase
         self::assertNotFalse($previous);
         self::assertTrue(chdir($this->cwd));
         try {
-            self::assertSame(realpath($this->cwd), getcwd());
+            self::assertWorkingDirectory($this->cwd);
 
             return CliServiceProvider::buildApplication()->run('make:flow', new ArrayInput(['name' => $name], $options), $this->output);
         } finally {
