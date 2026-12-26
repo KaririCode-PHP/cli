@@ -18,25 +18,45 @@ use PHPUnit\Framework\TestCase;
 final class MakeFlowCommandTest extends TestCase
 {
     private string $dir;
+    private string $cwd;
 
     private RecordingOutput $output;
 
     protected function setUp(): void
     {
-        $this->dir = sys_get_temp_dir() . '/kcli-flow-' . bin2hex(random_bytes(6));
-        mkdir($this->dir);
+        $fixture   = sys_get_temp_dir() . '/kcli-flow-' . bin2hex(random_bytes(6));
+        $this->dir = $fixture . '/project';
+        $this->cwd = $fixture . '/working';
+        mkdir($this->dir, 0o700, true);
+        mkdir($this->cwd, 0o700);
     }
 
     protected function tearDown(): void
     {
-        $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+        $fixture = \dirname($this->dir);
+        $paths   = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($fixture, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
 
         foreach ($paths as $path) {
             \assert($path instanceof \SplFileInfo);
-            $path->isDir() ? rmdir($path->getPathname()) : unlink($path->getPathname());
+            $path->isDir() && !$path->isLink() ? rmdir($path->getPathname()) : unlink($path->getPathname());
         }
 
-        rmdir($this->dir);
+        rmdir($fixture);
+    }
+
+    #[Test]
+    public function flowFixtureOwnsTheCommandWorkingDirectory(): void
+    {
+        self::assertNotSame(realpath(sys_get_temp_dir()), realpath(\dirname($this->dir)));
+        $previous = getcwd();
+        self::assertNotFalse($previous);
+
+        $result = $this->make('PlaceOrder', ['fields' => 'sku:string']);
+
+        self::assertSame(ExitCode::Success, $result->exitCode);
+        self::assertSame($previous, getcwd());
+        self::assertFileExists($this->dir . '/tests/Flow/PlaceOrderFlowTest.php');
+        self::assertSame(['.', '..'], scandir($this->cwd));
     }
 
     #[Test]
@@ -47,6 +67,7 @@ final class MakeFlowCommandTest extends TestCase
 
         self::assertSame(ExitCode::Success, $result->exitCode);
         self::assertSame([], glob($this->dir . '/*') ?: []);
+        self::assertSame(['.', '..'], scandir($this->cwd));
 
         foreach (['PlaceOrderInput', 'PlaceOrderFlow', 'PlaceOrderFlowProvider', 'PlaceOrderHttp', 'PlaceOrderConsole', 'PlaceOrderFlowTest'] as $class) {
             self::assertMatchesRegularExpression("/final (readonly )?class {$class}\\b/", $printed);
@@ -83,6 +104,15 @@ final class MakeFlowCommandTest extends TestCase
         $this->output = new RecordingOutput();
         $options += ['path' => $this->dir . '/src/Flow', 'tests' => $this->dir . '/tests/Flow'];
 
-        return CliServiceProvider::buildApplication()->run('make:flow', new ArrayInput(['name' => $name], $options), $this->output);
+        $previous = getcwd();
+        self::assertNotFalse($previous);
+        self::assertTrue(chdir($this->cwd));
+        try {
+            self::assertSame(realpath($this->cwd), getcwd());
+
+            return CliServiceProvider::buildApplication()->run('make:flow', new ArrayInput(['name' => $name], $options), $this->output);
+        } finally {
+            self::assertTrue(chdir($previous));
+        }
     }
 }
