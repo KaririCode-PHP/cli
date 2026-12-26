@@ -130,6 +130,27 @@ final class ProjectGeneratorTest extends TestCase
     }
 
     #[Test]
+    public function generatedCoreFilesMatchTheReviewedPresetSnapshots(): void
+    {
+        $snapshots = \dirname(__DIR__, 4) . '/integration/generation';
+        foreach (ProjectPreset::cases() as $preset) {
+            $name      = ProjectPreset::Api === $preset ? 'catalog' : 'app';
+            $directory = '/srv/' . $name;
+            $files     = (new ProjectGenerator(new FlowGenerator()))->generate(directory: $directory, package: 'app/' . $name, preset: $preset);
+            $actual    = [];
+            foreach ($files as $file) {
+                $relative          = substr(str_replace('\\', '/', $file->path), \strlen($directory) + 1);
+                $actual[$relative] = hash('sha256', $file->content);
+            }
+            ksort($actual);
+
+            $snapshot = $snapshots . '/' . (ProjectPreset::Api === $preset ? 'api' : 'minimal') . '.snapshot.json';
+            $expected = json_decode((string) file_get_contents($snapshot), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame($expected, $actual, $preset->name);
+        }
+    }
+
+    #[Test]
     public function generatedReadmePhpExamplesAreStandalonePrograms(): void
     {
         foreach (ProjectPreset::cases() as $preset) {
