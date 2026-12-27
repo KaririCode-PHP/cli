@@ -609,13 +609,19 @@ function verifyQuality(string $project, string $work): void
         }
     }
     $report = json_decode((string) file_get_contents($reportPath), true, flags: JSON_THROW_ON_ERROR);
-    $actual = array_column($report['tools'], 'status', 'tool');
-    check($report['passed'] === true && $actual === [
-        'cs-fixer' => 'passed',
-        'phpstan' => 'passed',
-        'psalm' => 'passed',
-        'phpunit' => 'passed',
-    ], 'DevKit must run and pass all four tools.');
+    $actual = array_column($report['tools'], null, 'tool');
+    check($report['passed'] === true && array_keys($actual) === [
+        'cs-fixer', 'phpstan', 'psalm', 'phpunit', 'config-providers',
+    ], 'DevKit must report every configured quality control.');
+    foreach (['cs-fixer', 'phpstan', 'psalm', 'phpunit'] as $tool) {
+        check($actual[$tool]['status'] === 'passed' && $actual[$tool]['exit_code'] === 0,
+            "DevKit must run and pass $tool.");
+    }
+    $providers = $actual['config-providers'];
+    check(($providers['status'] === 'passed' && $providers['exit_code'] === 0)
+        || ($providers['status'] === 'skipped' && $providers['exit_code'] === null
+            && $providers['output'] === 'does not apply: no class of the source implements ConfigProvider'),
+        'DevKit must pass the configuration-provider control or explicitly attest that it does not apply.');
 }
 
 $work = sys_get_temp_dir() . '/kcli-generation-' . bin2hex(random_bytes(8));
