@@ -38,8 +38,8 @@ use KaririCode\Exception\RuntimeException;
  * use KaririCode\Cli\ValueObject\GeneratedFile;
  *
  * try {
- *     // __FILE__ is a file, so no directory can be made under it; PHP warns too, hence the @
- *     @(new FileWriter())->write(new GeneratedFile(__FILE__ . '/Order.php', '', 'Entity'));
+ *     // __FILE__ is a file, so no directory can be made under it
+ *     (new FileWriter())->write(new GeneratedFile(__FILE__ . '/Order.php', '', 'Entity'));
  * } catch (WriteFailedException $refused) {
  *     assert($refused->directory === __FILE__);
  * }

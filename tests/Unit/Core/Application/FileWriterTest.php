@@ -111,7 +111,7 @@ final class FileWriterTest extends TestCase
     public function aDirectoryTheFileSystemRefusesCarriesBothPaths(): void
     {
         touch($this->dir); // a file where the directory of the target must go
-        set_error_handler(static fn(): bool => true); // mkdir() warns before the writer throws
+        set_error_handler(static fn(int $severity, string $message): never => throw new \ErrorException($message, severity: $severity));
 
         try {
             (new FileWriter())->write($this->file('sub/A.php'));
@@ -131,7 +131,7 @@ final class FileWriterTest extends TestCase
     public function aFileTheFileSystemRefusesCarriesItsPath(): void
     {
         mkdir($this->dir . '/A.php', recursive: true); // a directory where the file must go
-        set_error_handler(static fn(): bool => true); // file_put_contents() warns before the writer throws
+        set_error_handler(static fn(int $severity, string $message): never => throw new \ErrorException($message, severity: $severity));
 
         try {
             (new FileWriter(force: true))->write($this->file('A.php'));

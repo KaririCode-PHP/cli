@@ -19,7 +19,8 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  * writeAll() runs a collision pre-flight over the whole batch before the
  * first byte is written, so for a multi-file generator (make:repository emits
  * an interface and an implementation) one file that exists stops them all. A
- * write that fails part-way leaves the files already written in place.
+ * write that fails part-way leaves the files already written in place. A write
+ * the file system refuses raises no PHP warning, only WriteFailedException.
  *
  * ARFA 1.3: P4 (generators stay pure). Spec V4.3.3: stateless service.
  *
@@ -80,11 +81,11 @@ final class FileWriter
 
         $directory = $file->directory();
 
-        if (!is_dir($directory) && !mkdir($directory, 0755, recursive: true) && !is_dir($directory)) {
+        if (!is_dir($directory) && !self::quietly(static fn(): bool => mkdir($directory, 0755, recursive: true)) && !is_dir($directory)) {
             throw WriteFailedException::directoryNotCreated($file->path, $directory);
         }
 
-        if (file_put_contents($file->path, $file->content, LOCK_EX) === false) {
+        if (!self::quietly(static fn(): bool => file_put_contents($file->path, $file->content, LOCK_EX) !== false)) {
             throw WriteFailedException::fileNotWritten($file->path);
         }
 
@@ -116,5 +117,24 @@ final class FileWriter
         }
 
         return array_map($this->write(...), $files);
+    }
+
+    // ── Private ──────────────────────────────────────────────────────────
+
+    /**
+     * Runs a write whose result says whether it worked, without the PHP warning:
+     * an error handler that throws on it would hide the WriteFailedException.
+     *
+     * @param \Closure(): bool $write
+     */
+    private static function quietly(\Closure $write): bool
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return $write();
+        } finally {
+            restore_error_handler();
+        }
     }
 }
