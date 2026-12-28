@@ -2,7 +2,7 @@
 
 ## Specification
 
-- [SPEC-001 — KaririCode\Cli](spec/SPEC-001-cli.md) (Spec V4.3.3)
+- [SPEC-001 — KaririCode\Cli](spec/SPEC-001-cli.md): purpose, commands with their exit codes, generated artifacts, errors
 
 ## Architecture Decision Records
 
@@ -37,8 +37,8 @@
 | [ADR-027](adr/ADR-027-sealed-settings.md) | A New Application Reads Its Settings Once | Accepted (5.6.0); amended 2026-12-23 (what a request pays) |
 
 ## Quality and security
-- [Competitive scorecard](competitive-scorecard.md): project creation baseline and proof required per capability.
 
+- [Competitive scorecard](competitive-scorecard.md): project creation in kcli 5.2.0, and the proof required per capability
 - [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): gate status of 5.0.0, against Specification 4.8.1
 - [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md): gate status of 5.0.0-rc.2, against Specification 4.6.0
 - [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): gate status and conformance evidence of 4.1.0

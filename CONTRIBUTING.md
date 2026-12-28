@@ -3,9 +3,10 @@
 ## Workflow
 
 1. Branch from `main`; one concern per pull request.
-2. Install the pinned toolchain once with `kcode init` (ADR-013), then run
-   `composer check` (CS, PHPStan, Psalm, complexity, tests, security) and
-   `composer infection` before pushing. CI runs the same gates.
+2. Install once the `kcode` release that `.github/workflows/ci.yml` pins by
+   version and SHA-256, and run `kcode init` for the other tools (ADR-013).
+   Then run `composer check` (CS, PHPStan, Psalm, complexity, tests, security)
+   and `composer mutation` before pushing. CI runs the same gates.
 3. Add a CHANGELOG entry under the unreleased version.
 4. Architectural decisions get an ADR in `docs/adr/` named
    `ADR-NNN-slug.md`, with the sections Context, Decision, Consequences,

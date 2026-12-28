@@ -10,18 +10,21 @@
 
 Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
-`kcli` is the developer CLI of the KaririCode Framework. Create an application,
-run it locally, generate code, and inspect or check a trusted project. This
-release declares [Specification 4.8.1 and ARFA 1.3](#conformance). The older
-compatibility baselines used by individual checks are documented with those
-commands. Native commands implement
-`KaririCode\Console\Contract\Command` directly, with no base class
-(ADR-001).
+Every new PHP service starts with the same work: a bootstrap, the wiring, an input
+class for each request, tests, and the settings of the quality tools. `kcli` writes
+them as plain PHP files that you then edit as your own. Use it to start a REST API
+that answers its first request a few commands later, add an operation that HTTP and
+the console share, install a package together with its configuration and take both
+out again, or check a source tree in CI against the static rules of ARFA 1.3.
+
+It needs PHP 8.4, Composer to install packages, and no running service. The
+applications it creates use KaririCode Framework; the entities, value objects,
+repositories and services it writes depend on no package.
 
 ## Contents
 
-- [Start a project](#start-a-project)
 - [Overview](#overview)
+- [Features](#features)
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Usage](#usage)
@@ -44,7 +47,167 @@ commands. Native commands implement
 - [Changelog](#changelog)
 - [License](#license)
 
-## Start a project
+## Overview
+
+Each command does one task in the project directory and ends with an exit code that a
+script can test. Generated code is ordinary source: kcli does not run with the
+application, does not replace a file unless you pass `--force`, and does not touch
+the files again when you update it. `--dry-run` shows a scaffold before it is written.
+
+| You want to | Use | See |
+|---|---|---|
+| start an API and see it answer | `new --preset=api`, `serve` | [Start a project](#start-a-project) |
+| know if a workstation has what it needs | `doctor` | [Check the workstation](#doctor--check-the-workstation) |
+| serve one business rule over HTTP and the console | `make:flow` | [Flow with its edges](#makeflow--flow-with-its-edges) |
+| publish a REST resource: list, create, read, change, delete | `make:resource` | [REST resource](#makeresource--rest-resource) |
+| write an input class with its validation rules | `make:dpo` | [Data Preparation Object](#makedpo--data-preparation-object) |
+| add persistence, a cache or a queue with its configuration | `add`, `remove` | [Packages and their recipes](#add-and-remove--packages-and-their-recipes) |
+| create and apply database migrations | `make:migration`, `migrate` | [Database migrations](#database-migrations) |
+| hand the API contract to a client team | `openapi:export` | [OpenAPI export](#openapi-export) |
+| stop a merge that breaks a static ARFA rule | `check:arfa` | [Compliance checking](#compliance-checking) |
+
+**Boundaries.** You write the business rules, choose the database and deploy the
+application; kcli generates no Docker image, no CI workflow and no deployment. The
+migration and OpenAPI commands run the console of your project, where
+[`kariricode/orm`](https://github.com/KaririCode-PHP/orm) and
+[`kariricode/openapi`](https://github.com/KaririCode-PHP/openapi) do the work. Code
+style, static analysis and mutation testing belong to
+[KaririCode Devkit](https://github.com/KaririCode-PHP/devkit) (`kcode`). To write the
+commands of your own application, use
+[`kariricode/console`](https://github.com/KaririCode-PHP/console).
+
+## Features
+
+**Applications**
+
+- **Create.** `new` writes an application with an HTTP entry, a console entry, a first
+  flow and its tests. The `minimal` preset only writes files, unless you ask for
+  `--install` or `--git`; the `api` preset also installs its packages and adds a REST
+  collection and an OpenAPI export. [Application](#new--application),
+  [API preset](#api-preset)
+- **Run and diagnose.** `serve` starts PHP's development server on the loopback
+  address. `doctor` looks for PHP, its extensions, Composer, Git and Docker, as text
+  or JSON. [Local development](#serve--local-development),
+  [Check the workstation](#doctor--check-the-workstation)
+- **Packages.** `add` installs a package and applies its recipe: files, directories
+  and `.env.example` variables. `remove` takes them out, and does not delete a file
+  that you edited unless you pass `--force`. The KaririCode packages orm, cache, queue, i18n, rest-api and openapi have a
+  recipe; a package of another vendor can declare one.
+  [Packages and their recipes](#add-and-remove--packages-and-their-recipes)
+
+**Code generation**
+
+- **Operations.** `make:flow` writes the input, the business stage, the wiring, a
+  test and, as you choose, an HTTP edge, a console edge or both. `make:resource`
+  writes a REST resource with pages, ETag and both patch formats; its records start in
+  a JSON file. [Flow](#makeflow--flow-with-its-edges),
+  [Resource](#makeresource--rest-resource)
+- **Input classes.** `make:dpo` picks validation and sanitization rules from the name
+  and the type of each field, `cpf` and `cnpj` included. `--standalone` leaves the
+  console mapping out. [Data Preparation Object](#makedpo--data-preparation-object)
+- **Domain and application classes.** Entity, value object, repository (interface and
+  skeleton), service and console command. [Domain entity](#makeentity--domain-entity)
+  and the sections after it
+- **Parser extensions.** A grammar or a visitor for `kariricode/parser`.
+  [Parser extensions](#makegrammar-and-makevisitor--kariricodeparser-extensions)
+- **Your own templates.** A `Generator` replaces the built-in one of a target in the
+  registry. [ADR-003](docs/adr/ADR-003-generator-registry-auto-seal.md)
+
+`make:operation` writes files for an older example. It is deprecated: use `make:flow`.
+
+**Inspection**
+
+- **Container and routes.** `inspect:container` and `inspect:router` list bindings and
+  routes, with filters, as a table, a tree, JSON or plain text.
+- **Syntax tree and diagnostics.** `inspect:ast` prints the tree of a file, and
+  `inspect:diagnostics` the findings of an analyser.
+
+All four read through an adapter that you write; none is included.
+[Adapters](#adapters-for-inspect). Reading a project with `--project` is
+experimental. [Project inspection](#explicit-project-inspection-experimental)
+
+**Checks for CI**
+
+- **Source rules.** `check:arfa` has a regex engine, and an AST engine when
+  `kariricode/parser` is installed; you can bind your own. P0 findings fail the build,
+  P1 findings only with `--fail-on-p1`.
+  [Compliance checking](#checkarfa--arfa-13--spec-v433-scanner)
+- **Package versions.** `check:ecosystem` compares `composer.lock` with the minimum
+  versions of the Spec V4.3.3 line. [`check:ecosystem`](#checkecosystem)
+
+**Project operations**
+
+- **Migrations and API contract.** `make:migration`, `migrate`, `migrate:status`,
+  `migrate:rollback` and `openapi:export`, for the project in the current directory or
+  in `--project=PATH`. [Database migrations](#database-migrations),
+  [OpenAPI export](#openapi-export)
+- **Build.** `cache:build` runs the build script of an application that has one.
+  [Compile a trusted application](#compile-a-trusted-application)
+
+**Use from PHP.** The commands, the generators and the field inference are PHP
+classes: run them in a test or a setup tool, or register them in a container with the
+service provider. [Preview a generated class](#preview-a-generated-class)
+
+## Requirements
+
+- PHP >=8.4
+- `ext-json`
+- `ext-mbstring`
+- [kariricode/console](https://github.com/KaririCode-PHP/console) ^6.1 or ^7.0
+- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.2.1
+
+## Installation
+
+```bash
+composer require kariricode/cli
+```
+
+The binary is `vendor/bin/kcli` (ADR-006). Or install it globally:
+
+```bash
+composer global require kariricode/cli
+```
+
+## Usage
+
+### Preview a generated class
+
+After the installation, print an input class without writing it:
+
+```bash
+vendor/bin/kcli make:dpo UserRegistration --fields=email:string,cpf:cpf --dry-run
+```
+
+The same command runs from PHP. Save this file beside `vendor/`; it prints the class,
+with the rules that kcli chose for each field:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+require 'vendor/autoload.php';
+
+use KaririCode\Cli\Integration\CliServiceProvider;
+use KaririCode\Console\Core\Input\ArgvInput;
+use KaririCode\Console\Core\Output\BufferedOutput;
+
+$output = new BufferedOutput();
+
+$status = CliServiceProvider::buildApplication()->dispatch(
+    new ArgvInput(['make:dpo', 'UserRegistration', '--fields=email:string,cpf:cpf', '--dry-run']),
+    $output,
+);
+
+assert($status === 0);
+assert(str_contains($output->buffer, "#[Validate('required', 'email')]"));
+assert(str_contains($output->buffer, "#[Validate('required', 'cpf')]"));
+
+echo $output->buffer;
+```
+
+### Start a project
 
 The commands below require `kcli` 5.3 or later. See [Installation](#installation)
 if you do not have the CLI yet. Run `kcli doctor` to check PHP and Composer
@@ -78,50 +241,7 @@ runner with independently pinned owner documents, as the generated
 security guide describes. Local development does not need those
 credentials or tools. Generation does not declare an ASVS level.
 
-## Overview
-
-| Area | Commands | Notes |
-|---|---|---|
-| Application | `new`, `serve`, `doctor` | minimal or API preset, local loopback server, and workstation diagnostics; installation and Git are opt-in for minimal |
-| Packages | `add`, `remove` | install a package with Composer and apply its recipe; `kariricode.lock` records it, `remove` takes it back out |
-| Code generation | `make:dpo`, `make:entity`, `make:value-object`, `make:repository`, `make:service`, `make:command`, `make:grammar`, `make:visitor` | `--dry-run` and `--force` on each; DPO rules inferred from field names |
-| Resources | `make:resource` | a kariricode/rest-api resource: flow, store, the five operations and two tests; prints its routes |
-| Flows | `make:flow` | input, flow, optional HTTP and console edges, and a test on the real packages; `--dry-run` and `--force` |
-| Starter (deprecated) | `make:operation` | files for the orders-v1 example; use `make:flow` (ADR-015) |
-| Inspection | `inspect:container`, `inspect:router`, `inspect:ast`, `inspect:diagnostics` | read the application through adapters you bind (ADR-011); `--project` loads a trusted project's adapter (experimental) |
-| Compliance | `check:arfa` | regex engine built in; AST engines plug in through `ComplianceEngine` |
-| Ecosystem | `check:ecosystem` | compares `composer.lock` with the releases of the Spec V4.3.3 line; `--profile=orders-v1` checks the exact graph |
-| Database migrations | `make:migration`, `migrate`, `migrate:status`, `migrate:rollback` | runs the project console with the installed ORM recipe |
-| API contract | `openapi:export` | runs the project console with the installed OpenAPI recipe |
-| Build | `cache:build` | runs `php app.php build` of a trusted application in its own process |
-
-Requirements: PHP 8.4 with `json` and `mbstring`, `kariricode/console` ^6.1 or ^7.0,
-`kariricode/contract` ^2.12 and `kariricode/exception` ^2.2.1. Generated DPOs name validation and
-sanitization rules (`Cpf`, `Cnpj`, `ZipCode`, ...); kariricode/validator and
-kariricode/sanitizer implement them, not this package.
-
-## Requirements
-
-- PHP >=8.4
-- `ext-json`
-- `ext-mbstring`
-- [kariricode/console](https://github.com/KaririCode-PHP/console) ^6.1 or ^7.0
-- [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.2.1
-
-## Installation
-
-```bash
-composer require kariricode/cli
-```
-
-The binary is `vendor/bin/kcli` (ADR-006). Or install it globally:
-
-```bash
-composer global require kariricode/cli
-```
-
-## Usage
+### Common commands
 
 ```bash
 # Create an application: HTTP and console entries and a first flow
@@ -140,7 +260,7 @@ kcli make:command SendWelcomeEmail
 kcli make:entity Product --fields=name:string,price:money,sku:string
 
 # Generate a Value Object
-kcli make:value-object EmailAddress --fields=value:email
+kcli make:value-object PersonName --fields=first_name:string,last_name:string
 
 # Generate Repository interface + DB skeleton
 kcli make:repository UserRepository
@@ -351,7 +471,7 @@ installs a package of another vendor, applying its recipe when it has one.
 
 ### `make:dpo` — Data Preparation Object
 
-A DPO is a readonly input object. The generator translates field hints into variadic rule aliases and parameter maps for validator 3.2 and sanitizer 2.2. Install property-inspector 3.0 to process attributes. Passwords retain surrounding whitespace. Review inferred format checks for phone, currency, timezone, color and locale against your domain. They check syntax only.
+A DPO is a readonly input object. kcli writes the names of the rules; kariricode/validator and kariricode/sanitizer implement them, in your application. The generator translates field hints into variadic rule aliases and parameter maps for validator 3.2 and sanitizer 2.2. Install property-inspector 3.0 to process attributes. Passwords retain surrounding whitespace. Review inferred format checks for phone, currency, timezone, color and locale against your domain. They check syntax only.
 
 ```bash
 kcli make:dpo UserRegistration --fields=email:string,password:string,name:string,cpf:cpf,phone:phone
@@ -407,10 +527,10 @@ Generates a `final class` entity with a private constructor, a `create()` factor
 ### `make:value-object` — Final Readonly Value Object
 
 ```bash
-kcli make:value-object Money --fields=amount:float,currency:string
+kcli make:value-object PersonName --fields=first_name:string,last_name:string
 ```
 
-Generates a `final readonly class` with a `self::of()` static factory that validates invariants before construction.
+Generates a `final readonly class` with a private constructor, a static `of()` factory and `equals()`. The factory refuses a blank value for the field names that the inference treats as required, such as `first_name`; for the others it leaves a comment where your rules go. See [Limits](#limits) for fields that are not text.
 
 ### `make:repository` — Repository Interface + Implementation
 
@@ -446,7 +566,8 @@ implements `Grammar` with `id()` (`blade`) and `phpVersionRange()`;
 kcli make:flow PlaceOrder --fields=sku:string,quantity:int --http=POST:/orders --console=orders:place
 ```
 
-Writes five files, checked together before any is written:
+Writes up to six files, checked together before any is written; `--http` and
+`--console` choose the edges:
 
 ```text
 src/Flow/PlaceOrder/PlaceOrderInput.php     DPO with the sanitizer and validator attributes of each field
@@ -535,6 +656,9 @@ container to `CliServiceProvider::buildApplication($container)`:
 | `SyntaxTreeDumper` | `inspect:ast` | exit 1 |
 | `DiagnosticsSource` | `inspect:diagnostics` | exit 1 |
 | `ComplianceEngine` | `check:arfa` | built-in regex engine |
+
+The `kcli` binary starts without a container, so the last three ports need a
+script of your own that calls `buildApplication($container)`.
 
 ```bash
 kcli inspect:ast src/User.php --show-positions          # 0 ok, 1 no adapter, 2 unreadable file
@@ -708,6 +832,16 @@ lock and ID together for rollback. Never run the command on untrusted code.
 
 ## Limits
 
+- The `inspect:*` commands show nothing about an application until you write an adapter; this package includes none ([ADR-011](docs/adr/ADR-011-component-boundaries.md)).
+- `make:value-object` writes a text check for the names it treats as required, whatever the type. With a number or a date, such as `amount:float`, `price:money` or `birth_date:date`, `of()` then stops with a `TypeError`: replace that check in the generated file.
+- A field type that kcli does not know becomes `string`, without a warning ([SECURITY.md](SECURITY.md)).
+- `make:repository` writes method bodies that throw until you implement them, and `make:resource` keeps its records in a JSON file until you replace the store ([ADR-018](docs/adr/ADR-018-make-resource.md)).
+- `GeneratorTarget` also names middleware, events, listeners, validators, sanitizers and transformers. No generator is registered for them, so the registry throws `GeneratorNotFoundException` until you register one.
+- `check:arfa` reads source text. A clean scan does not prove behaviour or an ARFA level ([ADR-004](docs/adr/ADR-004-compliance-engines.md)).
+- `check:ecosystem` uses the minimum versions of an older line and exits 1 for a KaririCode package that it does not list, so it can refuse a current application.
+- `cache:build` needs an `app.php` with a `build` command. An application of `kcli new` has none; it compiles its container with `php bin/console container:compile`.
+- `serve` is a development server, on `127.0.0.1` only ([ADR-020](docs/adr/ADR-020-local-development-server.md)).
+- `add`, `serve`, `cache:build`, the migration and OpenAPI commands and `--project` run Composer or the PHP code of the project. Use them only in a project that you trust.
 - Field inference has opinionated defaults that may not match every project's validation library, and its name table follows kariricode/validator ([ADR-002](docs/adr/ADR-002-field-inference-engine.md)).
 - Generator plugins must register before the first `get()`: the registry seals itself then ([ADR-003](docs/adr/ADR-003-generator-registry-auto-seal.md)).
 - `kcli` is a local developer tool: it runs with the permissions of whoever starts it and is not meant for untrusted input ([SECURITY.md](SECURITY.md)).
@@ -722,183 +856,31 @@ lock and ID together for rollback. Never run the command on untrusted code.
 
 **P3 — Adaptive Context Awareness:** `FieldInferenceEngine` adapts to the semantic meaning of field names, producing enriched `FieldDescriptor` objects without requiring explicit configuration.
 
-**P4 — Protocol Agnosticism:** All commands implement `KaririCode\Console\Contract\Command`. They can be driven by `ArgvInput` (CLI), `ArrayInput` (tests), or any future transport without code changes.
+**P4 — Protocol Agnosticism:** All commands implement `KaririCode\Console\Contract\Command`. They can be driven by `ArgvInput` (CLI) or `ArrayInput` (tests) without code changes.
 
-### File Structure
+### File structure
 
-```
+```text
 cli/
-├── bin/
-│   └── kcli
+├── bin/kcli             the binary
 ├── src/
-│   ├── Contract/
-│   │   ├── BindingSource.php
-│   │   ├── ComplianceEngine.php
-│   │   ├── DiagnosticsSource.php
-│   │   ├── Generator.php
-│   │   ├── Inspector.php
-│   │   ├── RouteSource.php
-│   │   └── SyntaxTreeDumper.php
+│   ├── Contract/        ports: generators, inspection adapters, compliance engine, Composer
 │   ├── Core/
-│   │   ├── Application/
-│   │   │   ├── FileWriter.php
-│   │   │   ├── InputValue.php
-│   │   │   ├── ScaffoldRunner.php
-│   │   │   └── WriteOutcome.php
-│   │   ├── Command/
-│   │   │   ├── Cache/
-│   │   │   │   └── BuildCacheCommand.php
-│   │   │   ├── Check/
-│   │   │   │   ├── CheckArfaCommand.php
-│   │   │   │   ├── CheckEcosystemCommand.php
-│   │   │   │   └── OrdersProfile.php
-│   │   │   ├── Inspect/
-│   │   │   │   ├── InspectAstCommand.php
-│   │   │   │   ├── InspectContainerCommand.php
-│   │   │   │   ├── InspectDiagnosticsCommand.php
-│   │   │   │   └── InspectRouterCommand.php
-│   │   │   └── Make/
-│   │   │       ├── MakeCommandCommand.php
-│   │   │       ├── MakeDpoCommand.php
-│   │   │       ├── MakeEntityCommand.php
-│   │   │       ├── MakeGrammarCommand.php
-│   │   │       ├── MakeOperationCommand.php
-│   │   │       ├── MakeRepositoryCommand.php
-│   │   │       ├── MakeServiceCommand.php
-│   │   │       ├── MakeValueObjectCommand.php
-│   │   │       └── MakeVisitorCommand.php
-│   │   ├── Generator/
-│   │   │   ├── CommandGenerator.php
-│   │   │   ├── DpoGenerator.php
-│   │   │   ├── EntityGenerator.php
-│   │   │   ├── GeneratorRegistry.php
-│   │   │   ├── GrammarGenerator.php
-│   │   │   ├── RepositoryGenerator.php
-│   │   │   ├── ServiceGenerator.php
-│   │   │   ├── ValueObjectGenerator.php
-│   │   │   └── VisitorGenerator.php
-│   │   ├── Inference/
-│   │   │   └── FieldInferenceEngine.php
-│   │   ├── Inspector/
-│   │   │   ├── ArfaComplianceInspector.php
-│   │   │   ├── ContainerInspector.php
-│   │   │   ├── RegexComplianceEngine.php
-│   │   │   └── RouterInspector.php
-│   │   └── Template/
-│   │       └── OutputRenderer.php
+│   │   ├── Application/ writing files, installation and Git of a new project
+│   │   ├── Command/     the commands, by group
+│   │   ├── Generator/   one class per artifact, and the registry
+│   │   ├── Inference/   rules chosen from the fields
+│   │   ├── Inspector/   container, routes, regex compliance engine
+│   │   ├── Recipe/      applying and reverting package recipes
+│   │   └── Template/    table, tree, JSON and plain output
 │   ├── Enum/
-│   │   ├── FieldType.php
-│   │   ├── GeneratorTarget.php
-│   │   ├── OutputFormat.php
-│   │   ├── ViolationSeverity.php
-│   │   └── WriteStatus.php
 │   ├── Exception/
-│   │   ├── CliCode.php
-│   │   ├── CliException.php
-│   │   ├── GeneratorNotFoundException.php
-│   │   ├── InvalidClassNameException.php
-│   │   ├── InvalidFieldDefinitionException.php
-│   │   ├── InvalidNamespaceException.php
-│   │   ├── InvalidScaffoldRequestException.php
-│   │   ├── LinkedDestinationException.php
-│   │   ├── RegistrySealedException.php
-│   │   ├── ScaffoldFailureException.php
-│   │   ├── TargetFileExistsException.php
-│   │   └── WriteFailedException.php
-│   ├── Integration/
-│   │   ├── CliServiceProvider.php
-│   │   └── ProjectInspection.php
+│   ├── Integration/     service provider, project console, AST engine
 │   └── ValueObject/
-│       ├── BindingEntry.php
-│       ├── FieldDescriptor.php
-│       ├── GeneratedFile.php
-│       ├── GeneratorContext.php
-│       ├── InspectionResult.php
-│       └── RouteEntry.php
+├── resources/scaffold/  files that `new` copies
+├── integration/         runs generated code against released packages
 ├── tests/
-│   ├── Conformance/
-│   │   ├── ExceptionShapeTest.php
-│   │   ├── NamedArgumentsTest.php
-│   │   ├── ProjectStructureTest.php
-│   │   ├── SelfComplianceTest.php
-│   │   ├── SpecConformanceTest.php
-│   │   └── TestNamesTest.php
-│   ├── Support/
-│   │   └── RecordingOutput.php
-│   └── Unit/
-│       ├── Core/
-│       │   ├── Application/
-│       │   │   ├── FileWriterTest.php
-│       │   │   ├── ProjectInspectionTest.php
-│       │   │   └── ScaffoldRunnerTest.php
-│       │   ├── Command/
-│       │   │   ├── AdapterCommandsTest.php
-│       │   │   ├── CommandsTest.php
-│       │   │   └── ConsoleContractTest.php
-│       │   ├── Generator/
-│       │   │   ├── DpoGeneratorGoldenTest.php
-│       │   │   ├── DpoGeneratorTest.php
-│       │   │   ├── EntityGeneratorTest.php
-│       │   │   ├── GeneratorRegistryTest.php
-│       │   │   ├── ParserGeneratorsTest.php
-│       │   │   └── ValueObjectGeneratorTest.php
-│       │   ├── Inference/
-│       │   │   └── FieldInferenceEngineTest.php
-│       │   ├── Inspector/
-│       │   │   ├── ArfaComplianceInspectorTest.php
-│       │   │   ├── RegexComplianceEngineGoldenTest.php
-│       │   │   └── RegexComplianceEngineTest.php
-│       │   └── Template/
-│       │       ├── OutputRendererGoldenTest.php
-│       │       └── OutputRendererTest.php
-│       ├── Enum/
-│       │   └── ViolationSeverityTest.php
-│       ├── Exception/
-│       │   └── NamedConstructorsTest.php
-│       └── ValueObject/
-│           └── GeneratorContextTest.php
-├── tools/
-│   └── complexity-baseline.json
-├── docs/
-│   ├── adr/
-│   │   ├── ADR-001-interface-based-commands.md
-│   │   ├── ADR-002-field-inference-engine.md
-│   │   ├── ADR-003-generator-registry-auto-seal.md
-│   │   ├── ADR-004-compliance-engines.md
-│   │   ├── ADR-005-filesystem-isolation.md
-│   │   ├── ADR-006-binary-name-kcli.md
-│   │   ├── ADR-007-devkit-tooling.md
-│   │   ├── ADR-008-scaffold-pipeline.md
-│   │   ├── ADR-009-error-model.md
-│   │   ├── ADR-010-spec-tooling-and-supply-chain.md
-│   │   ├── ADR-011-component-boundaries.md
-│   │   ├── ADR-012-documentation-and-generated-code.md
-│   │   ├── ADR-013-toolchain-through-kcode.md
-│   │   └── ADR-014-one-class-per-failure.md
-│   ├── quality/
-│   │   ├── QD-V433-COMPLIANCE.md
-│   │   ├── QD-V460-COMPLIANCE.md
-│   │   └── QD-V480-COMPLIANCE.md
-│   ├── security/
-│   │   └── SECURITY.md
-│   ├── spec/
-│   │   └── SPEC-001-cli.md
-│   └── README.md
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── composer.json
-├── composer.lock
-├── devkit.php
-├── phpunit.xml.dist
-├── phpstan.neon
-├── phpstan-complexity.neon
-├── psalm.xml
-├── .php-cs-fixer.dist.php
-├── infection.json.dist
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-└── README.md
+└── docs/
 ```
 
 ## Errors
@@ -916,7 +898,7 @@ generator registry for `Configuration`.
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
 | 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
-| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCommandName()` |
+| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCollectionPath()`, `notCommandName()` |
 | 8904 | `InvalidPackageNameException` | Validation | `notAPackage()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8921 | `InvalidRecipeException` | Configuration | `malformed()`, `unreadableLock()` |
@@ -967,7 +949,9 @@ message reads `$path`.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record, measured on the CI run of the revision, is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md); the records of earlier versions stay in [docs/quality](docs/quality).
+This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+
+The ASVS scope is in [SECURITY.md](SECURITY.md), and the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
@@ -977,14 +961,14 @@ This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS
 
 ## Compatibility
 
-The 79 public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Message texts, performance and cache or serialized formats are not part of the promise.
+The public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Types tagged `@internal`, the experimental inspection of `--project`, message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
-The toolchain comes from KaririCode Devkit (ADR-013): `devkit.php` pins
-PHPUnit, PHPStan, Psalm, PHP-CS-Fixer and Infection, kcode installs them into
-`.kcode/`, and they run the configs committed here (ADR-010). Install kcode
-once, then:
+The tools come from [KaririCode Devkit](https://github.com/KaririCode-PHP/devkit)
+(ADR-013). Install once the `kcode` release that `.github/workflows/ci.yml` pins by
+version and SHA-256. `devkit.php` pins PHPUnit, PHPStan, Psalm, PHP-CS-Fixer and
+Infection, and they run the configs committed here (ADR-010).
 
 ```bash
 composer install
@@ -995,10 +979,9 @@ composer mutation          # mutation testing, MSI >= 80
 composer sbom              # CycloneDX 1.5 SBOM from composer.lock
 ```
 
-`composer.lock` is committed and CI pins every action by commit SHA and kcode
-by version and SHA-256 (§32). kcode's binary is `kcode`, this package's is
-`kcli` (ADR-006). CONTRIBUTING.md lists the code rules and
-docs/quality/QD-V480-COMPLIANCE.md the current gate status.
+`composer.lock` is committed and CI pins every action by commit SHA (§32). kcode's
+binary is `kcode`, this package's is `kcli` (ADR-006).
+[CONTRIBUTING.md](CONTRIBUTING.md) lists the code rules.
 
 ## Documentation
 
