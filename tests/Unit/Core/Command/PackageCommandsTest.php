@@ -125,6 +125,7 @@ final class PackageCommandsTest extends TestCase
         self::assertStringContainsString('kept', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function removeRefusesWhileAFileOfTheApplicationUsesThePackage(): void
     {
@@ -258,6 +259,7 @@ final class PackageCommandsTest extends TestCase
         self::assertStringContainsString('kcli add changed nothing', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function addThatFailsLaterPutsTheApplicationBack(): void
     {
@@ -282,6 +284,7 @@ final class PackageCommandsTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anUnexpectedErrorAlsoPutsTheApplicationBackWithTheDirectoriesItHad(): void
     {
@@ -309,6 +312,57 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    /** A directory in the place of composer.json refuses the write, as a full disk does. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function anUndoThatCannotWriteAFileBackNamesItAndDoesNotClaimSuccess(): void
+    {
+        $manifest         = $this->dir . '/composer.json';
+        $before           = $this->tree();
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = static fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require' && unlink($manifest) && mkdir($manifest . '/kept', recursive: true);
+
+        set_error_handler(static fn(int $level, string $message): bool => (error_reporting() & $level) === 0 || throw new \ErrorException($message));
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertStringNotContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertStringContainsString('kcli could not put these files back', implode("\n", $this->output->lines));
+        self::assertSame(['  composer.json'], \array_slice($this->output->lines, -1));
+        self::assertSame(['require'], array_column($composer->calls, 0));
+        self::assertSame([], glob($this->dir . '/*.tmp'));
+        self::assertFileDoesNotExist($this->dir . '/composer.lock');
+
+        rmdir($manifest . '/kept');
+        rmdir($manifest);
+        file_put_contents($manifest, '{}');
+        $composer->run(['install'], $this->dir);
+        self::assertSame($before, $this->tree());
+    }
+
+    #[Test]
+    public function anUndoKeepsTheModeOfAFileAndTheLinkThatNamesIt(): void
+    {
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        $settings = $this->dir . '/config/packages/orm.php';
+        chmod($settings, 0o755);
+        rename($this->dir . '/composer.json', \dirname($this->dir) . '/shared.json');
+        symlink(\dirname($this->dir) . '/shared.json', $this->dir . '/composer.json');
+        $before = $this->tree();
+
+        $this->dispatch(new FakeComposer(self::RECIPE, failing: ['remove']), 'remove', ['package' => 'orm']);
+
+        clearstatcache();
+        self::assertSame($before, $this->tree());
+        self::assertSame(0o755, fileperms($settings) & 0o777);
+        self::assertTrue(is_link($this->dir . '/composer.json'));
+    }
+
+    #[Group('fail-closed')]
     #[Test]
     public function aSignalDuringTheChangeUndoesIt(): void
     {

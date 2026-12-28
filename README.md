@@ -454,8 +454,8 @@ still holds what was written (`--force` deletes it anyway) and a directory
 only when nothing but its `.gitkeep` is left. Every path of a recipe is
 relative and stays inside the package and the application.
 
-Both commands change the application whole or not at all. Composer first
-works the command out in a copy of the manifest, and nothing changes when:
+Both commands change the application whole or put it back as it was. Composer
+first works the command out in a copy of the manifest, and nothing changes when:
 
 - a file of the recipe exists (`kcli add --force` replaces it);
 - a file that would stay in `bin/`, `config/`, `public/` or `src/` names a
@@ -464,7 +464,9 @@ works the command out in a copy of the manifest, and nothing changes when:
 - the package cannot be installed, or another one requires it.
 
 When a later step fails, or you press Ctrl+C, kcli puts the files back and
-runs `composer install`.
+runs `composer install`. If it cannot write a file back, as on a full disk, it
+names that file and leaves `composer install` to you: restore the file from
+version control first.
 
 `kcli add orm:^7.1` passes a Composer constraint; `kcli add acme/billing`
 installs a package of another vendor, applying its recipe when it has one.
