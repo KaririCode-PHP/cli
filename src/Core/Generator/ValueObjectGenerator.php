@@ -20,7 +20,20 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new ValueObjectGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\ValueObjectGenerator;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $fields = (new FieldInferenceEngine())->parseAll('amount:int,currency');
+ * $context = new GeneratorContext('Money', 'App', GeneratorTarget::ValueObject, 'src', $fields);
+ *
+ * $files = (new ValueObjectGenerator())->generate($context);
+ *
+ * assert(str_contains($files[0]->content, 'final readonly class Money'));
+ * ```
  *
  * References: ADR-012.
  * @see https://martinfowler.com/bliki/ValueObject.html

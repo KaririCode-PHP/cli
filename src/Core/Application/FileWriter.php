@@ -27,7 +27,18 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  * Side effects: creates directories and files; nothing in dry-run mode.
  *
  * Example:
- *   (new FileWriter(dryRun: true))->writeAll($files);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Application\FileWriter;
+ * use KaririCode\Cli\Enum\WriteStatus;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * $file = new GeneratedFile('src/Order.php', "<?php\n", 'Entity: App\\Order');
+ *
+ * $outcome = (new FileWriter(dryRun: true))->write($file);   // nothing touches the disk
+ *
+ * assert($outcome->status === WriteStatus::DryRun && $outcome->content === "<?php\n");
+ * ```
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/function.file-put-contents.php

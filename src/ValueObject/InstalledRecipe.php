@@ -18,7 +18,18 @@ namespace KaririCode\Cli\ValueObject;
  *
  * Example:
  *
- *     new InstalledRecipe(version: 'v7.1.0', files: ['config/packages/orm.php' => $sha256], directories: ['var'], env: ['DATABASE_URL']);
+ * ```php
+ * use KaririCode\Cli\ValueObject\InstalledRecipe;
+ *
+ * $installed = new InstalledRecipe(
+ *     version: 'v7.1.0',
+ *     files: ['config/packages/orm.php' => hash('sha256', "<?php\n")],
+ *     directories: ['var'],
+ *     env: ['DATABASE_URL'],
+ * );
+ *
+ * assert(array_keys($installed->files) === ['config/packages/orm.php']);
+ * ```
  *
  * References: ADR-017.
  *

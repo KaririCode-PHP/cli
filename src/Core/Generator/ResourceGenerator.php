@@ -41,7 +41,15 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * Example:
  *
- *     $files = (new ResourceGenerator())->generate($context);   // flow, store, resource, tests
+ * ```php
+ * use KaririCode\Cli\Core\Generator\ResourceGenerator;
+ *
+ * assert(ResourceGenerator::collection(null, 'Category') === '/categories');
+ *
+ * $routes = ResourceGenerator::routes('Book', '/books');
+ *
+ * assert($routes[1] === "->post('/books', [BookResource::class, 'add'], 'books.add')");
+ * ```
  *
  * References: ADR-012 (generated code), ADR-015, ADR-018.
  *

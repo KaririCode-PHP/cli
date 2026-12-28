@@ -26,11 +26,18 @@ use Throwable;
  *
  * Example:
  *
- *     try {
- *         $runner->run($context, $output);
- *     } catch (CliException $e) {
- *         // $e->errorCode is a CliCode
- *     }
+ * ```php
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\CliException;
+ * use KaririCode\Cli\ValueObject\PackageReference;
+ *
+ * try {
+ *     PackageReference::fromArgument('orm tools');
+ * } catch (CliException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidPackageName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-009, ADR-014.
  *

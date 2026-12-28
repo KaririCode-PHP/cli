@@ -28,9 +28,25 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * automatically receive validators and sanitizers — zero manual setup.
  *
  * Example:
- *   kcli make:dpo UserRegistration --fields=email:string,password:string,name:string
- *   kcli make:dpo UserRegistration --fields=email,password,name --dry-run
- *   kcli make:dpo UserRegistration --namespace=App\\Domain\\Auth --force
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeDpoCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeDpoCommand(new GeneratorRegistry(), new FieldInferenceEngine()));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput(['make:dpo', 'UserRegistration', '--fields=email,name', '--dry-run']);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'final readonly class UserRegistration'));
+ * ```
  *
  * ARFA 1.3: P4. Spec V4.3.3: Console command, final and stateless; delegates to
  * ScaffoldRunner (ADR-008).

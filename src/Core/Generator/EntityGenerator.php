@@ -26,7 +26,21 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new EntityGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\EntityGenerator;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $fields = (new FieldInferenceEngine())->parseAll('name');
+ * $context = new GeneratorContext('Customer', 'App', GeneratorTarget::Entity, 'src', $fields);
+ *
+ * $files = (new EntityGenerator())->generate($context);
+ *
+ * assert($files[0]->path === 'src/Customer.php');
+ * assert(str_contains($files[0]->content, 'class Customer'));
+ * ```
  *
  * References: ADR-012.
  * @see https://www.php.net/manual/en/language.oop5.visibility.php#language.oop5.visibility-members-aviz

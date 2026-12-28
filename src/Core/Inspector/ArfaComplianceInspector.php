@@ -20,7 +20,20 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * Side effects: the engine reads files under the path.
  *
  * Example:
- *   $result = (new ArfaComplianceInspector('src'))->inspect();
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Inspector\ArfaComplianceInspector;
+ *
+ * $source = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir($source);
+ * file_put_contents("{$source}/Order.php", "<?php\nclass Order {}\n");
+ *
+ * $result = (new ArfaComplianceInspector($source))->inspect();
+ *
+ * assert($result->summary['files_scanned'] === 1 && $result->summary['p0_violations'] > 0);
+ * unlink("{$source}/Order.php");
+ * rmdir($source);
+ * ```
  *
  * References: ADR-004.
  * @see https://www.pcre.org/current/doc/html/pcre2pattern.html

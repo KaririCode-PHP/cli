@@ -39,7 +39,24 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  *
  * Example:
  *
- *     kcli make:resource Book --fields=title:string,price:int
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeResourceCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeResourceCommand(new GeneratorRegistry(), new FieldInferenceEngine()));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput(['make:resource', 'Book', '--fields=title:string,price:int', '--dry-run']);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'BookResource'));
+ * ```
  *
  * References: ADR-015, ADR-018.
  *

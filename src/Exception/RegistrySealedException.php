@@ -32,7 +32,21 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $registry->get(GeneratorTarget::Dpo); $registry->register(GeneratorTarget::Event, $generator);   // RegistrySealedException CLI_8942
+ * ```php
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Core\Generator\ServiceGenerator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\Exception\RegistrySealedException;
+ *
+ * $registry = new GeneratorRegistry();
+ * $registry->get(GeneratorTarget::Service);   // the first read seals the registry
+ * try {
+ *     $registry->register(GeneratorTarget::Event, new ServiceGenerator());
+ * } catch (RegistrySealedException $refused) {
+ *     assert($refused->target === GeneratorTarget::Event);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-003 (the registry seals itself); KaririCode
  * Specification 4.8.1 §8.4; ADR-009, ADR-014.

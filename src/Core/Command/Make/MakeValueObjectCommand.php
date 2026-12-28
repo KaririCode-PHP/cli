@@ -33,7 +33,29 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Output; exit 1 on any kariricode/contract exception.
  *
  * Example:
- *   kcli make:value-object Money --fields=amount:float,currency:string
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeValueObjectCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeValueObjectCommand(
+ *     new GeneratorRegistry(), new FieldInferenceEngine(),
+ * ));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput([
+ *     'make:value-object', 'Money', '--fields=amount:int,currency', '--dry-run',
+ * ]);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'final readonly class Money'));
+ * ```
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/

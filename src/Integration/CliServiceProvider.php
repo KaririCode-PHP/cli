@@ -60,7 +60,18 @@ use KaririCode\Contract\DI\ServiceProvider;
  * Console Application.
  *
  * Example:
- *   CliServiceProvider::buildApplication()->dispatch(new ArgvInput(), new ConsoleOutput());
+ *
+ * ```php
+ * use KaririCode\Cli\Integration\CliServiceProvider;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $output = new BufferedOutput();
+ *
+ * $status = CliServiceProvider::buildApplication()->dispatch(new ArgvInput(['list']), $output);
+ *
+ * assert($status === 0 && str_contains($output->buffer, 'make:dpo'));
+ * ```
  *
  * References: ADR-001, ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/

@@ -28,7 +28,19 @@ use KaririCode\Cli\Exception\RegistrySealedException;
  * Side effects: the first get() seals the registry.
  *
  * Example:
- *   $registry->get(GeneratorTarget::Dpo)->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $registry = new GeneratorRegistry();
+ * $context = new GeneratorContext('Checkout', 'App', GeneratorTarget::Service, 'src');
+ *
+ * $files = $registry->get(GeneratorTarget::Service)->generate($context);
+ *
+ * assert($files[0]->path === 'src/Checkout.php');
+ * ```
  *
  * References: ADR-003.
  * @see https://www.php.net/manual/en/language.enumerations.php

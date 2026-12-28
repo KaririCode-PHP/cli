@@ -31,7 +31,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     new GeneratorContext(className: 'User', namespace: 'App/Domain', target: GeneratorTarget::Entity, outputPath: 'src');   // InvalidNamespaceException CLI_8901
+ * ```php
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\InvalidNamespaceException;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * try {
+ *     new GeneratorContext('User', 'App/Domain', GeneratorTarget::Entity, 'src');
+ * } catch (InvalidNamespaceException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidNamespace);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008; PHP Manual, "Namespaces"; KaririCode Specification
  * 4.8.1 §8.4; ADR-009, ADR-014.

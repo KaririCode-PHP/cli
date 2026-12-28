@@ -45,7 +45,41 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * when Composer fails or on any kariricode/contract exception.
  *
  * Example:
- *   kcli add orm
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\ComposerRunner;
+ * use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $project = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir("{$project}/vendor/kariricode/orm", recursive: true);
+ * file_put_contents("{$project}/composer.json", '{}');
+ * $manifest = '{"extra":{"kariricode":{"recipe":{"env":{"DATABASE_URL":"sqlite::memory:"}}}}}';
+ * file_put_contents("{$project}/vendor/kariricode/orm/composer.json", $manifest);
+ * chdir($project);
+ * $composer = new class implements ComposerRunner {   // stands in for the composer binary
+ *     public function run(array $arguments, string $workingDirectory): int
+ *     {
+ *         return 0;
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new AddPackageCommand($composer));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['add', 'orm']), $output);
+ *
+ * assert($status === 0);
+ * assert(file_get_contents("{$project}/.env.example") === "DATABASE_URL=sqlite::memory:\n");
+ * chdir(sys_get_temp_dir());
+ * array_map(unlink(...), ["{$project}/.env.example", "{$project}/kariricode.lock"]);
+ * unlink("{$project}/composer.json");
+ * unlink("{$project}/vendor/kariricode/orm/composer.json");
+ * array_map(rmdir(...), ["{$project}/vendor/kariricode/orm", "{$project}/vendor/kariricode"]);
+ * array_map(rmdir(...), ["{$project}/vendor", $project]);
+ * ```
  *
  * References: ADR-016, ADR-017.
  *

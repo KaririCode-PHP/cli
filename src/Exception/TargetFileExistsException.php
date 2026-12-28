@@ -32,7 +32,18 @@ use KaririCode\Exception\ConflictException;
  *
  * Example:
  *
- *     (new FileWriter())->write($file);   // the file exists: TargetFileExistsException CLI_8940
+ * ```php
+ * use KaririCode\Cli\Core\Application\FileWriter;
+ * use KaririCode\Cli\Exception\TargetFileExistsException;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * try {
+ *     (new FileWriter())->write(new GeneratedFile(__FILE__, '', 'Entity'));
+ * } catch (TargetFileExistsException $refused) {
+ *     assert($refused->path === __FILE__);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-005 (file system isolation); KaririCode Specification
  * 4.8.1 §8.4; ADR-009, ADR-014.

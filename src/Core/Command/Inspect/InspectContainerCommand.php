@@ -27,7 +27,34 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * Side effects: writes to Output.
  *
  * Example:
- *   kcli inspect:container --filter=Logger
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\BindingSource;
+ * use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
+ * use KaririCode\Cli\Core\Inspector\ContainerInspector;
+ * use KaririCode\Cli\Core\Template\OutputRenderer;
+ * use KaririCode\Cli\ValueObject\BindingEntry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $source = new class implements BindingSource {
+ *     public function bindings(): iterable
+ *     {
+ *         yield new BindingEntry('App\\Mailer', 'App\\SmtpMailer');
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new InspectContainerCommand(
+ *     new ContainerInspector($source), new OutputRenderer(),
+ * ));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['inspect:container', '--format=plain']), $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'concrete=App\\SmtpMailer'));
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/

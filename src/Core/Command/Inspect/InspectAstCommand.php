@@ -27,7 +27,30 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Side effects: reads the file; writes to Output. Exit 2 = unreadable file.
  *
  * Example:
- *   kcli inspect:ast src/User.php --show-positions
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\SyntaxTreeDumper;
+ * use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $dumper = new class implements SyntaxTreeDumper {
+ *     public function dump(string $file, string $format, bool $withPositions): string
+ *     {
+ *         return $withPositions ? 'Namespace (1:1)' : 'Namespace';
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new InspectAstCommand($dumper));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput(['inspect:ast', __FILE__, '--show-positions']);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'Namespace (1:1)'));
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php.net/manual/en/function.token-get-all.php

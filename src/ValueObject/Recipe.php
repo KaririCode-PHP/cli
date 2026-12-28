@@ -22,7 +22,14 @@ use KaririCode\Cli\Exception\InvalidRecipeException;
  *
  * Example:
  *
- *     $recipe = Recipe::fromManifest(['files' => ['recipe/orm.php' => 'config/packages/orm.php']]);
+ * ```php
+ * use KaririCode\Cli\ValueObject\Recipe;
+ *
+ * $recipe = Recipe::fromManifest(['files' => ['recipe/orm.php' => 'config/packages/orm.php']]);
+ *
+ * assert($recipe->files['recipe/orm.php'] === 'config/packages/orm.php');
+ * assert(!Recipe::contained('../outside.php'));
+ * ```
  *
  * References: ADR-017; Symfony Flex, recipes.
  *

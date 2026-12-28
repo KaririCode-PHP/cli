@@ -24,7 +24,18 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new VisitorGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\VisitorGenerator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext('ImportCollectorVisitor', 'App', GeneratorTarget::Visitor, 'src');
+ *
+ * $files = (new VisitorGenerator())->generate($context);
+ *
+ * assert(str_contains($files[0]->content, 'class ImportCollectorVisitor'));
+ * ```
  *
  * References: ADR-011 (kariricode/parser stays optional), ADR-012.
  * @see https://en.wikipedia.org/wiki/Visitor_pattern

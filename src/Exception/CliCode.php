@@ -30,7 +30,12 @@ use Override;
  *
  * Example:
  *
- *     $error->errorCode === CliCode::TargetFileExists; // CLI_8940
+ * ```php
+ * use KaririCode\Cli\Exception\CliCode;
+ *
+ * assert(CliCode::TargetFileExists->value === 8940);
+ * assert(CliCode::prefix() === 'CLI');
+ * ```
  *
  * References: ADR-009, ADR-014; kariricode/exception, CODE-BLOCKS.md.
  *

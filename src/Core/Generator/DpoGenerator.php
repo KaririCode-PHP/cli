@@ -34,7 +34,20 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new DpoGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\DpoGenerator;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $fields = (new FieldInferenceEngine())->parseAll('email');
+ * $context = new GeneratorContext('UserRegistration', 'App', GeneratorTarget::Dpo, 'src', $fields);
+ *
+ * $files = (new DpoGenerator())->generate($context);
+ *
+ * assert(str_contains($files[0]->content, '#[Validate('));
+ * ```
  *
  * References: ADR-002, ADR-012.
  * @see https://www.php.net/manual/en/language.oop5.decon.php#language.oop5.decon.constructor.promotion

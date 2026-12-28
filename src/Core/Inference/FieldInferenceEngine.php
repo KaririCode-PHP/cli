@@ -32,7 +32,15 @@ use KaririCode\Cli\ValueObject\FieldDescriptor;
  * Side effects: none.
  *
  * Example:
- *   $fields = $engine->parseAll('email,password:string');
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ *
+ * [$email, $age] = (new FieldInferenceEngine())->parseAll('email,age:int');
+ *
+ * assert($email->validators !== [] && $email->sanitizers !== []);
+ * assert($age->phpType() === 'int');
+ * ```
  *
  * References: ADR-002.
  * @see https://www.php.net/manual/en/language.attributes.php

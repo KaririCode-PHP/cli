@@ -19,7 +19,15 @@ namespace KaririCode\Cli\ValueObject;
  * Side effects: none.
  *
  * Example:
- *   $lines = $file->lineCount();
+ *
+ * ```php
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * $file = new GeneratedFile('src/Domain/Order.php', "<?php\n\nclass Order {}\n", 'Entity: Order');
+ *
+ * assert($file->filename() === 'Order.php' && $file->directory() === 'src/Domain');
+ * assert($file->lineCount() > 1);
+ * ```
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

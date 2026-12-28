@@ -24,7 +24,16 @@ use KaririCode\Cli\Exception\InvalidNamespaceException;
  * Side effects: none.
  *
  * Example:
- *   new GeneratorContext(className: 'User', namespace: 'App\Domain', target: GeneratorTarget::Entity, outputPath: 'src/Domain');
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext('User', 'App\\Domain', GeneratorTarget::Entity, 'src/Domain');
+ *
+ * assert($context->fullyQualifiedClassName() === 'App\\Domain\\User');
+ * assert($context->targetFilePath() === 'src/Domain/User.php');
+ * ```
  *
  * References: ADR-008.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

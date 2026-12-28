@@ -14,7 +14,15 @@ namespace KaririCode\Cli\ValueObject;
  * Side effects: none.
  *
  * Example:
- *   $count = $result->rowCount();
+ *
+ * ```php
+ * use KaririCode\Cli\ValueObject\InspectionResult;
+ *
+ * $rows = [['method' => 'GET', 'path' => '/orders']];
+ * $result = new InspectionResult('Router', $rows, ['total' => 1]);
+ *
+ * assert($result->rowCount() === 1 && !$result->isEmpty());
+ * ```
  *
  * References: ADR-004.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

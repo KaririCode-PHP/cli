@@ -48,7 +48,40 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * kariricode/contract exception.
  *
  * Example:
- *   kcli remove orm
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\ComposerRunner;
+ * use KaririCode\Cli\Core\Command\Project\RemovePackageCommand;
+ * use KaririCode\Cli\ValueObject\InstalledRecipe;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $project = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir($project);
+ * file_put_contents("{$project}/composer.json", '{}');
+ * file_put_contents("{$project}/orm.php", "<?php\n");
+ * $entry = new InstalledRecipe('v7.1.0', files: ['orm.php' => hash('sha256', "<?php\n")]);
+ * $lock = ['kariricode/orm' => ['version' => $entry->version, 'files' => $entry->files]];
+ * file_put_contents("{$project}/kariricode.lock", json_encode($lock));
+ * chdir($project);
+ * $composer = new class implements ComposerRunner {   // stands in for the composer binary
+ *     public function run(array $arguments, string $workingDirectory): int
+ *     {
+ *         return 0;
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new RemovePackageCommand($composer));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['remove', 'orm']), $output);
+ *
+ * assert($status === 0);
+ * assert(!is_file("{$project}/orm.php"));   // unchanged since kcli add wrote it
+ * array_map(unlink(...), ["{$project}/composer.json", "{$project}/kariricode.lock"]);
+ * rmdir($project);
+ * ```
  *
  * References: ADR-017.
  *

@@ -19,7 +19,18 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new ServiceGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\ServiceGenerator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext('CheckoutService', 'App', GeneratorTarget::Service, 'src');
+ *
+ * $files = (new ServiceGenerator())->generate($context);
+ *
+ * assert(str_contains($files[0]->content, 'class CheckoutService'));
+ * ```
  *
  * References: ADR-012.
  * @see https://martinfowler.com/eaaCatalog/serviceLayer.html

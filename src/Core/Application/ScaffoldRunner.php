@@ -33,7 +33,28 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Side effects: writes files through FileWriter and lines to Output.
  *
  * Example:
- *   (new ScaffoldRunner($registry))->run($context, $output);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Application\ScaffoldRunner;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $context = new GeneratorContext(
+ *     ScaffoldRunner::className('payment', 'Service'),
+ *     'App\\Service',
+ *     GeneratorTarget::Service,
+ *     'src/Service',
+ *     dryRun: true,
+ * );
+ * $output = new BufferedOutput();
+ *
+ * $outcomes = (new ScaffoldRunner(new GeneratorRegistry()))->run($context, $output);
+ *
+ * assert($outcomes[0]->path === 'src/Service/PaymentService.php');
+ * assert(str_contains($output->buffer, 'DRY-RUN'));
+ * ```
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/

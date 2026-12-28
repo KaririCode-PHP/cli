@@ -31,7 +31,19 @@ namespace KaririCode\Cli\Exception;
  *
  * Example:
  *
- *     try { $writer->write($file); } catch (ScaffoldFailureException $e) { $output->writeln($e->getMessage()); }
+ * ```php
+ * use KaririCode\Cli\Core\Application\FileWriter;
+ * use KaririCode\Cli\Exception\ScaffoldFailureException;
+ * use KaririCode\Cli\Exception\TargetFileExistsException;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * try {
+ *     (new FileWriter())->write(new GeneratedFile(__FILE__, '', 'Entity'));
+ * } catch (ScaffoldFailureException $refused) {
+ *     assert($refused instanceof TargetFileExistsException);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-009, ADR-014.
  *

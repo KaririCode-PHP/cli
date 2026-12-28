@@ -40,7 +40,29 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * SPEC-001 §5.
  *
  * Example:
- *   kcli check:arfa --path=src --format=json
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Check\CheckArfaCommand;
+ * use KaririCode\Cli\Core\Template\OutputRenderer;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $source = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir($source);
+ * file_put_contents("{$source}/Order.php", "<?php\nclass Order {}\n");   // no strict_types
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new CheckArfaCommand(new OutputRenderer()));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput(['check:arfa', "--path={$source}", '--format=json']);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 1);
+ * assert(json_decode($output->buffer, true)['summary']['p0_violations'] > 0);
+ * unlink("{$source}/Order.php");
+ * rmdir($source);
+ * ```
  *
  * References: ADR-004.
  * @see https://www.pcre.org/current/doc/html/pcre2pattern.html

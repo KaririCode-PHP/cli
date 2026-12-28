@@ -32,7 +32,23 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Output; exit 1 on any kariricode/contract exception.
  *
  * Example:
- *   kcli make:repository User
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeRepositoryCommand(new GeneratorRegistry()));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['make:repository', 'Order', '--dry-run']), $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'DbOrderRepository'));
+ * ```
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/

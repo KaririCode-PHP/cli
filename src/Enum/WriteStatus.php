@@ -18,7 +18,12 @@ namespace KaririCode\Cli\Enum;
  * Side effects: none.
  *
  * Example:
- *   WriteStatus::DryRun->label(); // 'DRY-RUN'
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\WriteStatus;
+ *
+ * assert(WriteStatus::DryRun->label() === 'DRY-RUN');
+ * ```
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/language.enumerations.php

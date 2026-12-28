@@ -17,7 +17,23 @@ use KaririCode\Cli\ValueObject\RouteEntry;
  * Side effects: implementation-defined; the CLI only reads the result.
  *
  * Example:
- *   $app->add(new InspectRouterCommand(new RouterInspector($source), $renderer));
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\RouteSource;
+ * use KaririCode\Cli\Core\Inspector\RouterInspector;
+ * use KaririCode\Cli\ValueObject\RouteEntry;
+ *
+ * $source = new class implements RouteSource {
+ *     public function routes(): iterable
+ *     {
+ *         yield new RouteEntry('GET', '/orders', 'OrderController::list', 'orders.list');
+ *     }
+ * };
+ *
+ * $result = (new RouterInspector($source))->inspect();
+ *
+ * assert($result->summary === ['total' => 1, 'GET' => 1]);
+ * ```
  *
  * References: ADR-011 (component boundaries).
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php

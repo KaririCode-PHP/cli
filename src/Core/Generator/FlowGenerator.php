@@ -41,7 +41,30 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * Example:
  *
- *     $files = (new FlowGenerator())->generate($context);   // Input, Flow, edges, test
+ * ```php
+ * use KaririCode\Cli\Core\Generator\FlowGenerator;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $fields = (new FieldInferenceEngine())->parseAll('sku:string,quantity:int');
+ * $context = new GeneratorContext(
+ *     'PlaceOrder',
+ *     'App\\Flow',
+ *     GeneratorTarget::Flow,
+ *     'src/Flow',
+ *     $fields,
+ *     mapInput: false,
+ *     options: ['http' => 'POST:/orders'],
+ * );
+ *
+ * $files = (new FlowGenerator())->generate($context);
+ * $names = array_map(static fn (GeneratedFile $file): string => $file->filename(), $files);
+ *
+ * assert(in_array('PlaceOrderFlow.php', $names, true));
+ * assert(in_array('PlaceOrderHttp.php', $names, true));
+ * ```
  *
  * References: ADR-012 (generated code), ADR-015.
  *

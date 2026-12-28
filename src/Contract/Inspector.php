@@ -16,7 +16,28 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * Side effects: implementation-defined reads; never writes.
  *
  * Example:
- *   $renderer->render($inspector->inspect(), $output, OutputFormat::Table);
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\Inspector;
+ * use KaririCode\Cli\Core\Template\OutputRenderer;
+ * use KaririCode\Cli\Enum\OutputFormat;
+ * use KaririCode\Cli\ValueObject\InspectionResult;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $inspector = new class implements Inspector {
+ *     public string $componentName = 'Queues';
+ *
+ *     public function inspect(): InspectionResult
+ *     {
+ *         return new InspectionResult($this->componentName, [['queue' => 'orders', 'pending' => 3]]);
+ *     }
+ * };
+ * $output = new BufferedOutput();
+ *
+ * (new OutputRenderer())->render($inspector->inspect(), $output, OutputFormat::Plain);
+ *
+ * assert($output->buffer === "queue=orders | pending=3\n");
+ * ```
  *
  * References: ADR-004, ADR-011.
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php

@@ -30,7 +30,18 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * Example:
  *
- *     $files = (new ProjectGenerator(new FlowGenerator()))->generate('/srv/hello-api', 'app/hello-api');
+ * ```php
+ * use KaririCode\Cli\Core\Generator\FlowGenerator;
+ * use KaririCode\Cli\Core\Generator\ProjectGenerator;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * $generator = new ProjectGenerator(new FlowGenerator());
+ *
+ * $files = $generator->generate('hello-api', 'app/hello-api');   // returns the files, writes none
+ * $paths = array_map(static fn (GeneratedFile $file): string => $file->path, $files);
+ *
+ * assert(in_array('hello-api/composer.json', $paths, true));
+ * ```
  *
  * References: ADR-015 (flows), ADR-016 (kcli new).
  *
