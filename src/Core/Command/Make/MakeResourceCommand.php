@@ -44,6 +44,8 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * References: ADR-015, ADR-018.
  *
  * @see https://github.com/KaririCode-PHP/rest-api
+ *
+ * @api
  */
 #[AsCommand(name: 'make:resource', description: 'Generate a REST resource with its flow, store and tests')]
 final class MakeResourceCommand implements Command
