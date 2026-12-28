@@ -841,6 +841,7 @@ lock and ID together for rollback. Never run the command on untrusted code.
 - `check:arfa` reads source text. A clean scan does not prove behaviour or an ARFA level ([ADR-004](docs/adr/ADR-004-compliance-engines.md)).
 - `check:ecosystem` uses the minimum versions of an older line and exits 1 for a KaririCode package that it does not list, so it can refuse a current application.
 - `cache:build` needs an `app.php` with a `build` command. An application of `kcli new` has none; it compiles its container with `php bin/console container:compile`.
+- `make:value-object` writes a class that PHP refuses when a field is named `this`, or when two names are equal in camel case, such as `first_name` and `firstName`. Rename the field.
 - `serve` is a development server, on `127.0.0.1` only ([ADR-020](docs/adr/ADR-020-local-development-server.md)).
 - `add`, `serve`, `cache:build`, the migration and OpenAPI commands and `--project` run Composer or the PHP code of the project. Use them only in a project that you trust.
 - Field inference has opinionated defaults that may not match every project's validation library, and its name table follows kariricode/validator ([ADR-002](docs/adr/ADR-002-field-inference-engine.md)).

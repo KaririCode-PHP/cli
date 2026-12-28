@@ -12,7 +12,7 @@ All notable changes to this package are documented here. The format follows [Kee
 ### Fixed
 
 - `make:value-object` writes the blank check only for text fields. The class generated for `amount:float`, `quantity:int` or `birth_date:date` stopped with a `TypeError` in `of()`; generate it again, or remove that check.
-- `FileWriter` raises only `WriteFailedException` (8941) when the file system refuses a write. PHP's warning came first, and an error handler that throws on warnings hid the typed failure.
+- `FileWriter` raises only `WriteFailedException` (8941) when the file system refuses a write. PHP's warning came first, and an error handler that throws on warnings hid the typed failure. That warning, which also gave the reason of the system, such as `Permission denied`, is no longer raised.
 - `add` and `remove` no longer say that the application is as it was when a file could not be written back, as on a full disk. They name each such file, leave what it holds instead of cutting it short, and do not run `composer install`. A file that goes back keeps its mode.
 - A second `kcli add` of a package keeps what the first one recorded in `kariricode.lock`, so `kcli remove` also takes out the files, directories and variables of the first run.
 - `add` and `remove` report a recipe file whose name has only digits. They ended with a `TypeError` after the change was made.
@@ -22,7 +22,7 @@ All notable changes to this package are documented here. The format follows [Kee
 ### Documentation
 
 - The README opens with what the library is for, its use cases and its feature families (Specification 4.11.0 §17.2, E-101).
-- The README names limits it left out: the adapters that `inspect:*` needs and the commands that run project code.
+- The README names limits it left out: the adapters that `inspect:*` needs, the commands that run project code, and the field names from which `make:value-object` writes a class that does not parse.
 
 ## [5.6.0] — 2026-12-23
 
