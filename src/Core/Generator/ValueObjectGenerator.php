@@ -15,9 +15,9 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * ARFA 1.3: P1 (the output depends only on the GeneratorContext).
  * Spec V4.3.3: stateless generator, final class.
  *
- * Preconditions: the context passed GeneratorContext validation. A field with
- * the NotBlank rule must be text: the generated of() calls trim() on it, which
- * throws a TypeError for a number or a date.
+ * Preconditions: the context passed GeneratorContext validation. The generated
+ * of() checks for blank only the text fields with the NotBlank rule: a value of
+ * another type cannot be blank.
  * Thread-safety: stateless; safe to share between fibers.
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
@@ -29,12 +29,13 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * use KaririCode\Cli\Enum\GeneratorTarget;
  * use KaririCode\Cli\ValueObject\GeneratorContext;
  *
- * $fields = (new FieldInferenceEngine())->parseAll('amount:int,currency');
+ * $fields = (new FieldInferenceEngine())->parseAll('amount:float,name');
  * $context = new GeneratorContext('Money', 'App', GeneratorTarget::ValueObject, 'src', $fields);
  *
  * $files = (new ValueObjectGenerator())->generate($context);
  *
- * assert(str_contains($files[0]->content, 'final readonly class Money'));
+ * assert(str_contains($files[0]->content, 'public static function of(float $amount, string $name): self'));
+ * assert(str_contains($files[0]->content, 'trim($name)') && !str_contains($files[0]->content, 'trim($amount)'));
  * ```
  *
  * References: ADR-012.
@@ -172,7 +173,7 @@ final class ValueObjectGenerator implements Generator
         $lines  = [];
 
         foreach ($fields as $field) {
-            if (in_array('NotBlank', $field->validators, strict: true)) {
+            if ($field->phpType() === 'string' && in_array('NotBlank', $field->validators, strict: true)) {
                 $n       = $field->camelName();
                 $lines[] = "{$indent}if (trim(\${$n}) === '') {\n"
                     . "{$indent}    throw new \\InvalidArgumentException('{$n} cannot be blank.');\n"

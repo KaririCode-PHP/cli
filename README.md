@@ -260,7 +260,7 @@ kcli make:command SendWelcomeEmail
 kcli make:entity Product --fields=name:string,price:money,sku:string
 
 # Generate a Value Object
-kcli make:value-object PersonName --fields=first_name:string,last_name:string
+kcli make:value-object Money --fields=amount:float,currency:string
 
 # Generate Repository interface + DB skeleton
 kcli make:repository UserRepository
@@ -530,7 +530,7 @@ Generates a `final class` entity with a private constructor, a `create()` factor
 kcli make:value-object PersonName --fields=first_name:string,last_name:string
 ```
 
-Generates a `final readonly class` with a private constructor, a static `of()` factory and `equals()`. The factory refuses a blank value for the field names that the inference treats as required, such as `first_name`; for the others it leaves a comment where your rules go. See [Limits](#limits) for fields that are not text.
+Generates a `final readonly class` with a private constructor, a static `of()` factory and `equals()`. The factory refuses a blank value for the field names that the inference treats as required, such as `first_name`; for the others it leaves a comment where your rules go. Only text fields get that check: a number, a date or a boolean cannot be blank.
 
 ### `make:repository` — Repository Interface + Implementation
 
@@ -833,7 +833,6 @@ lock and ID together for rollback. Never run the command on untrusted code.
 ## Limits
 
 - The `inspect:*` commands show nothing about an application until you write an adapter; this package includes none ([ADR-011](docs/adr/ADR-011-component-boundaries.md)).
-- `make:value-object` writes a text check for the names it treats as required, whatever the type. With a number or a date, such as `amount:float`, `price:money` or `birth_date:date`, `of()` then stops with a `TypeError`: replace that check in the generated file.
 - A field type that kcli does not know becomes `string`, without a warning ([SECURITY.md](SECURITY.md)).
 - `make:repository` writes method bodies that throw until you implement them, and `make:resource` keeps its records in a JSON file until you replace the store ([ADR-018](docs/adr/ADR-018-make-resource.md)).
 - `GeneratorTarget` also names middleware, events, listeners, validators, sanitizers and transformers. No generator is registered for them, so the registry throws `GeneratorNotFoundException` until you register one.

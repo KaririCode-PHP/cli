@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Tests\Unit\Core\Generator;
 
 use KaririCode\Cli\Core\Generator\ValueObjectGenerator;
+use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Enum\FieldType;
 use KaririCode\Cli\Enum\GeneratorTarget;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -76,11 +78,61 @@ final class ValueObjectGeneratorTest extends TestCase
         self::assertStringContainsString('// TODO: add domain invariant guards', $content);
     }
 
+    /** @return iterable<string, array{string, mixed}> the --fields entry of a required name, and a value of its type */
+    public static function requiredFieldsOfEachType(): iterable
+    {
+        yield 'float' => ['amount:float', 10.5];
+        yield 'float zero' => ['price:money', 0.0];
+        yield 'int' => ['quantity:int', 3];
+        yield 'bool' => ['status:bool', false];
+        yield 'array' => ['content:array', []];
+        yield 'date' => ['birth_date:date', new \DateTimeImmutable('2001-02-03')];
+        yield 'text' => ['name:string', 'Ana'];
+        yield 'text with a rule of its own' => ['uuid:uuid', '4b1f'];
+    }
+
+    #[Test]
+    #[DataProvider('requiredFieldsOfEachType')]
+    public function theGeneratedFactoryAcceptsARequiredValueOfEachType(string $field, mixed $value): void
+    {
+        self::assertSame([$value], array_values(get_object_vars($this->build($field, $value))));
+    }
+
+    #[Test]
+    public function theGeneratedFactoryStillRefusesBlankTextBesideANumber(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('name cannot be blank.');
+
+        $this->build('amount:float,name:string', 10.5, '  ');
+    }
+
+    /** Loads the class generated for the --fields value and calls its factory. */
+    private function build(string $fields, mixed ...$values): object
+    {
+        $class = 'Generated' . bin2hex(random_bytes(6));
+        $file  = sys_get_temp_dir() . "/{$class}.php";
+        file_put_contents($file, $this->generate((new FieldInferenceEngine())->parseAll($fields), $class));
+
+        try {
+            require $file;
+        } finally {
+            unlink($file);
+        }
+
+        $type = "App\\Domain\\ValueObject\\{$class}";
+        self::assertTrue(class_exists($type));
+        $built = (new \ReflectionMethod($type, 'of'))->invoke(null, ...$values);
+        self::assertIsObject($built);
+
+        return $built;
+    }
+
     /** @param list<FieldDescriptor> $fields */
-    private function generate(array $fields): string
+    private function generate(array $fields, string $className = 'Money'): string
     {
         $context = new GeneratorContext(
-            className: 'Money',
+            className: $className,
             namespace: 'App\\Domain\\ValueObject',
             target: GeneratorTarget::ValueObject,
             outputPath: '/tmp/cli-test',

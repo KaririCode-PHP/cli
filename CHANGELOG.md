@@ -8,10 +8,14 @@ All notable changes to this package are documented here. The format follows [Kee
 
 - Adopt signed DevKit 1.14.0 and its first-party cognitive complexity gate (E-099), preserving the remaining toolchain lock pins and the existing thresholds.
 
+### Fixed
+
+- `make:value-object` writes the blank check only for text fields. The class generated for `amount:float`, `quantity:int` or `birth_date:date` stopped with a `TypeError` in `of()`; generate it again, or remove that check.
+
 ### Documentation
 
 - The README opens with what the library is for, its use cases and its feature families (Specification 4.11.0 §17.2, E-101).
-- The README names limits it left out: the adapters that `inspect:*` needs, the check of `make:value-object` that fails with a number or a date, and the commands that run project code.
+- The README names limits it left out: the adapters that `inspect:*` needs and the commands that run project code.
 
 ## [5.6.0] — 2026-12-23
 
