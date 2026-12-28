@@ -13,6 +13,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 - `make:value-object` writes the blank check only for text fields. The class generated for `amount:float`, `quantity:int` or `birth_date:date` stopped with a `TypeError` in `of()`; generate it again, or remove that check.
 - `FileWriter` raises only `WriteFailedException` (8941) when the file system refuses a write. PHP's warning came first, and an error handler that throws on warnings hid the typed failure.
+- The settings example in the README that `kcli new` writes runs as it stands, and `kcode docs:examples:run` passes in a new project.
+- `make:flow` writes the contract docblock of ADR-012 (preconditions, thread-safety, side effects, example, references) on the flow, its provider and its HTTP and console edges.
 
 ### Documentation
 
