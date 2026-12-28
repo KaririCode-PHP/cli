@@ -242,10 +242,11 @@ final class RemovePackageCommand implements Command, Signalable
      */
     private static function report(array $files, array $kept, array $using, Output $output): void
     {
+        // A file named with digits only is an int key, which escape() does not take: hence the string.
         foreach ($files as $file) {
             $output->writeln(\in_array($file, $kept, true)
-                ? '<comment>  kept</comment>  ' . AnsiFormatter::escape($file) . ' (changed since kcli add wrote it; --force removes it)'
-                : '<info>  removed</info>  ' . AnsiFormatter::escape($file));
+                ? '<comment>  kept</comment>  ' . AnsiFormatter::escape("{$file}") . ' (changed since kcli add wrote it; --force removes it)'
+                : '<info>  removed</info>  ' . AnsiFormatter::escape("{$file}"));
         }
 
         foreach ($using as $file) {

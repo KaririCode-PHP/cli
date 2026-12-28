@@ -195,9 +195,12 @@ final class AddPackageCommand implements Command, Signalable
     }
 
     /**
-     * Applies the recipe of the package Composer installed and records it.
+     * Applies the recipe of the package Composer installed and records it,
+     * with what an earlier add of the package recorded.
      *
      * @param array<string, InstalledRecipe> $entries
+     *
+     * @return InstalledRecipe what this run wrote
      *
      * @throws ExceptionInterface
      */
@@ -208,21 +211,23 @@ final class AddPackageCommand implements Command, Signalable
         $change->remember([...array_values($recipe->files), ...array_map(static fn(string $created): string => $created . '/.gitkeep', $recipe->directories)]);
 
         $written = $this->installer->apply(recipe: $recipe, package: $directory, project: $change->project, force: $force);
+        $earlier = $entries[$package] ?? new InstalledRecipe(version: '');
         $entry   = new InstalledRecipe(
             version: RecipeLock::installedVersion(project: $change->project, package: $package),
-            files: $written->files,
-            directories: $written->directories,
-            env: $written->env,
+            files: $written->files + $earlier->files,
+            directories: array_values(array_unique([...$earlier->directories, ...$written->directories])),
+            env: array_values(array_unique([...$earlier->env, ...$written->env])),
         );
         RecipeLock::write($change->project, [...$entries, $package => $entry]);
 
-        return $entry;
+        return $written;
     }
 
     private static function report(string $package, Recipe $recipe, InstalledRecipe $written, Output $output): ExitCode
     {
+        // A file named with digits only is an int key, which escape() does not take: hence the string.
         foreach (array_keys($written->files) as $file) {
-            $output->writeln('<info>  wrote</info>  ' . AnsiFormatter::escape($file));
+            $output->writeln('<info>  wrote</info>  ' . AnsiFormatter::escape("{$file}"));
         }
 
         foreach ($written->directories as $directory) {

@@ -391,6 +391,47 @@ final class PackageCommandsTest extends TestCase
     }
 
     #[Test]
+    public function aSecondAddKeepsWhatTheFirstOneRecorded(): void
+    {
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        unlink($this->dir . '/var/.gitkeep');
+        rmdir($this->dir . '/var');
+        $newer = ['files' => ['recipe/orm.php' => 'config/packages/database.php'], 'directories' => ['var', 'cache'], 'env' => ['APP_ENV' => 'production', 'DATABASE_USER' => '']];
+
+        self::assertSame(ExitCode::Success, $this->dispatch(new FakeComposer($newer), 'add', ['package' => 'orm'], ['force' => true])->exitCode);
+        self::assertSame([
+            '<info>  wrote</info>  config/packages/database.php',
+            '<info>  created</info>  var/',
+            '<info>  created</info>  cache/',
+            '<info>  documented</info>  DATABASE_USER in .env.example',
+            '<info>✓</info> kariricode/orm: installed and its recipe applied',
+        ], $this->output->lines);
+
+        $entry = RecipeLock::read($this->dir)['kariricode/orm'];
+        self::assertSame(['config/packages/database.php', 'config/packages/orm.php'], array_keys($entry->files));
+        self::assertSame(['database/migrations', 'var', 'cache'], $entry->directories);
+        self::assertSame(['DATABASE_URL', 'DATABASE_USER'], $entry->env);
+
+        $this->dispatch(new FakeComposer($newer), 'remove', ['package' => 'orm']);
+        self::assertDirectoryDoesNotExist($this->dir . '/config');
+        self::assertDirectoryDoesNotExist($this->dir . '/database/migrations');
+        self::assertSame("APP_ENV=local\n", file_get_contents($this->dir . '/.env.example'));
+    }
+
+    #[Test]
+    public function aRecipeFileNamedWithDigitsOnlyIsReported(): void
+    {
+        $composer = new FakeComposer(['files' => ['recipe/orm.php' => '123']]);
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        self::assertContains('<info>  wrote</info>  123', $this->output->lines);
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode);
+        self::assertContains('<info>  removed</info>  123', $this->output->lines);
+        self::assertFileDoesNotExist($this->dir . '/123');
+    }
+
+    #[Test]
     public function missingProjectManifestDoesNotInvokeComposer(): void
     {
         unlink($this->dir . '/composer.json');
