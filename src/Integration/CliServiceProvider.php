@@ -46,7 +46,8 @@ use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 
 /**
- * Registers the CLI services and its sixteen commands.
+ * Puts the kcli commands, their generators and the field inference in an
+ * application's container, and builds the console application of the binary.
  *
  * ARFA 1.3: P4. Spec V4.3.3: implements kariricode/contract's
  * DI\ServiceProvider (§31). Optional adapters — BindingSource, RouteSource,

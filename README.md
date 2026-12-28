@@ -538,7 +538,7 @@ Generates a `final readonly class` with a private constructor, a static `of()` f
 kcli make:repository UserRepository
 ```
 
-Generates two files: `UserRepository` (interface) and `DbUserRepository` (skeleton implementation). Both targets are checked before anything is written, so the pair is created together or not at all.
+Generates two files: `UserRepository` (interface) and `DbUserRepository` (skeleton implementation). Both targets are checked before anything is written, so one file that exists stops both.
 
 ### `make:service` — Application Service
 

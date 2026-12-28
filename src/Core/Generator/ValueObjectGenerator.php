@@ -15,7 +15,9 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * ARFA 1.3: P1 (the output depends only on the GeneratorContext).
  * Spec V4.3.3: stateless generator, final class.
  *
- * Preconditions: the context passed GeneratorContext validation.
+ * Preconditions: the context passed GeneratorContext validation. A field with
+ * the NotBlank rule must be text: the generated of() calls trim() on it, which
+ * throws a TypeError for a number or a date.
  * Thread-safety: stateless; safe to share between fibers.
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *

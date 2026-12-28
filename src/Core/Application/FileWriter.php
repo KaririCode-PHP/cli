@@ -17,8 +17,9 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  * with dryRun=true to assert content without touching the FS.
  *
  * writeAll() runs a collision pre-flight over the whole batch before the
- * first byte is written: a multi-file generator (make:repository emits an
- * interface and an implementation) either writes every file or none.
+ * first byte is written, so for a multi-file generator (make:repository emits
+ * an interface and an implementation) one file that exists stops them all. A
+ * write that fails part-way leaves the files already written in place.
  *
  * ARFA 1.3: P4 (generators stay pure). Spec V4.3.3: stateless service.
  *

@@ -12,12 +12,13 @@ use KaririCode\Cli\Exception\RegistrySealedException;
 // Concrete generators resolved from same namespace — no explicit use needed
 
 /**
- * Registry that maps every GeneratorTarget to its Generator implementation.
+ * Gives each make: command the generator of its artifact, and lets an
+ * application put a generator of its own in place of a built-in one.
  *
  * Two-phase lifecycle (ARFA 1.3 P1 — immutable after construction):
  *   Phase 1 (builder): register() is called from __construct → registerDefaults()
  *                      and optionally from caller code before first get() call.
- *   Phase 2 (sealed):  Once build() is called the registry is frozen.
+ *   Phase 2 (sealed):  Once get() or seal() is called the registry is frozen.
  *                      Any subsequent register() throws an exception.
  *
  * ARFA 1.3: P1 (sealed after first use). Spec V4.3.3: service with two-phase

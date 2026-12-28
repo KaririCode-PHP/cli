@@ -28,7 +28,7 @@
     },
     "suggest": {
         "kariricode/parser": "Install ^5.0.1 beside kcli to enable check:arfa --engine=ast",
-        "kariricode/dependency-injection": "Binds BindingSource and the CLI services through CliServiceProvider",
+        "kariricode/dependency-injection": "Container that takes the kcli commands through CliServiceProvider; the BindingSource adapter of inspect:container is yours to write",
         "kariricode/router": "Provides the routes a RouteSource adapter reports to inspect:router"
     },
     "autoload": {

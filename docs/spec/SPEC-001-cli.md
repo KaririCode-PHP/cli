@@ -98,7 +98,7 @@ the family says who must act (Specification 4.8.1 §8.4).
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
 | 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
-| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCommandName()` |
+| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCollectionPath()`, `notCommandName()` |
 | 8904 | `InvalidPackageNameException` | Validation | `notAPackage()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8921 | `InvalidRecipeException` | Configuration | `malformed()`, `unreadableLock()` |

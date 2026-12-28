@@ -29,7 +29,17 @@ Report older affected versions if known; that is not a backport commitment.
 ## Threat model
 
 `kcli` is a local developer tool. It runs with the permissions of the person
-who starts it, opens no sockets and executes none of the code it generates.
+who starts it. Generating code, `doctor` and `check:*` start no process. These
+commands do, so use them only in a project whose code and packages you trust:
+
+| Command | What it runs |
+|---|---|
+| `add`, `remove`, `new --install`, `new --preset=api` | Composer, which uses the network |
+| `new --git` | Git, in the new directory |
+| `serve` | PHP's development server, listening on `127.0.0.1` only |
+| `make:migration`, `migrate*`, `openapi:export` | the project's `bin/console` |
+| `cache:build` | the project's `app.php` |
+| `--project` with `inspect:*` | the project's `kariri.inspect.php`, unless `--declared` is given |
 
 | Asset or input | Control |
 |---|---|

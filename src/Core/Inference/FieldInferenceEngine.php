@@ -15,15 +15,15 @@ use KaririCode\Cli\ValueObject\FieldDescriptor;
  *   1. Type resolution — maps the declared string type (e.g. 'email') to a
  *      FieldType enum, resolving aliases and domain types.
  *   2. Processor injection — maps the resolved type + field name pattern to a
- *      list of KaririCode\Validator and KaririCode\Sanitizer class names.
+ *      list of rule names, such as `NotBlank`, `Length(min:8)` or `Trim`,
+ *      which DpoGenerator writes as aliases of kariricode/validator and
+ *      kariricode/sanitizer.
  *
  * The engine never mutates its input. It returns a new FieldDescriptor with
  * the enriched validators/sanitizers list (ARFA 1.3 P1).
  *
- * Why this beats Laravel Artisan:
- *   Artisan generates bare fields with no validation hints. Developers must
- *   manually add FormRequest rules. InferenceEngine auto-populates attributes
- *   so the generated DPO is immediately valid and safe for production.
+ * The rules are a starting point: review them against your domain, since a
+ * name such as `phone` or `currency` only brings a check of the syntax.
  *
  * ARFA 1.3: P3 (adaptive context). Spec V4.3.3: stateless service.
  *
