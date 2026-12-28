@@ -13,6 +13,7 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -118,6 +119,7 @@ final class FlowGeneratorTest extends TestCase
     }
 
     /** @param array<string, string> $options */
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('edgesItCannotServe')]
     public function rejectsAnEdgeItCannotServe(array $options): void
@@ -137,6 +139,7 @@ final class FlowGeneratorTest extends TestCase
         yield 'command with a space' => [['console' => 'orders place']];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function needsAFieldAndRejectsADate(): void
     {

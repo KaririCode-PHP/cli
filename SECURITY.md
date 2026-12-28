@@ -46,6 +46,7 @@ commands do, so use them only in a project whose code and packages you trust:
 | Class names and namespaces | validated before any path is built (8900, 8901); only PHP identifiers reach the file system |
 | `--fields` entries | `name[:type]` grammar (8902); unknown types fall back to `string` |
 | Existing files | never overwritten without `--force` (8940); the batch is checked before the first write; each write takes `LOCK_EX` |
+| Recipe of a package (`kcli add`, `kcli remove`) and `kariricode.lock` | each path must stay inside the package or the application, and each variable must fit one line (8921); refused before anything is written |
 | Symbolic links in the destination of `kcli new` | refused before the first write, also with `--force` (8945); links above the destination are followed, and a link created after the check is not seen |
 | `--path` and output directories | chosen by the operator, who already owns the working copy; printed escaped, so a `<` or a control character cannot change the terminal's output |
 | `composer.lock` | decoded with depth 512 and `JSON_THROW_ON_ERROR`; failures exit 1 |
@@ -62,6 +63,9 @@ access control and transport security; the tool has no remote surface.
 ## Supply chain (§32)
 
 `composer.lock` committed; `composer security` runs the audit, the secret scan
-and the `security` test group; `composer sbom` writes a CycloneDX 1.5 SBOM;
-CI pins every action by commit SHA with read-only permissions; release tags
-are signed (`git tag -s`).
+and the `security` and `fail-closed` test groups; `composer sbom` writes a
+CycloneDX 1.5 SBOM; CI pins every action by commit SHA with read-only
+permissions; release tags are signed (`git tag -s`).
+
+The `fail-closed` group gives the controls above invalid names, paths, links
+and results, and checks that each is refused: `kcode test --group=fail-closed`.

@@ -7,6 +7,7 @@ All notable changes to this package are documented here. The format follows [Kee
 ### Changed
 
 - Adopt signed DevKit 1.14.0 and its first-party cognitive complexity gate (E-099), preserving the remaining toolchain lock pins and the existing thresholds.
+- The tests that inject a refused input or a fault form the PHPUnit group `fail-closed`, which `composer security` runs.
 
 ### Fixed
 

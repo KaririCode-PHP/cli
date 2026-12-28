@@ -13,6 +13,7 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Cli\ValueObject\GeneratorContext;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -81,6 +82,7 @@ final class ResourceGeneratorTest extends TestCase
         yield 'sibilant' => ['Address', '/addresses'];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('invalidRoutes')]
     public function refusesARouteThatIsNotACollectionPath(string $route): void

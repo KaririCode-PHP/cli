@@ -21,6 +21,7 @@ use KaririCode\Console\Enum\Signal;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -170,6 +171,7 @@ final class PackageCommandsTest extends TestCase
         self::assertFileExists($this->dir . '/config/packages/orm.php');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function addRefusesBeforeAnythingChanges(): void
     {
@@ -317,6 +319,7 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidExistingRecipeLockStopsBeforeComposerOrApplicationWrites(): void
     {
@@ -379,6 +382,7 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aPathThatLeavesItsRootIsNotContained(): void
     {

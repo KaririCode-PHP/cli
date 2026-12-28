@@ -9,6 +9,7 @@ use KaririCode\Cli\Exception\LinkedDestinationException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -53,6 +54,7 @@ final class DestinationLinksTest extends TestCase
         yield 'a directory further down' => ['/app/src/Flow/Subscribe'];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('linksInTheWay')]
     public function refusesALinkedDirectoryAFileWouldGoThrough(string $link): void
@@ -62,6 +64,7 @@ final class DestinationLinksTest extends TestCase
         self::assertSame($this->root . $link, $this->refusal($link === '/linked' ? $link : '/app'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[TestWith([true], 'its target exists')]
     #[TestWith([false], 'its target is gone')]
@@ -77,6 +80,7 @@ final class DestinationLinksTest extends TestCase
         self::assertSame($this->root . '/app/composer.json', $this->refusal('/app'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function namesTheLinkNearestTheDestination(): void
     {
@@ -86,6 +90,7 @@ final class DestinationLinksTest extends TestCase
         self::assertSame($this->root . '/linked', $this->refusal('/linked'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aTrailingSlashDoesNotHideALinkedDestination(): void
     {

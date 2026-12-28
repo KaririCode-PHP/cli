@@ -11,6 +11,7 @@ use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +60,7 @@ final class FileWriterTest extends TestCase
         self::assertFileExists($this->dir . '/A.php');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function existingFileWithoutForceThrows(): void
     {
@@ -70,6 +72,7 @@ final class FileWriterTest extends TestCase
         (new FileWriter())->write($this->file('A.php'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function batchPreflightWritesNothingWhenAnyTargetExists(): void
     {
@@ -107,6 +110,7 @@ final class FileWriterTest extends TestCase
         self::assertSame(WriteStatus::DryRun, $outcomes[0]->status);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aDirectoryTheFileSystemRefusesCarriesBothPaths(): void
     {
@@ -127,6 +131,7 @@ final class FileWriterTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aFileTheFileSystemRefusesCarriesItsPath(): void
     {
@@ -147,6 +152,7 @@ final class FileWriterTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anExistingFileCarriesItsPathOutsideTheMessage(): void
     {

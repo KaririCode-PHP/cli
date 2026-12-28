@@ -9,6 +9,7 @@ use KaririCode\Cli\Core\Recipe\RecipeLock;
 use KaririCode\Cli\Enum\ProjectPreset;
 use KaririCode\Cli\Exception\InvalidRecipeException;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -75,6 +76,7 @@ final class PresetRecipesTest extends TestCase
         self::assertFileDoesNotExist($this->root . '/' . RecipeLock::FILE);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function refusesToRecordARecipeWithoutItsInstalledVersion(): void
     {
@@ -90,6 +92,7 @@ final class PresetRecipesTest extends TestCase
     }
 
     /** @param array{files?: array<string, string>, directories?: list<string>, env?: array<string, string>} $manifest */
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('nonFileRecipes')]
     public function refusesRecipesThatAreNotFileOnly(array $manifest): void
@@ -116,6 +119,7 @@ final class PresetRecipesTest extends TestCase
         yield 'files and environment' => [['files' => $files, 'env' => ['CATALOG_TITLE' => 'Catalog']]];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('unapprovedMappings')]
     public function rejectsMappingsOutsideThePresetContract(string $package, string $source, string $target): void
