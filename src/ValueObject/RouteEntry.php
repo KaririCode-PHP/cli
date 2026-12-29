@@ -14,7 +14,14 @@ namespace KaririCode\Cli\ValueObject;
  * Side effects: none.
  *
  * Example:
- *   new RouteEntry(method: 'GET', path: '/users/{id}', handler: 'UserController::show', name: 'users.show');
+ *
+ * ```php
+ * use KaririCode\Cli\ValueObject\RouteEntry;
+ *
+ * $route = new RouteEntry('GET', '/users/{id}', 'UserController::show', 'users.show');
+ *
+ * assert($route->name === 'users.show');
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

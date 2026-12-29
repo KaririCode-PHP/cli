@@ -16,7 +16,13 @@ namespace KaririCode\Cli\Enum;
  * Side effects: none.
  *
  * Example:
- *   FieldType::fromString('email')->toPhpType(); // 'string'
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\FieldType;
+ *
+ * assert(FieldType::fromString('money') === FieldType::Money);
+ * assert(FieldType::Money->toPhpType() === 'float');
+ * ```
  *
  * References: ADR-002.
  * @see https://www.php.net/manual/en/language.enumerations.php

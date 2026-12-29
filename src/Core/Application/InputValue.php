@@ -20,8 +20,24 @@ use KaririCode\Console\Contract\Input;
  * Side effects: none.
  *
  * Example:
- *   $path = InputValue::text($input, 'path', 'src');
- *   $force = InputValue::flag($input, 'force');
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Application\InputValue;
+ * use KaririCode\Console\Core\ConcreteInputDefinition;
+ * use KaririCode\Console\Core\Input\ArrayInput;
+ * use KaririCode\Console\ValueObject\OptionDescriptor;
+ *
+ * $input = new ArrayInput(options: ['path' => 'app', 'force' => true]);
+ * $definition = new ConcreteInputDefinition();
+ * $definition->addOption(new OptionDescriptor('path', 'Source directory'));
+ * $force = new OptionDescriptor('force', 'Replace files', acceptsValue: false, default: false);
+ * $definition->addOption($force);
+ * $input->parse($definition);
+ *
+ * assert(InputValue::text($input, 'path', 'src') === 'app');
+ * assert(InputValue::flag($input, 'force'));
+ * assert(InputValue::integer($input, 'path', 10) === 10);   // 'app' is not a number
+ * ```
  *
  * References: ADR-008; console SPEC-001 (Input port).
  * @see https://www.php.net/manual/en/language.types.type-juggling.php

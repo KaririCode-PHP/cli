@@ -38,7 +38,27 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Output; exit 1 on any kariricode/contract exception.
  *
  * Example:
- *   kcli make:flow PlaceOrder --fields=sku:string,quantity:int --http=POST:/orders --console=orders:place
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeFlowCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeFlowCommand(new GeneratorRegistry(), new FieldInferenceEngine()));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput([
+ *     'make:flow', 'PlaceOrder', '--fields=sku:string', '--http=POST:/orders', '--dry-run',
+ * ]);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'PlaceOrderHttp'));
+ * ```
  *
  * References: ADR-008, ADR-015.
  *

@@ -30,7 +30,18 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  *
  * Example:
  *
- *     $files = (new ProjectGenerator(new FlowGenerator()))->generate('/srv/hello-api', 'app/hello-api');
+ * ```php
+ * use KaririCode\Cli\Core\Generator\FlowGenerator;
+ * use KaririCode\Cli\Core\Generator\ProjectGenerator;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * $generator = new ProjectGenerator(new FlowGenerator());
+ *
+ * $files = $generator->generate('hello-api', 'app/hello-api');   // returns the files, writes none
+ * $paths = array_map(static fn (GeneratedFile $file): string => $file->path, $files);
+ *
+ * assert(in_array('hello-api/composer.json', $paths, true));
+ * ```
  *
  * References: ADR-015 (flows), ADR-016 (kcli new).
  *
@@ -592,13 +603,28 @@ final readonly class ProjectGenerator
         afterwards. A value that is missing, or is not of its type, stops the boot.
         `withSchema()` in `config/container.php` lists the ones that must be there.
         A service takes them in its constructor, and so does a file of
-        `config/packages/`, after the environment:
+        `config/packages/`, after the environment. This standalone example builds
+        a sealed configuration with a supplied value and injects it into a service:
 
         ```php
-        public function __construct(Configuration $settings)
-        {
-            $this->pageSize = $settings->getInt('shop.page_size');
-        }
+        use KaririCode\Configurator\Configuration;
+        use KaririCode\Configurator\ConfigurationBuilder;
+
+        $settings = ConfigurationBuilder::create()
+            ->withOverrides(['shop' => ['page_size' => 20]])
+            ->withSchema(['shop.page_size' => 'int'])
+            ->build();
+
+        $pagination = new readonly class ($settings) {
+            public int $pageSize;
+
+            public function __construct(Configuration $settings)
+            {
+                $this->pageSize = $settings->getInt('shop.page_size');
+            }
+        };
+
+        assert($pagination->pageSize === 20);
         ```
 
         ## Environment
@@ -799,16 +825,16 @@ final readonly class ProjectGenerator
     private const array REQUIRE = [
         'php'                             => '^8.4',
         'kariricode/class-discovery'      => '^3.2',
-        'kariricode/configurator'         => '^7.0',
-        'kariricode/console'              => '^7.0',
-        'kariricode/dependency-injection' => '^5.2',
-        'kariricode/dotenv'               => '^5.1',
-        'kariricode/framework'            => '^6.4',
-        'kariricode/http'                 => '^6.1',
+        'kariricode/configurator'         => '^7.1',
+        'kariricode/console'              => '^7.1',
+        'kariricode/dependency-injection' => '^5.4',
+        'kariricode/dotenv'               => '^5.2',
+        'kariricode/framework'            => '^6.6',
+        'kariricode/http'                 => '^6.3',
         'kariricode/property-inspector'   => '^4.1',
-        'kariricode/router'               => '^6.0',
-        'kariricode/sanitizer'            => '^3.2',
-        'kariricode/validator'            => '^4.2',
+        'kariricode/router'               => '^6.1',
+        'kariricode/sanitizer'            => '^3.3',
+        'kariricode/validator'            => '^5.1',
     ];
 
     public function __construct(

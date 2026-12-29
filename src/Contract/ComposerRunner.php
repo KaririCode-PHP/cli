@@ -16,7 +16,24 @@ namespace KaririCode\Cli\Contract;
  *
  * Example:
  *
- *     $exitCode = $composer->run(['require', 'kariricode/orm'], '/srv/app');
+ * ```php
+ * use KaririCode\Cli\Contract\ComposerRunner;
+ *
+ * $composer = new class implements ComposerRunner {
+ *     public array $calls = [];
+ *
+ *     public function run(array $arguments, string $workingDirectory): int
+ *     {
+ *         $this->calls[] = $arguments;
+ *
+ *         return 0;
+ *     }
+ * };
+ *
+ * $exitCode = $composer->run(['require', 'kariricode/orm'], '/srv/shop');   // as kcli add does
+ *
+ * assert($exitCode === 0 && $composer->calls[0][1] === 'kariricode/orm');
+ * ```
  *
  * References: ADR-017.
  *

@@ -1,7 +1,7 @@
 # SPEC-001 — KaririCode\Cli
 
-**Version:** 5.6.0 · **Spec:** 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Status:** Implemented; gates pass (QD-V480-COMPLIANCE)
+**Version:** 5.7.0 · **Spec:** 4.11.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Status:** Implemented; the gate results are in QD-V4110-COMPLIANCE
 
 ## 1. Purpose
 
@@ -15,8 +15,8 @@ trusted application (`cache:build`). It never runs in a request path.
 | Package | Constraint | Role |
 |---|---|---|
 | `kariricode/contract` | ^2.12 | Exception families (ADR-009); `DI\ServiceProvider`, `DI\BindableContainer` |
-| `kariricode/exception` | ^2.2.1 | The bases of the exceptions and the code registry's `ErrorCode` (ADR-014) |
-| `kariricode/console` | ^6.1 \|\| ^7.0 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
+| `kariricode/exception` | ^3.0 | The bases of the exceptions and the code registry's `ErrorCode` (ADR-014) |
+| `kariricode/console` | ^7.1 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
 | `ext-json`, `ext-mbstring` | * | JSON output; display-width-aware tables |
 
 Optional capabilities arrive through CLI-owned ports, implemented by the
@@ -36,7 +36,7 @@ application or an adapter package and bound in its container:
 |---|---|---|
 | `make:dpo`, `make:entity`, `make:value-object` | PHP files (`--fields` inferred) | 0 done or dry run; 1 any contract exception |
 | `make:command`, `make:repository`, `make:service`, `make:grammar`, `make:visitor` | PHP files | 0; 1 |
-| `add`, `remove` | `kcli add` resolves the package in a copy of the manifest, refuses a recipe file that exists, then runs `composer require` and writes the recipe of `extra.kariricode.recipe` and `kariricode.lock`, or puts the application back as it was; `kcli remove` refuses while the code of the application names the package (8946), then reverts what the lock records and runs `composer remove`, or puts the application back as it was | 0; 1 |
+| `add`, `remove` | `kcli add` resolves the package in a copy of the manifest, refuses a recipe file that exists, then runs `composer require` and writes the recipe of `extra.kariricode.recipe` and `kariricode.lock`, or puts the application back as it was; `kcli remove` refuses while the code of the application names the package (8946), then reverts what the lock records and runs `composer remove`, or puts the application back as it was; a file that cannot be put back as it was is named | 0; 1 |
 | `new` | `<directory>/` with `composer.json`, `public/index.php`, `bin/console`, `config/routes.php`, `config/commands.php`, the `Subscribe` flow of `make:flow`, `devkit.php`, `phpstan.neon.dist`, `phpunit.xml.dist`, `.gitignore` and `README.md`; optional staged installation with `--install` and Git initialization with `--git`; `--preset=api` installs and applies the official package recipes | 0 complete or preview; 1 installation or write failure; 2 invalid staging arguments |
 | `serve` | Foreground PHP development server on loopback; `--port` defaults to 8000 | 0 normal exit; 1 missing project, dependencies or process failure; 2 invalid port |
 | `doctor` | Read-only environment checks; text or `--format=json` | 0 required checks pass; 1 prerequisites missing; 2 invalid format |
@@ -91,14 +91,14 @@ Every generated type carries the five documentation elements of §17.
 ## 5. Error model (ADR-009, ADR-014)
 
 One final class per code, on the base of its family in kariricode/exception;
-the family says who must act (Specification 4.8.1 §8.4).
+the family says who must act (Specification 4.11.0 §8.4).
 
 | Code | Class | Family | Named constructors |
 |---|---|---|---|
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
 | 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
-| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCommandName()` |
+| 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCollectionPath()`, `notCommandName()` |
 | 8904 | `InvalidPackageNameException` | Validation | `notAPackage()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8921 | `InvalidRecipeException` | Configuration | `malformed()`, `unreadableLock()` |

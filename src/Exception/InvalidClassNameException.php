@@ -32,7 +32,19 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     new GeneratorContext(className: 'user', namespace: 'App', target: GeneratorTarget::Entity, outputPath: 'src');   // InvalidClassNameException CLI_8900
+ * ```php
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\InvalidClassNameException;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * try {
+ *     new GeneratorContext('user', 'App', GeneratorTarget::Entity, 'src');
+ * } catch (InvalidClassNameException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidClassName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-008 (the scaffold pipeline); PHP Manual, "List of
  * Keywords"; KaririCode Specification 4.8.1 §8.4; ADR-009, ADR-014.

@@ -31,7 +31,18 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     $inference->parseAll('email:string,2fa:bool');   // InvalidFieldDefinitionException CLI_8902
+ * ```php
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\InvalidFieldDefinitionException;
+ *
+ * try {
+ *     (new FieldInferenceEngine())->parseAll('email:string,2fa:bool');
+ * } catch (InvalidFieldDefinitionException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidFieldDefinition);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-002 (the field inference engine); KaririCode
  * Specification 4.8.1 §8.4; ADR-009, ADR-014.

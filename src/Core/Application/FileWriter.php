@@ -17,8 +17,10 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  * with dryRun=true to assert content without touching the FS.
  *
  * writeAll() runs a collision pre-flight over the whole batch before the
- * first byte is written: a multi-file generator (make:repository emits an
- * interface and an implementation) either writes every file or none.
+ * first byte is written, so for a multi-file generator (make:repository emits
+ * an interface and an implementation) one file that exists stops them all. A
+ * write that fails part-way leaves the files already written in place. A write
+ * the file system refuses raises no PHP warning, only WriteFailedException.
  *
  * ARFA 1.3: P4 (generators stay pure). Spec V4.3.3: stateless service.
  *
@@ -27,7 +29,18 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  * Side effects: creates directories and files; nothing in dry-run mode.
  *
  * Example:
- *   (new FileWriter(dryRun: true))->writeAll($files);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Application\FileWriter;
+ * use KaririCode\Cli\Enum\WriteStatus;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * $file = new GeneratedFile('src/Order.php', "<?php\n", 'Entity: App\\Order');
+ *
+ * $outcome = (new FileWriter(dryRun: true))->write($file);   // nothing touches the disk
+ *
+ * assert($outcome->status === WriteStatus::DryRun && $outcome->content === "<?php\n");
+ * ```
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/function.file-put-contents.php
@@ -68,11 +81,11 @@ final class FileWriter
 
         $directory = $file->directory();
 
-        if (!is_dir($directory) && !mkdir($directory, 0755, recursive: true) && !is_dir($directory)) {
+        if (!is_dir($directory) && !self::quietly(static fn(): bool => mkdir($directory, 0755, recursive: true)) && !is_dir($directory)) {
             throw WriteFailedException::directoryNotCreated($file->path, $directory);
         }
 
-        if (file_put_contents($file->path, $file->content, LOCK_EX) === false) {
+        if (!self::quietly(static fn(): bool => file_put_contents($file->path, $file->content, LOCK_EX) !== false)) {
             throw WriteFailedException::fileNotWritten($file->path);
         }
 
@@ -104,5 +117,24 @@ final class FileWriter
         }
 
         return array_map($this->write(...), $files);
+    }
+
+    // ── Private ──────────────────────────────────────────────────────────
+
+    /**
+     * Runs a write whose result says whether it worked, without the PHP warning:
+     * an error handler that throws on it would hide the WriteFailedException.
+     *
+     * @param \Closure(): bool $write
+     */
+    private static function quietly(\Closure $write): bool
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return $write();
+        } finally {
+            restore_error_handler();
+        }
     }
 }

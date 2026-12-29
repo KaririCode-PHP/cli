@@ -29,7 +29,29 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     kcli make:flow PlaceOrder --fields=sku:string --http=GET:/orders   // CLI_8903
+ * ```php
+ * use KaririCode\Cli\Core\Generator\FlowGenerator;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\InvalidFlowEdgeException;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext(
+ *     'PlaceOrder',
+ *     'App',
+ *     GeneratorTarget::Flow,
+ *     'src',
+ *     (new FieldInferenceEngine())->parseAll('sku'),
+ *     options: ['http' => 'GET:/orders'],   // a flow takes its input in a POST, PUT or PATCH body
+ * );
+ * try {
+ *     (new FlowGenerator())->generate($context);
+ * } catch (InvalidFlowEdgeException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidFlowEdge);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-014, ADR-015.
  *

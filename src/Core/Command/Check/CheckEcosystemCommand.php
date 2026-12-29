@@ -33,7 +33,30 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * Side effects: reads composer.lock and writes to Output.
  *
  * Example:
- *   kcli check:ecosystem --json
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Check\CheckEcosystemCommand;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $project = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir($project);
+ * $lock = ['packages' => [['name' => 'kariricode/console', 'version' => '4.0.0']]];
+ * file_put_contents("{$project}/composer.lock", json_encode($lock));
+ * chdir($project);   // the command reads composer.lock of the working directory
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new CheckEcosystemCommand());
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['check:ecosystem', '--json']), $output);
+ *
+ * assert($status === 1);
+ * $rows = array_column(json_decode($output->buffer, true), 'status', 'package');
+ * assert($rows['kariricode/console'] === 'OUTDATED');
+ * unlink("{$project}/composer.lock");
+ * rmdir($project);
+ * ```
  *
  * References: SPEC-001 §5.
  * @see https://getcomposer.org/doc/01-basic-usage.md#commit-your-composer-lock-file-to-version-control

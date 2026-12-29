@@ -19,7 +19,23 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * Side effects: none beyond the port's own reads.
  *
  * Example:
- *   $result = (new RouterInspector($routeSource))->inspect();
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\RouteSource;
+ * use KaririCode\Cli\Core\Inspector\RouterInspector;
+ * use KaririCode\Cli\ValueObject\RouteEntry;
+ *
+ * $source = new class implements RouteSource {
+ *     public function routes(): iterable
+ *     {
+ *         yield new RouteEntry('get', '/orders/{id}', 'OrderController::show');
+ *     }
+ * };
+ *
+ * $result = (new RouterInspector($source))->inspect();
+ *
+ * assert($result->rows[0]['method'] === 'GET');
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-15/

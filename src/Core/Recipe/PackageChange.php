@@ -7,6 +7,7 @@ namespace KaririCode\Cli\Core\Recipe;
 use KaririCode\Cli\Contract\ComposerRunner;
 use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Console\Contract\Output;
+use KaririCode\Console\Core\Formatter\AnsiFormatter;
 
 /**
  * One change of the packages of an application, which ends whole or leaves
@@ -14,11 +15,14 @@ use KaririCode\Console\Contract\Output;
  *
  * rehearse() asks Composer what it would lock, in a copy of the manifest,
  * so a command can refuse before anything changes. From its construction
- * on, a change remembers what each file held: undo() writes that back,
- * removes the files and directories that were not there, and runs composer
- * install, which brings vendor/ back to composer.lock. A command that gets
- * a signal calls interrupt(): Composer, which a terminal also signals, ends
- * on its own, and what is under way counts as not completed.
+ * on, a change remembers what each file held, its mode, its owner and its
+ * group: undo() puts them back, removes the files and directories that were
+ * not there, and runs composer install, which brings vendor/ back to
+ * composer.lock. Each file goes back whole or keeps what it holds; undo()
+ * names those it could not put back and then leaves composer install to the
+ * person. A command that gets a signal calls interrupt(): Composer, which a
+ * terminal also signals, ends on its own, and what is under way counts as not
+ * completed.
  *
  * Preconditions: $project is the application root and has a composer.json;
  * a file is remembered before it changes.
@@ -29,7 +33,8 @@ use KaririCode\Console\Contract\Output;
  * Side effects: rehearse() writes composer.kcli-*.json and .lock beside
  * composer.json, where Composer finds the same auth.json and path
  * repositories, sets COMPOSER while Composer runs, and removes both;
- * undo() writes and removes files of the application.
+ * undo() writes and removes files of the application, each through a
+ * temporary file beside it, and raises no PHP warning for them.
  *
  * Example:
  *
@@ -45,8 +50,11 @@ use KaririCode\Console\Contract\Output;
  */
 final class PackageChange
 {
-    /** @var array<string, string|null> path => what the file held, null when there was none */
+    /** @var array<string, string|false|null> path => what the file held, false when it cannot be read, null when there was none */
     private array $before = [];
+
+    /** @var array<string, array{int, int, int}> path => the mode, the owner and the group of the file */
+    private array $marks = [];
 
     /** @var array<string, true> the directories that were not there */
     private array $absent = [];
@@ -65,7 +73,8 @@ final class PackageChange
     {
         foreach ($files as $file) {
             $path                = $this->project . '/' . $file;
-            $this->before[$path] = is_file($path) ? (string) file_get_contents($path) : null;
+            $this->before[$path] = is_file($path) ? self::quietly(static fn(): string|false => file_get_contents($path)) : null;
+            $this->marks[$path]  = is_file($path) ? [(int) fileperms($path) & 0o7777, (int) fileowner($path), (int) filegroup($path)] : [0, 0, 0];
 
             for ($directory = \dirname($path); ! is_dir($directory); $directory = \dirname($directory)) {
                 $this->absent[$directory] = true;
@@ -127,21 +136,32 @@ final class PackageChange
         $this->interrupted = true;
     }
 
-    /** Puts the application back as it was and says so. */
+    /** Puts the application back as it was and says so, or names the files it could not put back. */
     public function undo(Output $output): void
     {
         $output->writeln('<e>✗ The change did not complete; kcli puts the application back.</e>');
 
+        $lost = [];
+
         foreach ($this->before as $path => $content) {
-            self::put($path, $content);
+            if (! self::put(path: $path, content: $content, marks: $this->marks[$path])) {
+                $lost[] = $path;
+            }
         }
 
         krsort($this->absent);
 
         foreach (array_keys($this->absent) as $directory) {
             if (is_dir($directory) && scandir($directory) === ['.', '..']) {
-                rmdir($directory);
+                self::quietly(static fn(): bool => rmdir($directory));
             }
+        }
+
+        if ($lost !== []) {
+            $output->writeln('<e>  kcli could not put these files back as they were. Restore them from version control and check their group, then run composer install:</e>');
+            array_walk($lost, fn(string $path) => $output->writeln('  ' . AnsiFormatter::escape(substr($path, \strlen($this->project) + 1))));
+
+            return;
         }
 
         $output->writeln($this->composer->run(['install', '--no-interaction'], $this->project) === 0
@@ -154,26 +174,110 @@ final class PackageChange
         foreach (['.json', '.lock'] as $extension) {
             $content = $this->before[$this->project . '/composer' . $extension] ?? null;
 
-            if ($content !== null && file_put_contents($copy . $extension, $content) === false) {
+            if (\is_string($content) && file_put_contents($copy . $extension, $content) === false) {
                 throw WriteFailedException::fileNotWritten($copy . $extension);
             }
         }
     }
 
-    private static function put(string $path, ?string $content): void
+    /**
+     * Whether the file is as it was: with its content and mode, or absent. A file that was gone and comes back
+     * without its group counts only when everyone may read it; otherwise it may be closed to a web server now.
+     *
+     * @param array{int, int, int} $marks
+     */
+    private static function put(string $path, string|false|null $content, array $marks): bool
     {
-        if ($content === null) {
-            is_file($path) && unlink($path);
+        clearstatcache();
 
-            return;
+        if (! \is_string($content)) {
+            // A file that could not be read cannot be written back: it is as it was while it is there.
+            return $content === null ? ! is_file($path) || self::quietly(static fn(): bool => unlink($path)) : is_file($path);
         }
 
-        if (! is_dir(\dirname($path))) {
-            mkdir(\dirname($path), 0o775, true);
+        return self::quietly(static function () use ($path, $content, $marks): bool {
+            if (is_file($path) && file_get_contents($path) === $content) {
+                return self::allow($path, $marks[0]);
+            }
+
+            return (is_dir(\dirname($path)) || mkdir(\dirname($path), 0o775, true))
+                && self::replace(path: $path, content: $content, marks: $marks)
+                && (filegroup($path) === $marks[2] || ($marks[0] & 0o004) !== 0);
+        });
+    }
+
+    /**
+     * Writes beside the file and renames: a write that fails, as on a full disk, leaves the file it would replace.
+     * A file whose owner or group the new one cannot have is written into instead, and so keeps them.
+     *
+     * @param array{int, int, int} $marks
+     */
+    private static function replace(string $path, string $content, array $marks): bool
+    {
+        [$mode, $owner, $group] = $marks;
+
+        $target    = is_link($path) ? (string) realpath($path) : $path;
+        $temporary = $target . '.' . bin2hex(random_bytes(4)) . '.tmp';
+        $written   = file_put_contents($temporary, $content) === \strlen($content);
+
+        if ($written && (self::give(path: $temporary, owner: $owner, group: $group) || ! is_file($target)) && chmod($temporary, $mode) && rename($temporary, $target)) {
+            return true;
         }
 
-        if (! is_file($path) || file_get_contents($path) !== $content) {
-            file_put_contents($path, $content);
+        is_file($temporary) && unlink($temporary);
+
+        return ($written || ! is_writable(\dirname($target))) && self::overwrite(target: $target, content: $content, mode: $mode);
+    }
+
+    /** Whether the file now has the owner and the group. Only root gives it another owner; its owner, a group of theirs. */
+    private static function give(string $path, int $owner, int $group): bool
+    {
+        $owned = fileowner($path) === $owner || chown($path, $owner);
+
+        return (filegroup($path) === $group || chgrp($path, $group)) && $owned;
+    }
+
+    /**
+     * Writes into the file: a mount of its own refuses the rename, and some directories take no new file.
+     * When the content does not fit, what the file held goes back.
+     */
+    private static function overwrite(string $target, string $content, int $mode): bool
+    {
+        $held = is_file($target) ? file_get_contents($target) : false;
+
+        if ($held === false || file_put_contents($target, $content) !== \strlen($content)) {
+            $held === false || file_put_contents($target, $held);
+
+            return false;
+        }
+
+        return self::allow($target, $mode);
+    }
+
+    /** Only the owner may set a mode, so one that the file has already is left alone. */
+    private static function allow(string $path, int $mode): bool
+    {
+        return ((int) fileperms($path) & 0o7777) === $mode || chmod($path, $mode);
+    }
+
+    /**
+     * Runs a step whose result says whether it worked, without the PHP warning:
+     * an error handler that throws on it would stop the steps that follow.
+     *
+     * @template T
+     *
+     * @param \Closure(): T $step
+     *
+     * @return T
+     */
+    private static function quietly(\Closure $step): mixed
+    {
+        set_error_handler(static fn(): bool => true);
+
+        try {
+            return $step();
+        } finally {
+            restore_error_handler();
         }
     }
 

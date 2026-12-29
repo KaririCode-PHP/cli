@@ -31,7 +31,18 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     $registry->get(GeneratorTarget::Middleware);   // GeneratorNotFoundException CLI_8920
+ * ```php
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\Exception\GeneratorNotFoundException;
+ *
+ * try {
+ *     (new GeneratorRegistry())->get(GeneratorTarget::Middleware);
+ * } catch (GeneratorNotFoundException $refused) {
+ *     assert($refused->target === GeneratorTarget::Middleware);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-003 (the registry seals itself); KaririCode
  * Specification 4.8.1 §8.4; ADR-009, ADR-014.

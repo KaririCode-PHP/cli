@@ -32,7 +32,23 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Output; exit 1 on any kariricode/contract exception.
  *
  * Example:
- *   kcli make:grammar Blade
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeGrammarCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeGrammarCommand(new GeneratorRegistry()));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['make:grammar', 'Blade', '--dry-run']), $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'BladeGrammar'));
+ * ```
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/

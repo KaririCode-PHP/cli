@@ -11,6 +11,7 @@ use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -63,6 +64,7 @@ final class NewProjectCommandTest extends TestCase
     }
 
     /** @param array<string, mixed> $options */
+    #[Group('fail-closed')]
     #[Test]
     #[TestWith([[]])]
     #[TestWith([['force' => true]])]

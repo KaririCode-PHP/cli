@@ -22,7 +22,14 @@ use KaririCode\Cli\Exception\InvalidRecipeException;
  *
  * Example:
  *
- *     $recipe = Recipe::fromManifest(['files' => ['recipe/orm.php' => 'config/packages/orm.php']]);
+ * ```php
+ * use KaririCode\Cli\ValueObject\Recipe;
+ *
+ * $recipe = Recipe::fromManifest(['files' => ['recipe/orm.php' => 'config/packages/orm.php']]);
+ *
+ * assert($recipe->files['recipe/orm.php'] === 'config/packages/orm.php');
+ * assert(!Recipe::contained('../outside.php'));
+ * ```
  *
  * References: ADR-017; Symfony Flex, recipes.
  *
@@ -105,7 +112,8 @@ final readonly class Recipe
         $map = [];
 
         foreach (self::strings($value) as $key => $item) {
-            $map[(string) $key] = $item;
+            // PHP keeps a name of digits only as a number, and a list has no names.
+            $map[\is_string($key) ? $key : throw InvalidRecipeException::malformed()] = $item;
         }
 
         return $map;

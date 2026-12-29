@@ -22,13 +22,13 @@
         "php": ">=8.4",
         "ext-json": "*",
         "ext-mbstring": "*",
-        "kariricode/console": "^6.1 || ^7.0",
-        "kariricode/exception": "^2.2.1",
+        "kariricode/console": "^7.1",
+        "kariricode/exception": "^3.0",
         "kariricode/contract": "^2.12"
     },
     "suggest": {
         "kariricode/parser": "Install ^5.0.1 beside kcli to enable check:arfa --engine=ast",
-        "kariricode/dependency-injection": "Binds BindingSource and the CLI services through CliServiceProvider",
+        "kariricode/dependency-injection": "Container that takes the kcli commands through CliServiceProvider; the BindingSource adapter of inspect:container is yours to write",
         "kariricode/router": "Provides the routes a RouteSource adapter reports to inspect:router"
     },
     "autoload": {
@@ -59,7 +59,7 @@
                 "version": "5.0",
                 "level": 1
             },
-            "spec": "4.8.1",
+            "spec": "4.11.0",
             "error-code-range": "CLI 8900–8999",
             "providers": [
                 "KaririCode\\Cli\\Integration\\CliServiceProvider"
@@ -85,7 +85,8 @@
             "@composer audit --locked --working-dir=.kcode",
             "kcode secret:scan",
             "kcode secret:scan --self-test",
-            "kcode test --group security"
+            "kcode test --group security",
+            "kcode test --group=fail-closed"
         ],
         "sbom": "kcode sbom sbom.cdx.json",
         "check": [

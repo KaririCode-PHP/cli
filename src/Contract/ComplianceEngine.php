@@ -21,7 +21,25 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * Side effects: implementation-defined; the CLI only reads the result.
  *
  * Example:
- *   $result = (new RegexComplianceEngine())->scan('src');
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\ComplianceEngine;
+ * use KaririCode\Cli\Core\Inspector\ArfaComplianceInspector;
+ * use KaririCode\Cli\ValueObject\InspectionResult;
+ *
+ * $engine = new class implements ComplianceEngine {
+ *     public string $name = 'no-globals';
+ *
+ *     public function scan(string $directory): InspectionResult
+ *     {
+ *         return new InspectionResult('Globals', [], ['directory' => $directory]);
+ *     }
+ * };
+ *
+ * $result = (new ArfaComplianceInspector('src', $engine))->inspect();
+ *
+ * assert($result->summary['directory'] === 'src');
+ * ```
  *
  * References: ADR-011 (component boundaries).
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php

@@ -32,7 +32,19 @@ use KaririCode\Exception\RuntimeException;
  *
  * Example:
  *
- *     (new FileWriter())->write($file);   // a read-only directory: WriteFailedException CLI_8941
+ * ```php
+ * use KaririCode\Cli\Core\Application\FileWriter;
+ * use KaririCode\Cli\Exception\WriteFailedException;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * try {
+ *     // __FILE__ is a file, so no directory can be made under it
+ *     (new FileWriter())->write(new GeneratedFile(__FILE__ . '/Order.php', '', 'Entity'));
+ * } catch (WriteFailedException $refused) {
+ *     assert($refused->directory === __FILE__);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-005; PHP Manual, "file_put_contents"; KaririCode
  * Specification 4.8.1 §8.4; ADR-009, ADR-014.

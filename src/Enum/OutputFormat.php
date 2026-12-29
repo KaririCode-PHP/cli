@@ -14,7 +14,13 @@ namespace KaririCode\Cli\Enum;
  * Side effects: none.
  *
  * Example:
- *   OutputFormat::fromString('json'); // OutputFormat::Json
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\OutputFormat;
+ *
+ * assert(OutputFormat::fromString('JSON') === OutputFormat::Json);
+ * assert(OutputFormat::fromString('yaml') === OutputFormat::Table);   // unknown names fall back
+ * ```
  *
  * References: ADR-004.
  * @see https://www.php.net/manual/en/language.enumerations.php

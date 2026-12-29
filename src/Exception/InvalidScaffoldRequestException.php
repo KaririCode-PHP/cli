@@ -26,7 +26,19 @@ namespace KaririCode\Cli\Exception;
  *
  * Example:
  *
- *     try { $context = new GeneratorContext(...); } catch (InvalidScaffoldRequestException $e) { return ExitCode::Failure; }
+ * ```php
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\Exception\InvalidClassNameException;
+ * use KaririCode\Cli\Exception\InvalidScaffoldRequestException;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * try {
+ *     new GeneratorContext('class', 'App', GeneratorTarget::Entity, 'src');
+ * } catch (InvalidScaffoldRequestException $refused) {
+ *     assert($refused instanceof InvalidClassNameException);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: KaririCode Specification 4.8.1 §8.4; ADR-009, ADR-014.
  *

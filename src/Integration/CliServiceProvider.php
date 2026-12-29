@@ -46,7 +46,8 @@ use KaririCode\Contract\DI\BindableContainer;
 use KaririCode\Contract\DI\ServiceProvider;
 
 /**
- * Registers the CLI services and its sixteen commands.
+ * Puts the kcli commands, their generators and the field inference in an
+ * application's container, and builds the console application of the binary.
  *
  * ARFA 1.3: P4. Spec V4.3.3: implements kariricode/contract's
  * DI\ServiceProvider (§31). Optional adapters — BindingSource, RouteSource,
@@ -60,7 +61,18 @@ use KaririCode\Contract\DI\ServiceProvider;
  * Console Application.
  *
  * Example:
- *   CliServiceProvider::buildApplication()->dispatch(new ArgvInput(), new ConsoleOutput());
+ *
+ * ```php
+ * use KaririCode\Cli\Integration\CliServiceProvider;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $output = new BufferedOutput();
+ *
+ * $status = CliServiceProvider::buildApplication()->dispatch(new ArgvInput(['list']), $output);
+ *
+ * assert($status === 0 && str_contains($output->buffer, 'make:dpo'));
+ * ```
  *
  * References: ADR-001, ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/
@@ -91,7 +103,7 @@ final class CliServiceProvider implements ServiceProvider
     /** Standalone application for bin/kcli; adapters come from $container when given. */
     public static function buildApplication(?BindableContainer $container = null): Application
     {
-        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.6.0');
+        $application = ConsoleServiceProvider::buildApplication('KaririCode CLI', '5.7.0');
 
         foreach (self::commands($container) as $command) {
             $application->add($command);

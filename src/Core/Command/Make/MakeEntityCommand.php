@@ -33,7 +33,25 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * Output; exit 1 on any kariricode/contract exception.
  *
  * Example:
- *   kcli make:entity User --fields=name:string,email:email
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new MakeEntityCommand(new GeneratorRegistry(), new FieldInferenceEngine()));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput(['make:entity', 'Customer', '--fields=name:string,email', '--dry-run']);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'class Customer'));
+ * ```
  *
  * References: ADR-008.
  * @see https://www.php-fig.org/psr/psr-4/

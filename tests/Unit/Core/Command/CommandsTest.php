@@ -24,6 +24,7 @@ use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -102,6 +103,7 @@ final class CommandsTest extends TestCase
         self::assertTrue(json_validate($this->output->lines[0]));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('invalidPhpSources')]
     public function checkArfaReportsAnIncompleteSourceScan(string $source): void
@@ -128,6 +130,7 @@ final class CommandsTest extends TestCase
         yield 'invalid syntax' => ["<?php\ndeclare(strict_types=1);\nfunction broken("];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function checkArfaRejectsAMissingDirectory(): void
     {
@@ -209,6 +212,7 @@ SOURCE);
         self::assertContains('V09', array_column($report['rows'], 'code'), 'Other static checks still see out-of-scope types.');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('invalidDomainScopes')]
     public function domainScopeNeverReportsSuccessWhenItsEvidenceIsMissing(string $engine, string $prefix, string $error): void
@@ -393,6 +397,7 @@ SOURCE);
         yield 'hexadecimal' => ['0X0_1'];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function astRejectsAnInvalidPhpFileWithoutFallingBack(): void
     {
@@ -471,6 +476,7 @@ SOURCE);
         self::assertSame('Type docblock lacks Thread-safety:, Example: (Spec V4.3.3 §17)', $report['rows'][1]['message']);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function astDoesNotAcceptThePartialTreeAfterAParserDiagnostic(): void
     {
@@ -487,6 +493,7 @@ SOURCE);
         ], json_decode($this->output->lines[0], true, flags: JSON_THROW_ON_ERROR));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function checkArfaRejectsAnUnknownEngine(): void
     {
@@ -539,6 +546,7 @@ SOURCE);
         self::assertStringContainsString('UNKNOWN', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function profileRejectsMissingInvalidUnknownAndDevelopmentGraphs(): void
     {
@@ -633,6 +641,7 @@ SOURCE);
         self::assertStringContainsString('"installed": "—"', $this->output->lines[0]);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function checkEcosystemReportsAMissingOrBrokenLock(): void
     {
@@ -652,6 +661,7 @@ SOURCE);
         self::assertStringContainsString('1 package(s) below the minimum', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function checkEcosystemKeepsLockErrorsAsOneJsonObject(): void
     {
@@ -688,6 +698,7 @@ SOURCE);
         self::assertStringContainsString('final class Customer', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function makeEntityReportsAnInvalidName(): void
     {
@@ -697,6 +708,7 @@ SOURCE);
         self::assertStringContainsString('[CLI_8900]', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function makeEntityPrintsThePathOfAnExistingFileOnTheNextLine(): void
     {

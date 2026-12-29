@@ -30,6 +30,7 @@ use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Runtime\PropertyHook;
 use PHPUnit\Framework\TestCase;
@@ -203,6 +204,7 @@ final class AdapterCommandsTest extends TestCase
      * @param list<array<string, scalar|null>> $rows
      * @param array<string, scalar|null> $summary
      */
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('invalidArfaReports')]
     public function checkArfaDoesNotPublishAnInvalidVerdict(array $rows, array $summary): void

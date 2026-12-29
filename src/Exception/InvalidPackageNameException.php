@@ -26,7 +26,18 @@ use KaririCode\Exception\ValidationException;
  *
  * Example:
  *
- *     kcli add "orm tools"   // CLI_8904
+ * ```php
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\InvalidPackageNameException;
+ * use KaririCode\Cli\ValueObject\PackageReference;
+ *
+ * try {
+ *     PackageReference::fromArgument('orm tools');
+ * } catch (InvalidPackageNameException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidPackageName);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-014, ADR-017.
  *

@@ -12,6 +12,7 @@ use KaririCode\Console\Enum\ExitCode;
 use KaririCode\Console\Enum\Signal;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +29,7 @@ final class ServeCommandTest extends TestCase
         yield 'address' => ['127.0.0.1:8000'];
     }
 
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('invalidPorts')]
     public function rejectsInvalidPortsBeforeStartingAProcess(string $port): void

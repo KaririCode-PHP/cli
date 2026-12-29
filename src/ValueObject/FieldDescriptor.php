@@ -20,7 +20,17 @@ use KaririCode\Cli\Enum\FieldType;
  * Side effects: none.
  *
  * Example:
- *   new FieldDescriptor(name: 'email', type: FieldType::Email);
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\FieldType;
+ * use KaririCode\Cli\ValueObject\FieldDescriptor;
+ *
+ * $field = new FieldDescriptor('birth_date', FieldType::DateTimeImmutable);
+ *
+ * assert($field->camelName() === 'birthDate');
+ * assert($field->phpType() === '\\DateTimeImmutable');
+ * assert(!$field->hasProcessors());
+ * ```
  *
  * References: ADR-002.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

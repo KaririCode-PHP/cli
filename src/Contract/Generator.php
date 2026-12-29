@@ -18,7 +18,26 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter performs every write (ADR-005).
  *
  * Example:
- *   $files = (new DpoGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\Generator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $generator = new class implements Generator {
+ *     public string $type = 'Middleware';
+ *
+ *     public function generate(GeneratorContext $context): array
+ *     {
+ *         return [new GeneratedFile($context->targetFilePath(), "<?php\n", $this->type)];
+ *     }
+ * };
+ *
+ * $context = new GeneratorContext('Throttle', 'App', GeneratorTarget::Middleware, 'src');
+ *
+ * assert($generator->generate($context)[0]->path === 'src/Throttle.php');
+ * ```
  *
  * References: ADR-005, ADR-008.
  * @see https://www.php.net/manual/en/language.types.string.php#language.types.string.syntax.heredoc

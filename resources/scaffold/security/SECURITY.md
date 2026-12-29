@@ -64,4 +64,4 @@ owner provisioning, not inside the application install or assessment.
 - Keep an ASVS requirement-to-test map, document why any requirement is inapplicable, pin dependencies and security providers, and review unresolved risks before a release. Required automated checks do not attest to manual requirements.
 - Use your project's private vulnerability reporting channel. Replace this guidance with a verified confidential channel and a supported-version policy before publication.
 
-References: [KaririCode Specification §24](https://github.com/KaririCode-PHP/specification/blob/v4.8.1/spec/04-Security.md#24-security-conformance-gate), [DevKit security scanner](https://github.com/KaririCode-PHP/devkit/blob/v1.9.1/docs/security/SECURITY-SCAN.md), [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0).
+References: [KaririCode Specification §24](https://github.com/KaririCode-PHP/specification/blob/v4.11.0/spec/04-Security.md#24-security-conformance-gate), [DevKit security scanner](https://github.com/KaririCode-PHP/devkit/blob/v1.15.0/docs/security/SECURITY-SCAN.md), [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/releases/tag/v5.0.0).

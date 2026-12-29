@@ -23,7 +23,18 @@ use KaririCode\Exception\ConfigurationException;
  *
  * Example:
  *
- *     Recipe::fromManifest(['files' => ['../x' => '/etc/x']]);   // CLI_8921
+ * ```php
+ * use KaririCode\Cli\Exception\CliCode;
+ * use KaririCode\Cli\Exception\InvalidRecipeException;
+ * use KaririCode\Cli\ValueObject\Recipe;
+ *
+ * try {
+ *     Recipe::fromManifest(['files' => ['../orm.php' => '/etc/orm.php']]);
+ * } catch (InvalidRecipeException $refused) {
+ *     assert($refused->errorCode === CliCode::InvalidRecipe);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-014, ADR-017.
  *

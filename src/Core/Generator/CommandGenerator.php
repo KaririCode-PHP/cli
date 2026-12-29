@@ -24,7 +24,18 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new CommandGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\CommandGenerator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext('SendInvoiceCommand', 'App', GeneratorTarget::Command, 'src');
+ *
+ * $files = (new CommandGenerator())->generate($context);
+ *
+ * assert(str_contains($files[0]->content, 'implements Command'));
+ * ```
  *
  * References: ADR-001 (amendment of 2026-11-27), ADR-012.
  * @see https://www.php.net/manual/en/language.oop5.property-hooks.php

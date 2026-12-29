@@ -34,7 +34,21 @@ use KaririCode\Exception\ConflictException;
  *
  * Example:
  *
- *     DestinationLinks::refuse(directory: $app, files: $files);   // $app/src is a link: LinkedDestinationException CLI_8945
+ * ```php
+ * use KaririCode\Cli\Core\Application\DestinationLinks;
+ * use KaririCode\Cli\Exception\LinkedDestinationException;
+ * use KaririCode\Cli\ValueObject\GeneratedFile;
+ *
+ * $app = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * symlink(sys_get_temp_dir(), $app);
+ * try {
+ *     DestinationLinks::refuse($app, [new GeneratedFile("{$app}/index.php", '', 'Entry')]);
+ * } catch (LinkedDestinationException $refused) {
+ *     assert($refused->path === $app);
+ * }
+ * assert(isset($refused));
+ * unlink($app);
+ * ```
  *
  * References: ADR-016 (amendment of 2026-12-22); KaririCode Specification
  * 4.8.1 §8.4; ADR-009, ADR-014.

@@ -21,7 +21,15 @@ namespace KaririCode\Cli\Enum;
  * Side effects: none.
  *
  * Example:
- *   ViolationSeverity::P1->includes(ViolationSeverity::P0); // true
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\ViolationSeverity;
+ *
+ * $threshold = ViolationSeverity::fromLabel('P0');
+ *
+ * assert($threshold->includes(ViolationSeverity::P0));
+ * assert(!$threshold->includes(ViolationSeverity::P1));   // a P0 threshold leaves P1 out
+ * ```
  *
  * References: SPEC-001 §5.
  * @see https://www.php.net/manual/en/language.enumerations.php

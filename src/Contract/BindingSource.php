@@ -17,7 +17,23 @@ use KaririCode\Cli\ValueObject\BindingEntry;
  * Side effects: implementation-defined; the CLI only reads the result.
  *
  * Example:
- *   $app->add(new InspectContainerCommand(new ContainerInspector($source), $renderer));
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\BindingSource;
+ * use KaririCode\Cli\Core\Inspector\ContainerInspector;
+ * use KaririCode\Cli\ValueObject\BindingEntry;
+ *
+ * $source = new class implements BindingSource {
+ *     public function bindings(): iterable
+ *     {
+ *         yield new BindingEntry('App\\Mailer', 'App\\SmtpMailer', singleton: true);
+ *     }
+ * };
+ *
+ * $result = (new ContainerInspector($source))->inspect();
+ *
+ * assert($result->rows[0]['concrete'] === 'App\\SmtpMailer');
+ * ```
  *
  * References: ADR-011 (component boundaries).
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php

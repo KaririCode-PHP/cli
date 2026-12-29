@@ -16,7 +16,15 @@ use KaririCode\Cli\Enum\WriteStatus;
  * Side effects: none.
  *
  * Example:
- *   $outcome->isDryRun();
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Application\WriteOutcome;
+ * use KaririCode\Cli\Enum\WriteStatus;
+ *
+ * $outcome = new WriteOutcome('src/Order.php', WriteStatus::DryRun, "<?php\n", lineCount: 1);
+ *
+ * assert($outcome->isDryRun());
+ * ```
  *
  * References: ADR-005.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

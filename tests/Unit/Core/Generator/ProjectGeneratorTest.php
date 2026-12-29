@@ -79,7 +79,7 @@ final class ProjectGeneratorTest extends TestCase
             self::assertStringContainsString('$commands = [CompileContainerCommand::class];', $container);
             self::assertStringNotContainsString('new Container()', $container);
             self::assertStringContainsString('"kariricode/class-discovery": "^3.2"', $content['Composer manifest']);
-            self::assertStringContainsString('"kariricode/dependency-injection": "^5.2"', $content['Composer manifest']);
+            self::assertStringContainsString('"kariricode/dependency-injection": "^5.4"', $content['Composer manifest']);
         }
     }
 
@@ -107,7 +107,7 @@ final class ProjectGeneratorTest extends TestCase
 
             self::assertStringContainsString('$environment = new CompositeEnvironmentResolver($environment, new DotenvEnvironmentResolver($dotenv));', $content['Container']);
             self::assertStringContainsString('new DotenvConfiguration(loadMode: LoadMode::SkipExisting, populateEnv: false, populateServer: false)', $content['Container']);
-            self::assertStringContainsString('"kariricode/configurator": "^7.0"', $content['Composer manifest']);
+            self::assertStringContainsString('"kariricode/configurator": "^7.1"', $content['Composer manifest']);
             self::assertStringContainsString('## Environment', $content['Read me']);
         }
     }
@@ -126,6 +126,42 @@ final class ProjectGeneratorTest extends TestCase
             self::assertStringContainsString('$container->instance(Configuration::class, $settings);', $content['Container']);
             self::assertStringNotContainsString('sealed(false)', $content['Container']);
             self::assertStringContainsString('## Settings', $content['Read me']);
+        }
+    }
+
+    #[Test]
+    public function generatedCoreFilesMatchTheReviewedPresetSnapshots(): void
+    {
+        $snapshots = \dirname(__DIR__, 4) . '/integration/generation';
+        foreach (ProjectPreset::cases() as $preset) {
+            $name      = ProjectPreset::Api === $preset ? 'catalog' : 'app';
+            $directory = '/srv/' . $name;
+            $files     = (new ProjectGenerator(new FlowGenerator()))->generate(directory: $directory, package: 'app/' . $name, preset: $preset);
+            $actual    = [];
+            foreach ($files as $file) {
+                $relative          = substr(str_replace('\\', '/', $file->path), \strlen($directory) + 1);
+                $actual[$relative] = hash('sha256', $file->content);
+            }
+            ksort($actual);
+
+            $snapshot = $snapshots . '/' . (ProjectPreset::Api === $preset ? 'api' : 'minimal') . '.snapshot.json';
+            $expected = json_decode((string) file_get_contents($snapshot), true, flags: JSON_THROW_ON_ERROR);
+            self::assertSame($expected, $actual, $preset->name);
+        }
+    }
+
+    #[Test]
+    public function generatedReadmePhpExamplesAreStandalonePrograms(): void
+    {
+        foreach (ProjectPreset::cases() as $preset) {
+            $files  = (new ProjectGenerator(new FlowGenerator()))->generate(directory: '/srv/hello-api', package: 'app/hello-api', preset: $preset);
+            $readme = array_find($files, static fn(GeneratedFile $file): bool => $file->label === 'Read me');
+            self::assertNotNull($readme);
+            $count = preg_match_all('/^```php\R(.*?)^```$/ms', $readme->content, $matches);
+            self::assertGreaterThan(0, $count);
+            foreach ($matches[1] as $example) {
+                self::assertNotEmpty(\PhpToken::tokenize("<?php\n" . $example, TOKEN_PARSE));
+            }
         }
     }
 
@@ -190,8 +226,8 @@ final class ProjectGeneratorTest extends TestCase
         self::assertIsArray($manifest);
         self::assertSame('app/hello-api', $manifest['name']);
         self::assertIsArray($manifest['require']);
-        self::assertSame('^6.4', $manifest['require']['kariricode/framework']);
-        self::assertSame('^7.0', $manifest['require']['kariricode/console']);
+        self::assertSame('^6.6', $manifest['require']['kariricode/framework']);
+        self::assertSame('^7.1', $manifest['require']['kariricode/console']);
         self::assertIsArray($manifest['scripts']);
         self::assertSame('@php bin/security-check', $manifest['scripts']['security']);
         self::assertArrayNotHasKey('extra', $manifest);

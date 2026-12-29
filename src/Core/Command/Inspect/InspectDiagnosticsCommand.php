@@ -30,7 +30,24 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * diagnostics or no adapter, 2 = invalid path or severity.
  *
  * Example:
- *   kcli inspect:diagnostics src --severity=warning --format=json
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
+ * use KaririCode\Cli\Core\Template\OutputRenderer;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * // Without a DiagnosticsSource adapter the command says so and fails.
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new InspectDiagnosticsCommand(new OutputRenderer()));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['inspect:diagnostics', 'src']), $output);
+ *
+ * assert($status === 1);
+ * assert(str_contains($output->buffer, 'DiagnosticsSource'));
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php.net/manual/en/function.token-get-all.php

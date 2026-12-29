@@ -20,7 +20,14 @@ use KaririCode\Cli\Exception\InvalidPackageNameException;
  *
  * Example:
  *
- *     PackageReference::fromArgument('orm:^7.1')->requirement();   // 'kariricode/orm:^7.1'
+ * ```php
+ * use KaririCode\Cli\ValueObject\PackageReference;
+ *
+ * $package = PackageReference::fromArgument('orm:^7.1');
+ *
+ * assert($package->name === 'kariricode/orm');
+ * assert($package->requirement() === 'kariricode/orm:^7.1');
+ * ```
  *
  * References: ADR-017.
  *

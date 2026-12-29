@@ -9,6 +9,7 @@ use KaririCode\Cli\Enum\FieldType;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -113,6 +114,7 @@ final class FieldInferenceEngineTest extends TestCase
         self::assertSame([], $this->engine->parseAll('   '));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidFieldNameThrowsContractException(): void
     {

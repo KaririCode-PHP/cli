@@ -11,6 +11,7 @@ use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\GeneratedFile;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -59,6 +60,7 @@ final class FileWriterTest extends TestCase
         self::assertFileExists($this->dir . '/A.php');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function existingFileWithoutForceThrows(): void
     {
@@ -70,6 +72,7 @@ final class FileWriterTest extends TestCase
         (new FileWriter())->write($this->file('A.php'));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function batchPreflightWritesNothingWhenAnyTargetExists(): void
     {
@@ -107,11 +110,12 @@ final class FileWriterTest extends TestCase
         self::assertSame(WriteStatus::DryRun, $outcomes[0]->status);
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aDirectoryTheFileSystemRefusesCarriesBothPaths(): void
     {
         touch($this->dir); // a file where the directory of the target must go
-        set_error_handler(static fn(): bool => true); // mkdir() warns before the writer throws
+        set_error_handler(static fn(int $severity, string $message): never => throw new \ErrorException($message, severity: $severity));
 
         try {
             (new FileWriter())->write($this->file('sub/A.php'));
@@ -127,11 +131,12 @@ final class FileWriterTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aFileTheFileSystemRefusesCarriesItsPath(): void
     {
         mkdir($this->dir . '/A.php', recursive: true); // a directory where the file must go
-        set_error_handler(static fn(): bool => true); // file_put_contents() warns before the writer throws
+        set_error_handler(static fn(int $severity, string $message): never => throw new \ErrorException($message, severity: $severity));
 
         try {
             (new FileWriter(force: true))->write($this->file('A.php'));
@@ -147,6 +152,7 @@ final class FileWriterTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anExistingFileCarriesItsPathOutsideTheMessage(): void
     {

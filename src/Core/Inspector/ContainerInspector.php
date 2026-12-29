@@ -20,7 +20,15 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * Side effects: none beyond the port's own reads.
  *
  * Example:
- *   $result = (new ContainerInspector($bindingSource))->inspect();
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Inspector\ContainerInspector;
+ *
+ * $result = (new ContainerInspector())->inspect();   // no BindingSource registered
+ *
+ * assert($result->isEmpty());
+ * assert($result->summary['status'] === 'No BindingSource registered (ADR-011)');
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-11/

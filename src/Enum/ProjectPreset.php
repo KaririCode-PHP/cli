@@ -34,15 +34,15 @@ enum ProjectPreset
     /** @return array<string, string> */
     public function requirements(): array
     {
-        return $this === self::Api ? ['kariricode/hateoas' => '^3.1', ...$this->recipes()] : [];
+        return $this === self::Api ? ['kariricode/hateoas' => '^3.2', ...$this->recipes()] : [];
     }
 
     /** @return array<string, string> */
     public function recipes(): array
     {
         return $this === self::Api ? [
-            'kariricode/openapi'  => '^3.1.4',
-            'kariricode/rest-api' => '^2.3',
+            'kariricode/openapi'  => '^3.2',
+            'kariricode/rest-api' => '^2.4',
         ] : [];
     }
 }

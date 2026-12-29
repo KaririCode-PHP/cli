@@ -45,7 +45,41 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * when Composer fails or on any kariricode/contract exception.
  *
  * Example:
- *   kcli add orm
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\ComposerRunner;
+ * use KaririCode\Cli\Core\Command\Project\AddPackageCommand;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $project = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir("{$project}/vendor/kariricode/orm", recursive: true);
+ * file_put_contents("{$project}/composer.json", '{}');
+ * $manifest = '{"extra":{"kariricode":{"recipe":{"env":{"DATABASE_URL":"sqlite::memory:"}}}}}';
+ * file_put_contents("{$project}/vendor/kariricode/orm/composer.json", $manifest);
+ * chdir($project);
+ * $composer = new class implements ComposerRunner {   // stands in for the composer binary
+ *     public function run(array $arguments, string $workingDirectory): int
+ *     {
+ *         return 0;
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new AddPackageCommand($composer));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['add', 'orm']), $output);
+ *
+ * assert($status === 0);
+ * assert(file_get_contents("{$project}/.env.example") === "DATABASE_URL=sqlite::memory:\n");
+ * chdir(sys_get_temp_dir());
+ * array_map(unlink(...), ["{$project}/.env.example", "{$project}/kariricode.lock"]);
+ * unlink("{$project}/composer.json");
+ * unlink("{$project}/vendor/kariricode/orm/composer.json");
+ * array_map(rmdir(...), ["{$project}/vendor/kariricode/orm", "{$project}/vendor/kariricode"]);
+ * array_map(rmdir(...), ["{$project}/vendor", $project]);
+ * ```
  *
  * References: ADR-016, ADR-017.
  *
@@ -161,9 +195,12 @@ final class AddPackageCommand implements Command, Signalable
     }
 
     /**
-     * Applies the recipe of the package Composer installed and records it.
+     * Applies the recipe of the package Composer installed and records it,
+     * with what an earlier add of the package recorded.
      *
      * @param array<string, InstalledRecipe> $entries
+     *
+     * @return InstalledRecipe what this run wrote
      *
      * @throws ExceptionInterface
      */
@@ -174,21 +211,23 @@ final class AddPackageCommand implements Command, Signalable
         $change->remember([...array_values($recipe->files), ...array_map(static fn(string $created): string => $created . '/.gitkeep', $recipe->directories)]);
 
         $written = $this->installer->apply(recipe: $recipe, package: $directory, project: $change->project, force: $force);
+        $earlier = $entries[$package] ?? new InstalledRecipe(version: '');
         $entry   = new InstalledRecipe(
             version: RecipeLock::installedVersion(project: $change->project, package: $package),
-            files: $written->files,
-            directories: $written->directories,
-            env: $written->env,
+            files: $written->files + $earlier->files,
+            directories: array_values(array_unique([...$earlier->directories, ...$written->directories])),
+            env: array_values(array_unique([...$earlier->env, ...$written->env])),
         );
         RecipeLock::write($change->project, [...$entries, $package => $entry]);
 
-        return $entry;
+        return $written;
     }
 
     private static function report(string $package, Recipe $recipe, InstalledRecipe $written, Output $output): ExitCode
     {
+        // A file named with digits only is an int key, which escape() does not take: hence the string.
         foreach (array_keys($written->files) as $file) {
-            $output->writeln('<info>  wrote</info>  ' . AnsiFormatter::escape($file));
+            $output->writeln('<info>  wrote</info>  ' . AnsiFormatter::escape("{$file}"));
         }
 
         foreach ($written->directories as $directory) {

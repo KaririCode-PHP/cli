@@ -16,6 +16,7 @@ use KaririCode\Console\Core\Input\ArrayInput;
 use KaririCode\Console\Enum\ExitCode;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -80,6 +81,7 @@ final class StagedNewProjectTest extends TestCase
         self::assertStringContainsString('Application: ' . str_replace('\\', '/', $this->directory) . '/app', str_replace('\\', '/', implode("\n", $this->output->lines)));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function rejectsFailedComposerEvenWithAutoloadAndSuccessfulComposerWithoutAutoload(): void
     {
@@ -102,6 +104,7 @@ final class StagedNewProjectTest extends TestCase
         self::assertStringContainsString('Run kcli doctor', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function preservesAnExistingDirectoryAndNeverInstallsIntoIt(): void
     {
@@ -119,6 +122,7 @@ final class StagedNewProjectTest extends TestCase
         );
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function preservesADestinationThatAppearsDuringInstall(): void
     {
@@ -149,6 +153,7 @@ final class StagedNewProjectTest extends TestCase
         self::assertStringContainsString('No process was started', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function refusesAnotherStagedInstallWithoutTouchingItsClaim(): void
     {
@@ -171,6 +176,7 @@ final class StagedNewProjectTest extends TestCase
         );
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function rejectsGeneratorOutputOutsideItsStageBeforeWritingFiles(): void
     {
@@ -217,6 +223,7 @@ final class StagedNewProjectTest extends TestCase
         self::assertStringContainsString('Would apply the package recipes', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function refusesToPublishApiIfAnInstalledPackageHasNoRecipe(): void
     {
@@ -303,6 +310,7 @@ final class StagedNewProjectTest extends TestCase
     }
 
     /** @param array<string, bool|string> $options */
+    #[Group('fail-closed')]
     #[Test]
     #[DataProvider('invalidRequests')]
     public function rejectsInvalidRequestsWithoutWriting(string $name, array $options): void

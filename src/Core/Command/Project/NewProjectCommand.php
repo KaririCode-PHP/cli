@@ -40,7 +40,23 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * kariricode/contract exception.
  *
  * Example:
- *   kcli new hello-api
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Command\Project\NewProjectCommand;
+ * use KaririCode\Cli\Core\Generator\GeneratorRegistry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new NewProjectCommand(new GeneratorRegistry()));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['new', 'hello-api', '--dry-run']), $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'hello-api/composer.json'));
+ * ```
  *
  * References: ADR-008, ADR-015, ADR-016.
  *

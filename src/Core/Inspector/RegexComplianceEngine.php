@@ -21,7 +21,20 @@ use KaririCode\Cli\ValueObject\InspectionResult;
  * Side effects: reads every *.php file under the scanned directory.
  *
  * Example:
- *   $rows = (new RegexComplianceEngine())->scan('src')->rows;
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Inspector\RegexComplianceEngine;
+ *
+ * $source = sys_get_temp_dir() . '/shop-' . bin2hex(random_bytes(4));
+ * mkdir($source);
+ * file_put_contents("{$source}/Order.php", "<?php\nclass Order {}\n");
+ *
+ * $result = (new RegexComplianceEngine())->scan($source);
+ *
+ * assert(in_array('P0', array_column($result->rows, 'severity'), true));
+ * unlink("{$source}/Order.php");
+ * rmdir($source);
+ * ```
  *
  * References: ADR-004; SPEC-001 §9 lists every rule.
  * @see https://www.pcre.org/current/doc/html/pcre2pattern.html

@@ -14,7 +14,14 @@ namespace KaririCode\Cli\ValueObject;
  * Side effects: none.
  *
  * Example:
- *   new BindingEntry(abstract: LoggerInterface::class, concrete: FileLogger::class, singleton: true);
+ *
+ * ```php
+ * use KaririCode\Cli\ValueObject\BindingEntry;
+ *
+ * $binding = new BindingEntry('App\\Mailer', 'App\\SmtpMailer', singleton: true);
+ *
+ * assert($binding->concrete === 'App\\SmtpMailer' && $binding->singleton);
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php.net/manual/en/language.oop5.properties.php#language.oop5.properties.readonly-properties

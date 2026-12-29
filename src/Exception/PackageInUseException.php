@@ -32,7 +32,16 @@ use KaririCode\Exception\ConflictException;
  *
  * Example:
  *
- *     throw PackageInUseException::byFiles(['config/packages/orm.php']);   // CLI_8946
+ * ```php
+ * use KaririCode\Cli\Exception\PackageInUseException;
+ *
+ * try {
+ *     throw PackageInUseException::byFiles(['config/packages/orm.php']);   // as kcli remove does
+ * } catch (PackageInUseException $refused) {
+ *     assert($refused->files === ['config/packages/orm.php']);
+ * }
+ * assert(isset($refused));
+ * ```
  *
  * References: ADR-017 (amendment of 2026-12-22); KaririCode Specification
  * 4.8.1 §8.4; ADR-009, ADR-014.

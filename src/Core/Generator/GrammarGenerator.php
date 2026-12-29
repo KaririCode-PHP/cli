@@ -24,7 +24,18 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   $files = (new GrammarGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\GrammarGenerator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext('BladeGrammar', 'App', GeneratorTarget::Grammar, 'src');
+ *
+ * $files = (new GrammarGenerator())->generate($context);
+ *
+ * assert(str_contains($files[0]->content, 'class BladeGrammar'));
+ * ```
  *
  * References: ADR-011 (kariricode/parser stays optional), ADR-012.
  * @see https://en.wikipedia.org/wiki/Formal_grammar

@@ -21,6 +21,8 @@ use KaririCode\Console\Enum\Signal;
 use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -46,8 +48,9 @@ final class PackageCommandsTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->dir = sys_get_temp_dir() . '/kcli-add-' . bin2hex(random_bytes(6));
-        mkdir($this->dir);
+        $fixture   = sys_get_temp_dir() . '/kcli-add-' . bin2hex(random_bytes(6));
+        $this->dir = $fixture . '/project';
+        mkdir($this->dir, 0o700, true);
         file_put_contents($this->dir . '/composer.json', '{}');
         file_put_contents($this->dir . '/.env.example', "APP_ENV=local\n");
         new FakeComposer([])->run(['install'], $this->dir);
@@ -55,14 +58,33 @@ final class PackageCommandsTest extends TestCase
 
     protected function tearDown(): void
     {
-        $paths = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->dir, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
+        $fixture = \dirname($this->dir);
+        $paths   = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($fixture, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST);
 
         foreach ($paths as $path) {
             \assert($path instanceof \SplFileInfo);
-            $path->isDir() ? rmdir($path->getPathname()) : unlink($path->getPathname());
+            $path->isDir() && !$path->isLink() ? rmdir($path->getPathname()) : unlink($path->getPathname());
         }
 
-        rmdir($this->dir);
+        rmdir($fixture);
+    }
+
+    #[Test]
+    public function fixtureOwnsAndCleansASiblingEscapeCanary(): void
+    {
+        $outer = \dirname($this->dir);
+        self::assertNotSame(realpath(sys_get_temp_dir()), realpath($outer));
+        $canary = $outer . '/outside.php';
+        self::assertFileDoesNotExist($canary);
+        file_put_contents($canary, '<?php return [];');
+        self::assertFileExists($canary);
+
+        try {
+            $this->tearDown();
+            self::assertDirectoryDoesNotExist($outer);
+        } finally {
+            $this->setUp();
+        }
     }
 
     #[Test]
@@ -104,6 +126,7 @@ final class PackageCommandsTest extends TestCase
         self::assertStringContainsString('kept', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function removeRefusesWhileAFileOfTheApplicationUsesThePackage(): void
     {
@@ -170,6 +193,7 @@ final class PackageCommandsTest extends TestCase
         self::assertFileExists($this->dir . '/config/packages/orm.php');
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function addRefusesBeforeAnythingChanges(): void
     {
@@ -236,6 +260,7 @@ final class PackageCommandsTest extends TestCase
         self::assertStringContainsString('kcli add changed nothing', implode("\n", $this->output->lines));
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function addThatFailsLaterPutsTheApplicationBack(): void
     {
@@ -260,6 +285,7 @@ final class PackageCommandsTest extends TestCase
         }
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function anUnexpectedErrorAlsoPutsTheApplicationBackWithTheDirectoriesItHad(): void
     {
@@ -287,6 +313,189 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    /** A directory in the place of composer.json refuses the write, as a full disk does. */
+    #[Group('fail-closed')]
+    #[Test]
+    public function anUndoThatCannotWriteAFileBackNamesItAndDoesNotClaimSuccess(): void
+    {
+        $manifest         = $this->dir . '/composer.json';
+        $before           = $this->tree();
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = static fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require' && unlink($manifest) && mkdir($manifest . '/kept', recursive: true);
+
+        set_error_handler(static fn(int $level, string $message): bool => (error_reporting() & $level) === 0 || throw new \ErrorException($message));
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertStringNotContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertStringContainsString('kcli could not put these files back', implode("\n", $this->output->lines));
+        self::assertSame(['  composer.json'], \array_slice($this->output->lines, -1));
+        self::assertSame(['require'], array_column($composer->calls, 0));
+        self::assertSame([], glob($this->dir . '/*.tmp'));
+        self::assertFileDoesNotExist($this->dir . '/composer.lock');
+
+        rmdir($manifest . '/kept');
+        rmdir($manifest);
+        file_put_contents($manifest, '{}');
+        $composer->run(['install'], $this->dir);
+        self::assertSame($before, $this->tree());
+    }
+
+    /** The same way back serves a composer.json that is a mount of its own, which refuses the rename. */
+    #[Test]
+    public function anUndoWritesIntoTheFileWhenItsDirectoryTakesNoNewFile(): void
+    {
+        $manifest = $this->dir . '/composer.json';
+        file_put_contents($manifest, '{"name": "app/shop"}');
+        chmod($manifest, 0o640);
+        $before           = $this->tree();
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require'
+            && file_put_contents($manifest, '{"name": "app/shop", "require": {"kariricode/orm": "^7.1"}}') !== false
+            && chmod($this->dir, 0o555);
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        } finally {
+            chmod($this->dir, 0o755);
+        }
+
+        clearstatcache();
+        self::assertSame('{"name": "app/shop"}', file_get_contents($manifest));
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($manifest) & 0o777);
+        self::assertStringNotContainsString('composer.json', implode("\n", $this->output->lines));
+        self::assertSame($before['composer.json'] ?? null, $this->tree()['composer.json'] ?? null);
+    }
+
+    /** A web server often reads the files of an application through a group that is not the first one of the person. */
+    #[Test]
+    public function anUndoKeepsTheGroupOfAFile(): void
+    {
+        $manifest = $this->dir . '/composer.json';
+        $others   = \function_exists('posix_getgroups') ? array_diff((array) posix_getgroups(), [filegroup($manifest)]) : [];
+        $group    = (int) (array_values($others)[0] ?? filegroup($manifest));
+        chgrp($manifest, $group);
+        chmod($manifest, 0o640);
+        $before = $this->tree();
+
+        $this->dispatch(new FakeComposer(self::RECIPE, failing: ['require']), 'add', ['package' => 'orm']);
+
+        clearstatcache();
+        self::assertStringContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertSame($before, $this->tree());
+        self::assertSame($group, filegroup($manifest));
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($manifest) & 0o777);
+    }
+
+    #[Test]
+    public function aFileThatRemoveHadDeletedComesBackWithItsGroup(): void
+    {
+        $composer = new FakeComposer(self::RECIPE, failing: ['remove']);
+        $this->dispatch($composer, 'add', ['package' => 'orm']);
+        $file   = $this->dir . '/config/packages/orm.php';
+        $others = \function_exists('posix_getgroups') ? array_diff((array) posix_getgroups(), [filegroup($file)]) : [];
+        $group  = (int) (array_values($others)[0] ?? filegroup($file));
+        chgrp($file, $group);
+        chmod($file, 0o640);
+        $before = $this->tree();
+
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode);
+
+        clearstatcache();
+        self::assertStringContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertSame($before, $this->tree());
+        self::assertSame($group, filegroup($file));
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($file) & 0o777);
+    }
+
+    /** Only root makes a file of a group that the person is not in, so the test changes what the undo remembers. */
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('posix')]
+    #[Test]
+    public function anUndoNamesAClosedFileThatComesBackWithoutItsGroup(): void
+    {
+        if (posix_geteuid() === 0) {
+            self::markTestSkipped('Root can give a file to every group.');
+        }
+
+        $file = $this->dir . '/orm.php';
+
+        foreach ([0o640 => '  orm.php', 0o644 => '  The application is as it was before the command.'] as $mode => $end) {
+            file_put_contents($file, '<?php return [];');
+            chmod($file, $mode);
+            $output = new RecordingOutput();
+            $change = new PackageChange(new FakeComposer([]), $this->dir);
+            $change->remember(['orm.php']);
+            $marks = new \ReflectionProperty($change, 'marks');
+            /** @var array<string, array{int, int, int}> $kept */
+            $kept           = $marks->getValue($change);
+            $kept[$file][2] = max((int) filegroup($file), ...(posix_getgroups() ?: [0])) + 1;
+            $marks->setValue($change, $kept);
+            unlink($file);
+
+            $change->undo($output);
+
+            clearstatcache();
+            self::assertSame('<?php return [];', file_get_contents($file));
+            self::assertSame($mode, fileperms($file) & 0o777);
+            self::assertSame([$end], \array_slice($output->lines, -1));
+        }
+    }
+
+    /** The limit on the size of a file ends a write in its middle, as a full disk does. */
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    #[Test]
+    public function anUndoThatDoesNotFitLeavesWhatTheFileHolds(): void
+    {
+        $manifest = $this->dir . '/composer.json';
+        $left     = '{"name": "app/shop"}';
+        file_put_contents($manifest, json_encode(['name' => 'app/shop', 'description' => str_repeat('x', 200)], JSON_THROW_ON_ERROR));
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require'
+            && file_put_contents($manifest, $left) !== false
+            && chmod($this->dir, 0o555)
+            && pcntl_signal(\SIGXFSZ, \SIG_IGN)
+            && posix_setrlimit(\POSIX_RLIMIT_FSIZE, 100, \POSIX_RLIMIT_INFINITY);
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        } finally {
+            posix_setrlimit(\POSIX_RLIMIT_FSIZE, \POSIX_RLIMIT_INFINITY, \POSIX_RLIMIT_INFINITY);
+            pcntl_signal(\SIGXFSZ, \SIG_DFL);
+            chmod($this->dir, 0o755);
+        }
+
+        self::assertSame($left, file_get_contents($manifest));
+        self::assertContains('  composer.json', $this->output->lines);
+        self::assertStringNotContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertSame([], glob($this->dir . '/*.tmp'));
+    }
+
+    #[Test]
+    public function anUndoKeepsTheModeOfAFileAndTheLinkThatNamesIt(): void
+    {
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        $settings = $this->dir . '/config/packages/orm.php';
+        chmod($settings, 0o755);
+        rename($this->dir . '/composer.json', \dirname($this->dir) . '/shared.json');
+        symlink(\dirname($this->dir) . '/shared.json', $this->dir . '/composer.json');
+        $before = $this->tree();
+
+        $this->dispatch(new FakeComposer(self::RECIPE, failing: ['remove']), 'remove', ['package' => 'orm']);
+
+        clearstatcache();
+        self::assertSame($before, $this->tree());
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o755, fileperms($settings) & 0o777);
+        self::assertTrue(is_link($this->dir . '/composer.json'));
+    }
+
+    #[Group('fail-closed')]
     #[Test]
     public function aSignalDuringTheChangeUndoesIt(): void
     {
@@ -317,6 +526,7 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function invalidExistingRecipeLockStopsBeforeComposerOrApplicationWrites(): void
     {
@@ -368,6 +578,47 @@ final class PackageCommandsTest extends TestCase
     }
 
     #[Test]
+    public function aSecondAddKeepsWhatTheFirstOneRecorded(): void
+    {
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        unlink($this->dir . '/var/.gitkeep');
+        rmdir($this->dir . '/var');
+        $newer = ['files' => ['recipe/orm.php' => 'config/packages/database.php'], 'directories' => ['var', 'cache'], 'env' => ['APP_ENV' => 'production', 'DATABASE_USER' => '']];
+
+        self::assertSame(ExitCode::Success, $this->dispatch(new FakeComposer($newer), 'add', ['package' => 'orm'], ['force' => true])->exitCode);
+        self::assertSame([
+            '<info>  wrote</info>  config/packages/database.php',
+            '<info>  created</info>  var/',
+            '<info>  created</info>  cache/',
+            '<info>  documented</info>  DATABASE_USER in .env.example',
+            '<info>✓</info> kariricode/orm: installed and its recipe applied',
+        ], $this->output->lines);
+
+        $entry = RecipeLock::read($this->dir)['kariricode/orm'];
+        self::assertSame(['config/packages/database.php', 'config/packages/orm.php'], array_keys($entry->files));
+        self::assertSame(['database/migrations', 'var', 'cache'], $entry->directories);
+        self::assertSame(['DATABASE_URL', 'DATABASE_USER'], $entry->env);
+
+        $this->dispatch(new FakeComposer($newer), 'remove', ['package' => 'orm']);
+        self::assertDirectoryDoesNotExist($this->dir . '/config');
+        self::assertDirectoryDoesNotExist($this->dir . '/database/migrations');
+        self::assertSame("APP_ENV=local\n", file_get_contents($this->dir . '/.env.example'));
+    }
+
+    #[Test]
+    public function aRecipeFileNamedWithDigitsOnlyIsReported(): void
+    {
+        $composer = new FakeComposer(['files' => ['recipe/orm.php' => '123']]);
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        self::assertContains('<info>  wrote</info>  123', $this->output->lines);
+
+        self::assertSame(ExitCode::Success, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode);
+        self::assertContains('<info>  removed</info>  123', $this->output->lines);
+        self::assertFileDoesNotExist($this->dir . '/123');
+    }
+
+    #[Test]
     public function missingProjectManifestDoesNotInvokeComposer(): void
     {
         unlink($this->dir . '/composer.json');
@@ -379,6 +630,7 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    #[Group('fail-closed')]
     #[Test]
     public function aPathThatLeavesItsRootIsNotContained(): void
     {

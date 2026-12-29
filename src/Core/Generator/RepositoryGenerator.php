@@ -24,7 +24,19 @@ use KaririCode\Cli\ValueObject\GeneratorContext;
  * Side effects: none; FileWriter writes the returned files (ADR-005).
  *
  * Example:
- *   [$interface, $implementation] = (new RepositoryGenerator())->generate($context);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Generator\RepositoryGenerator;
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ * use KaririCode\Cli\ValueObject\GeneratorContext;
+ *
+ * $context = new GeneratorContext('OrderRepository', 'App', GeneratorTarget::Repository, 'src');
+ *
+ * $files = (new RepositoryGenerator())->generate($context);
+ *
+ * assert(count($files) === 2);
+ * assert($files[1]->filename() === 'DbOrderRepository.php');
+ * ```
  *
  * References: ADR-005, ADR-008, ADR-012.
  * @see https://martinfowler.com/eaaCatalog/repository.html

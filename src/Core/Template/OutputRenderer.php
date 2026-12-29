@@ -26,7 +26,22 @@ use KaririCode\Console\Contract\Output;
  * Side effects: writes to Output only.
  *
  * Example:
- *   $renderer->render($result, $output, OutputFormat::Json);
+ *
+ * ```php
+ * use KaririCode\Cli\Core\Template\OutputRenderer;
+ * use KaririCode\Cli\Enum\OutputFormat;
+ * use KaririCode\Cli\ValueObject\InspectionResult;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ *
+ * $result = new InspectionResult('Router', [['method' => 'GET', 'path' => '/orders']]);
+ * $renderer = new OutputRenderer();
+ * $output = new BufferedOutput();
+ *
+ * $renderer->render($result, $output, OutputFormat::Json);
+ *
+ * assert($renderer->isMachineFormat(OutputFormat::Json));
+ * assert(json_decode($output->buffer, true)['rows'][0]['path'] === '/orders');
+ * ```
  *
  * References: ADR-004.
  * @see https://www.php.net/manual/en/function.mb-strwidth.php

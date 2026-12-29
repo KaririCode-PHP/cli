@@ -14,7 +14,13 @@ namespace KaririCode\Cli\Enum;
  * Side effects: none.
  *
  * Example:
- *   GeneratorTarget::Dpo->label(); // 'DPO'
+ *
+ * ```php
+ * use KaririCode\Cli\Enum\GeneratorTarget;
+ *
+ * assert(GeneratorTarget::Dpo->label() === 'DPO');
+ * assert(GeneratorTarget::Entity->defaultSubDirectory() === 'Domain/Entity');
+ * ```
  *
  * References: ADR-003.
  * @see https://www.php.net/manual/en/language.enumerations.php

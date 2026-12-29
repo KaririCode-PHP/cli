@@ -15,7 +15,29 @@ namespace KaririCode\Cli\Contract;
  * Side effects: implementation-defined; the CLI only reads the result.
  *
  * Example:
- *   echo $dumper->dump('src/User.php', 'tree', withPositions: false);
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\SyntaxTreeDumper;
+ * use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $dumper = new class implements SyntaxTreeDumper {
+ *     public function dump(string $file, string $format, bool $withPositions): string
+ *     {
+ *         return "File {$format}: " . basename($file);
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new InspectAstCommand($dumper));
+ * $output = new BufferedOutput();
+ *
+ * $status = $application->dispatch(new ArgvInput(['inspect:ast', __FILE__]), $output);
+ *
+ * assert($status === 0);
+ * assert(str_starts_with($output->buffer, 'File tree: '));
+ * ```
  *
  * References: ADR-011 (component boundaries).
  * @see https://www.php.net/manual/en/language.oop5.interfaces.php

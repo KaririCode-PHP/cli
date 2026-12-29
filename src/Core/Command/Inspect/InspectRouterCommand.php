@@ -27,7 +27,34 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
  * Side effects: writes to Output.
  *
  * Example:
- *   kcli inspect:router --method=GET --format=tree
+ *
+ * ```php
+ * use KaririCode\Cli\Contract\RouteSource;
+ * use KaririCode\Cli\Core\Command\Inspect\InspectRouterCommand;
+ * use KaririCode\Cli\Core\Inspector\RouterInspector;
+ * use KaririCode\Cli\Core\Template\OutputRenderer;
+ * use KaririCode\Cli\ValueObject\RouteEntry;
+ * use KaririCode\Console\Core\Input\ArgvInput;
+ * use KaririCode\Console\Core\Output\BufferedOutput;
+ * use KaririCode\Console\Provider\ConsoleServiceProvider;
+ *
+ * $source = new class implements RouteSource {
+ *     public function routes(): iterable
+ *     {
+ *         yield new RouteEntry('GET', '/orders', 'OrderController::list');
+ *         yield new RouteEntry('POST', '/orders', 'OrderController::place');
+ *     }
+ * };
+ * $application = ConsoleServiceProvider::buildApplication();
+ * $application->add(new InspectRouterCommand(new RouterInspector($source), new OutputRenderer()));
+ * $output = new BufferedOutput();
+ *
+ * $input = new ArgvInput(['inspect:router', '--method=POST', '--format=plain']);
+ * $status = $application->dispatch($input, $output);
+ *
+ * assert($status === 0);
+ * assert(str_contains($output->buffer, 'handler=OrderController::place'));
+ * ```
  *
  * References: ADR-011.
  * @see https://www.php-fig.org/psr/psr-15/
