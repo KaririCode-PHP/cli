@@ -215,7 +215,13 @@ final class PackageChange
 
         is_file($temporary) && unlink($temporary);
 
-        return false;
+        return ($written || ! is_writable(\dirname($target))) && self::overwrite(target: $target, content: $content, mode: $mode);
+    }
+
+    /** Writes into the file: a mount of its own refuses the rename, and some directories take no new file. */
+    private static function overwrite(string $target, string $content, int $mode): bool
+    {
+        return is_file($target) && file_put_contents($target, $content) === \strlen($content) && chmod($target, $mode);
     }
 
     /**

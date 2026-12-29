@@ -344,6 +344,32 @@ final class PackageCommandsTest extends TestCase
         self::assertSame($before, $this->tree());
     }
 
+    /** The same way back serves a composer.json that is a mount of its own, which refuses the rename. */
+    #[Test]
+    public function anUndoWritesIntoTheFileWhenItsDirectoryTakesNoNewFile(): void
+    {
+        $manifest = $this->dir . '/composer.json';
+        file_put_contents($manifest, '{"name": "app/shop"}');
+        chmod($manifest, 0o640);
+        $before           = $this->tree();
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require'
+            && file_put_contents($manifest, '{"name": "app/shop", "require": {"kariricode/orm": "^7.1"}}') !== false
+            && chmod($this->dir, 0o555);
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        } finally {
+            chmod($this->dir, 0o755);
+        }
+
+        clearstatcache();
+        self::assertSame('{"name": "app/shop"}', file_get_contents($manifest));
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($manifest) & 0o777);
+        self::assertStringNotContainsString('composer.json', implode("\n", $this->output->lines));
+        self::assertSame($before['composer.json'] ?? null, $this->tree()['composer.json'] ?? null);
+    }
+
     #[Test]
     public function anUndoKeepsTheModeOfAFileAndTheLinkThatNamesIt(): void
     {

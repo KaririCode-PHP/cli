@@ -112,7 +112,8 @@ final readonly class Recipe
         $map = [];
 
         foreach (self::strings($value) as $key => $item) {
-            $map[(string) $key] = $item;
+            // PHP keeps a name of digits only as a number, and a list has no names.
+            $map[\is_string($key) ? $key : throw InvalidRecipeException::malformed()] = $item;
         }
 
         return $map;

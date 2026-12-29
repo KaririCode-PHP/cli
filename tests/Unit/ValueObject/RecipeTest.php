@@ -29,6 +29,9 @@ final class RecipeTest extends TestCase
         yield 'a variable name that is not one' => [['env' => ["A=1\nB" => 'x']]];
         yield 'a variable value of two lines' => [['env' => ['ORM_DSN' => "x\nAPP_ENV=production"]]];
         yield 'a path that is not text' => [['directories' => [1]]];
+        yield 'a source with a name of digits' => [['files' => ['123' => 'config/orm.php']]];
+        yield 'a variable with a name of digits' => [['env' => ['123' => 'x']]];
+        yield 'a list in the place of a map' => [['files' => ['recipe/orm.php']]];
         yield 'a recipe that is not a map' => ['recipe'];
     }
 
