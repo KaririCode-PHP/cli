@@ -384,7 +384,7 @@ final class PackageCommandsTest extends TestCase
 
         clearstatcache();
         self::assertSame($before, $this->tree());
-        self::assertSame(0o755, fileperms($settings) & 0o777);
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o755, fileperms($settings) & 0o777);
         self::assertTrue(is_link($this->dir . '/composer.json'));
     }
 
