@@ -13,7 +13,7 @@
    Alternatives Considered and References, in that order.
 5. Releases are signed tags (`git tag -s vX.Y.Z`).
 
-## Code rules (Spec V4.3.3)
+## Code rules (Spec V4.11.0)
 
 - `declare(strict_types=1)`, one type per file, concrete classes `final`,
   Value Objects `final readonly`, enums pure unless an external contract needs

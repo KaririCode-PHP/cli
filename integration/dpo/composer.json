@@ -3,9 +3,9 @@
     "description": "Execute generated PHP with the actual attribute processors",
     "license": "MIT",
     "require": {
-        "kariricode/property-inspector": "^3.0",
-        "kariricode/sanitizer": "^2.2",
-        "kariricode/validator": "^3.2"
+        "kariricode/property-inspector": "^4.1",
+        "kariricode/sanitizer": "^3.3",
+        "kariricode/validator": "^5.1"
     },
     "autoload": {"psr-4": {"KaririCode\\Cli\\": "../../src/"}},
     "scripts": {"test": "@php generated.php"}

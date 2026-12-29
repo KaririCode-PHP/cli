@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![ARFA](https://img.shields.io/badge/ARFA-1.3%20level%201-blue)](#conformance)
 [![ASVS](https://img.shields.io/badge/ASVS-5.0%20level%201-blue)](SECURITY.md)
-[![Spec](https://img.shields.io/badge/Spec-4.8.1-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.8.1)
+[![Spec](https://img.shields.io/badge/Spec-4.11.0-blue)](https://github.com/KaririCode-PHP/specification/releases/tag/v4.11.0)
 
 Code generation, inspection and ARFA 1.3 compliance checks for KaririCode projects, from the command line.
 
@@ -153,9 +153,9 @@ service provider. [Preview a generated class](#preview-a-generated-class)
 - PHP >=8.4
 - `ext-json`
 - `ext-mbstring`
-- [kariricode/console](https://github.com/KaririCode-PHP/console) ^6.1 or ^7.0
+- [kariricode/console](https://github.com/KaririCode-PHP/console) ^7.1
 - [kariricode/contract](https://github.com/KaririCode-PHP/contract) ^2.12
-- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^2.2.1
+- [kariricode/exception](https://github.com/KaririCode-PHP/exception) ^3.0
 
 ## Installation
 
@@ -168,6 +168,9 @@ The binary is `vendor/bin/kcli` (ADR-006). Or install it globally:
 ```bash
 composer global require kariricode/cli
 ```
+
+kcli 5.7 requires `kariricode/exception` 3. An application that still uses 2.x
+keeps kcli 5.6, or installs kcli globally.
 
 ## Usage
 
@@ -295,7 +298,7 @@ installs it:
 
 | Path | What it holds |
 |---|---|
-| `composer.json` | `app/hello-api`, kariricode/framework 6.4, kariricode/console 7.0 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
+| `composer.json` | `app/hello-api`, kariricode/framework 6.6, kariricode/console 7.1 and the packages the flow uses, PHPUnit 11.5, scripts `serve` and `test` |
 | `public/index.php`, `config/http.php` | HTTP entry and pipeline: framework `HttpKernel`, `ProblemDetailsMiddleware` as the error boundary, `RouterRequestHandler` |
 | `bin/console` | Console entry: the commands of `config/commands.php` and of the packages in `config/packages/` |
 | `config/settings/app.php` | The settings: the variable, the default and the type of each, read once by kariricode/configurator and sealed |
@@ -585,8 +588,8 @@ Both edges call the same flow, so the business rule lives once, in
 `datetime`: JSON and console arguments carry text, so declare a date as
 `string` and parse it in a stage. `--http` takes `POST`, `PUT` or `PATCH`,
 because the edge decodes the JSON body. The application needs
-kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1 or
-7.0, kariricode/validator 4.2 and kariricode/sanitizer 3.2.
+kariricode/framework 6.6, kariricode/http 6.3, kariricode/console 7.1,
+kariricode/validator 5.1 and kariricode/sanitizer 3.3.
 
 The generated flow keeps business behavior in `handle()`. Infrastructure is
 wired through the provider's `BindableContainer` contract. Register
@@ -951,19 +954,19 @@ message reads `$path`.
 
 ## Conformance
 
-This revision declares KaririCode Specification 4.8.1, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V480-COMPLIANCE](docs/quality/QD-V480-COMPLIANCE.md).
+This revision declares KaririCode Specification 4.11.0, ARFA 1.3 level 1 and ASVS 5.0 level 1 (`composer.json`, `extra.kariricode`). Its quality record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md).
 
 The ASVS scope is in [SECURITY.md](SECURITY.md), and the records of earlier versions stay in [docs/quality](docs/quality).
 
 | Standard | Declared in `composer.json` |
 |---|---|
-| KaririCode Specification | 4.8.1 |
+| KaririCode Specification | 4.11.0 |
 | ARFA | 1.3, level 1 |
 | OWASP ASVS | 5.0, level 1 |
 
 ## Compatibility
 
-The public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.6 §32.3). Types tagged `@internal`, the experimental inspection of `--project`, message texts, performance and cache or serialized formats are not part of the promise.
+The public types tagged `@api` are covered: within a major version, a release does not remove or rename a type, a public method, a public property, a constant or an enum case, and does not change a signature in a way that breaks a caller (KaririCode Specification 4.11.0 §32.3). Types tagged `@internal`, the experimental inspection of `--project`, message texts, performance and cache or serialized formats are not part of the promise.
 
 ## Development
 
@@ -989,6 +992,7 @@ binary is `kcode`, this package's is `kcli` (ADR-006).
 
 - [SPEC-001 — KaririCode\Cli](docs/spec/SPEC-001-cli.md)
 - [Architecture decision records](docs/adr)
+- [QD-V4110-COMPLIANCE: kariricode/cli 5.7.0](docs/quality/QD-V4110-COMPLIANCE.md)
 - [QD-V480-COMPLIANCE: kariricode/cli](docs/quality/QD-V480-COMPLIANCE.md)
 - [QD-V460-COMPLIANCE: kariricode/cli](docs/quality/QD-V460-COMPLIANCE.md)
 - [QD-V433-COMPLIANCE — KaririCode\Cli 4.1.0](docs/quality/QD-V433-COMPLIANCE.md)

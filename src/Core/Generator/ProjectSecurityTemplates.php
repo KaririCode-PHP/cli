@@ -14,8 +14,8 @@ use KaririCode\Cli\ValueObject\GeneratedFile;
  * Thread-safety: stateless.
  * Side effects: none; the scaffold writer publishes these files.
  * Example: `ProjectSecurityTemplates::files('/srv/catalog');`
- * References: KaririCode Specification 4.8.1 §24 and OWASP ASVS 5.0.
- * @see https://github.com/KaririCode-PHP/specification/blob/v4.8.1/spec/04-Security.md#24-security-conformance-gate
+ * References: KaririCode Specification 4.11.0 §24 and OWASP ASVS 5.0.
+ * @see https://github.com/KaririCode-PHP/specification/blob/v4.11.0/spec/04-Security.md#24-security-conformance-gate
  *
  * @internal
  */

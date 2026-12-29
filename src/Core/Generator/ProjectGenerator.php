@@ -825,16 +825,16 @@ final readonly class ProjectGenerator
     private const array REQUIRE = [
         'php'                             => '^8.4',
         'kariricode/class-discovery'      => '^3.2',
-        'kariricode/configurator'         => '^7.0',
-        'kariricode/console'              => '^7.0',
-        'kariricode/dependency-injection' => '^5.2',
-        'kariricode/dotenv'               => '^5.1',
-        'kariricode/framework'            => '^6.4',
-        'kariricode/http'                 => '^6.1',
+        'kariricode/configurator'         => '^7.1',
+        'kariricode/console'              => '^7.1',
+        'kariricode/dependency-injection' => '^5.4',
+        'kariricode/dotenv'               => '^5.2',
+        'kariricode/framework'            => '^6.6',
+        'kariricode/http'                 => '^6.3',
         'kariricode/property-inspector'   => '^4.1',
-        'kariricode/router'               => '^6.0',
-        'kariricode/sanitizer'            => '^3.2',
-        'kariricode/validator'            => '^4.2',
+        'kariricode/router'               => '^6.1',
+        'kariricode/sanitizer'            => '^3.3',
+        'kariricode/validator'            => '^5.1',
     ];
 
     public function __construct(

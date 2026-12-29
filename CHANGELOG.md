@@ -4,10 +4,22 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [5.7.0] — 2026-12-29
+
 ### Changed
 
-- Adopt signed DevKit 1.14.0 and its first-party cognitive complexity gate (E-099), preserving the remaining toolchain lock pins and the existing thresholds.
-- The tests that inject a refused input or a fault form the PHPUnit group `fail-closed`, which `composer security` runs.
+- **kcli requires `kariricode/exception` ^3.0 and `kariricode/console` ^7.1**, because the support of
+  Exception 2.x ends. Where kcli is a package of the application, run `composer update "kariricode/*"`:
+  updating kcli alone can stay at 5.6.0 without an error. An application that still needs 2.x keeps 5.6,
+  or installs kcli globally. No class, family, code or message of the exceptions of kcli changes.
+- **A new application requires the first versions that use Exception 3**: framework 6.6, http 6.3,
+  console 7.1, configurator 7.1, dependency-injection 5.4, dotenv 5.2, router 6.1, sanitizer 3.3 and
+  validator 5.1; with `--preset=api` also hateoas 3.2, openapi 3.2 and rest-api 2.4. The code that kcli
+  writes is the same, and an application that exists does not change.
+- For the development of this package only: it declares KaririCode Specification 4.11.0, its quality
+  record is [QD-V4110-COMPLIANCE](docs/quality/QD-V4110-COMPLIANCE.md), CI runs the gates with KaririCode
+  DevKit 1.15.0, whose signature, commit and SHA-256 it checks first, and the tests that inject a refused
+  input or a fault form the PHPUnit group `fail-closed`, which `composer security` runs.
 
 ### Fixed
 
@@ -16,6 +28,7 @@ All notable changes to this package are documented here. The format follows [Kee
 - `add` and `remove` no longer say that the application is as it was when a file could not be written back, as on a full disk. They name each such file, leave what it holds instead of cutting it short, and do not run `composer install`. A file that goes back keeps its mode.
 - A second `kcli add` of a package keeps what the first one recorded in `kariricode.lock`, so `kcli remove` also takes out the files, directories and variables of the first run.
 - `add` and `remove` report a recipe file whose name has only digits. They ended with a `TypeError` after the change was made.
+- A recipe that gives a list in the place of a map, or a source or a variable with a name of digits only, is refused as malformed (8921) before anything is written. It ended with a `TypeError`.
 - The settings example in the README that `kcli new` writes runs as it stands, and `kcode docs:examples:run` passes in a new project.
 - `make:flow` writes the contract docblock of ADR-012 (preconditions, thread-safety, side effects, example, references) on the flow, its provider and its HTTP and console edges.
 
@@ -23,6 +36,7 @@ All notable changes to this package are documented here. The format follows [Kee
 
 - The README opens with what the library is for, its use cases and its feature families (Specification 4.11.0 §17.2, E-101).
 - The README names limits it left out: the adapters that `inspect:*` needs, the commands that run project code, and the field names from which `make:value-object` writes a class that does not parse.
+- `SECURITY.md` states within how many days a confirmed vulnerability is corrected.
 
 ## [5.6.0] — 2026-12-23
 

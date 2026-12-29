@@ -1,7 +1,7 @@
 # SPEC-001 — KaririCode\Cli
 
-**Version:** 5.6.0 · **Spec:** 4.8.1 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
-**Status:** Implemented; gates pass (QD-V480-COMPLIANCE)
+**Version:** 5.7.0 · **Spec:** 4.11.0 · **ARFA:** 1.3, level 1 · **ASVS:** 5.0, level 1
+**Status:** Implemented; the gate results are in QD-V4110-COMPLIANCE
 
 ## 1. Purpose
 
@@ -15,8 +15,8 @@ trusted application (`cache:build`). It never runs in a request path.
 | Package | Constraint | Role |
 |---|---|---|
 | `kariricode/contract` | ^2.12 | Exception families (ADR-009); `DI\ServiceProvider`, `DI\BindableContainer` |
-| `kariricode/exception` | ^2.2.1 | The bases of the exceptions and the code registry's `ErrorCode` (ADR-014) |
-| `kariricode/console` | ^6.1 \|\| ^7.0 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
+| `kariricode/exception` | ^3.0 | The bases of the exceptions and the code registry's `ErrorCode` (ADR-014) |
+| `kariricode/console` | ^7.1 | Host framework: commands implement its `Command` contract, with `$name` and `$description` properties and an `ExitCode` result (documented §31 exception; ADR-001, amendment) |
 | `ext-json`, `ext-mbstring` | * | JSON output; display-width-aware tables |
 
 Optional capabilities arrive through CLI-owned ports, implemented by the

@@ -39,6 +39,7 @@
 ## Quality and security
 
 - [Competitive scorecard](competitive-scorecard.md): project creation in kcli 5.2.0, and the proof required per capability
+- [QD-V4110-COMPLIANCE](quality/QD-V4110-COMPLIANCE.md): gate results of 5.7.0 against Specification 4.11.0
 - [QD-V480-COMPLIANCE](quality/QD-V480-COMPLIANCE.md): gate status of 5.6.0, against Specification 4.8.1
 - [QD-V460-COMPLIANCE](quality/QD-V460-COMPLIANCE.md): gate status of 5.0.0-rc.2, against Specification 4.6.0
 - [QD-V433-COMPLIANCE](quality/QD-V433-COMPLIANCE.md): gate status and conformance evidence of 4.1.0

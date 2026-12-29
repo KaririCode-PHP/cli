@@ -38,8 +38,8 @@ final class ScaffoldOptionsTest extends TestCase
         self::assertSame([], ProjectPreset::Minimal->requirements());
         self::assertSame([], ProjectPreset::Minimal->recipes());
 
-        $recipes = ['kariricode/openapi' => '^3.1.4', 'kariricode/rest-api' => '^2.3'];
+        $recipes = ['kariricode/openapi' => '^3.2', 'kariricode/rest-api' => '^2.4'];
         self::assertSame($recipes, ProjectPreset::Api->recipes());
-        self::assertSame(['kariricode/hateoas' => '^3.1', ...$recipes], ProjectPreset::Api->requirements());
+        self::assertSame(['kariricode/hateoas' => '^3.2', ...$recipes], ProjectPreset::Api->requirements());
     }
 }
