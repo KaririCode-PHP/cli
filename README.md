@@ -169,8 +169,18 @@ The binary is `vendor/bin/kcli` (ADR-006). Or install it globally:
 composer global require kariricode/cli
 ```
 
-kcli 5.7 requires `kariricode/exception` 3. An application that still uses 2.x
-keeps kcli 5.6, or installs kcli globally.
+kcli 5.7 requires `kariricode/exception` 3. An application that `kcli new` 5.1
+to 5.6 created asks for version 4 of the validator, which does not accept it.
+Allow version 5 there, then update the KaririCode packages together:
+
+```bash
+composer require "kariricode/validator:^5.1" "kariricode/console:^7.1" --no-update
+composer update "kariricode/*"
+```
+
+Without the first command Composer keeps kcli 5.6 and reports no error. An
+application that has to stay on Exception 2.x keeps kcli 5.6, or installs kcli
+globally.
 
 ## Usage
 
@@ -467,9 +477,10 @@ first works the command out in a copy of the manifest, and nothing changes when:
 - the package cannot be installed, or another one requires it.
 
 When a later step fails, or you press Ctrl+C, kcli puts the files back and
-runs `composer install`. If it cannot write a file back, as on a full disk, it
-names that file and leaves `composer install` to you: restore the file from
-version control first.
+runs `composer install`. If it cannot write a file back, as on a full disk, or
+cannot give back the group of a deleted file that others may not read, it names
+that file and leaves `composer install` to you: restore the file from version
+control, and its group, first.
 
 `kcli add orm:^7.1` passes a Composer constraint; `kcli add acme/billing`
 installs a package of another vendor, applying its recipe when it has one.
@@ -588,8 +599,8 @@ Both edges call the same flow, so the business rule lives once, in
 `datetime`: JSON and console arguments carry text, so declare a date as
 `string` and parse it in a stage. `--http` takes `POST`, `PUT` or `PATCH`,
 because the edge decodes the JSON body. The application needs
-kariricode/framework 6.6, kariricode/http 6.3, kariricode/console 7.1,
-kariricode/validator 5.1 and kariricode/sanitizer 3.3.
+kariricode/framework 6.3, kariricode/http 6.1, kariricode/console 6.1,
+kariricode/validator 4.2 and kariricode/sanitizer 3.2, or later versions.
 
 The generated flow keeps business behavior in `handle()`. Infrastructure is
 wired through the provider's `BindableContainer` contract. Register
@@ -844,7 +855,8 @@ lock and ID together for rollback. Never run the command on untrusted code.
 - `check:arfa` reads source text. A clean scan does not prove behaviour or an ARFA level ([ADR-004](docs/adr/ADR-004-compliance-engines.md)).
 - `check:ecosystem` uses the minimum versions of an older line and exits 1 for a KaririCode package that it does not list, so it can refuse a current application.
 - `cache:build` needs an `app.php` with a `build` command. An application of `kcli new` has none; it compiles its container with `php bin/console container:compile`.
-- `make:value-object` writes a class that PHP refuses when a field is named `this`, or when two names are equal in camel case, such as `first_name` and `firstName`. Rename the field.
+- `make:dpo`, `make:entity`, `make:value-object`, `make:flow` and `make:resource` write a class that PHP refuses when a field is named `this`, or when two names are equal in camel case, such as `first_name` and `firstName`. Rename the field.
+- When `add` or `remove` fails, kcli puts the files back, but not everything around them: an empty directory of the recipe stays away, a directory that it makes again has the default mode, and a symbolic link that `remove` had deleted comes back as a file. The `composer install` that follows also installs the development packages, and writes a `composer.lock` where there was none.
 - `serve` is a development server, on `127.0.0.1` only ([ADR-020](docs/adr/ADR-020-local-development-server.md)).
 - `add`, `serve`, `cache:build`, the migration and OpenAPI commands and `--project` run Composer or the PHP code of the project. Use them only in a project that you trust.
 - Field inference has opinionated defaults that may not match every project's validation library, and its name table follows kariricode/validator ([ADR-002](docs/adr/ADR-002-field-inference-engine.md)).
@@ -894,7 +906,7 @@ Block 8900–8999 of the registry of codes. Each failure is a final class on
 the base of its family in kariricode/exception, built only by its named
 constructors, one per rule, and its message starts with `[CLI_89xx]`
 (ADR-009, ADR-014). The family says who must act (KaririCode Specification
-4.8.1 §8.4): the person who runs the command for `Validation` and
+4.11.0 §8.4): the person who runs the command for `Validation` and
 `Conflict`, the file system for `Runtime`, the application that set up the
 generator registry for `Configuration`.
 

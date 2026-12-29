@@ -22,6 +22,7 @@ use KaririCode\Console\Provider\ConsoleServiceProvider;
 use KaririCode\Console\ValueObject\CommandResult;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -368,6 +369,112 @@ final class PackageCommandsTest extends TestCase
         self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($manifest) & 0o777);
         self::assertStringNotContainsString('composer.json', implode("\n", $this->output->lines));
         self::assertSame($before['composer.json'] ?? null, $this->tree()['composer.json'] ?? null);
+    }
+
+    /** A web server often reads the files of an application through a group that is not the first one of the person. */
+    #[Test]
+    public function anUndoKeepsTheGroupOfAFile(): void
+    {
+        $manifest = $this->dir . '/composer.json';
+        $others   = \function_exists('posix_getgroups') ? array_diff((array) posix_getgroups(), [filegroup($manifest)]) : [];
+        $group    = (int) (array_values($others)[0] ?? filegroup($manifest));
+        chgrp($manifest, $group);
+        chmod($manifest, 0o640);
+        $before = $this->tree();
+
+        $this->dispatch(new FakeComposer(self::RECIPE, failing: ['require']), 'add', ['package' => 'orm']);
+
+        clearstatcache();
+        self::assertStringContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertSame($before, $this->tree());
+        self::assertSame($group, filegroup($manifest));
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($manifest) & 0o777);
+    }
+
+    #[Test]
+    public function aFileThatRemoveHadDeletedComesBackWithItsGroup(): void
+    {
+        $composer = new FakeComposer(self::RECIPE, failing: ['remove']);
+        $this->dispatch($composer, 'add', ['package' => 'orm']);
+        $file   = $this->dir . '/config/packages/orm.php';
+        $others = \function_exists('posix_getgroups') ? array_diff((array) posix_getgroups(), [filegroup($file)]) : [];
+        $group  = (int) (array_values($others)[0] ?? filegroup($file));
+        chgrp($file, $group);
+        chmod($file, 0o640);
+        $before = $this->tree();
+
+        self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'remove', ['package' => 'orm'])->exitCode);
+
+        clearstatcache();
+        self::assertStringContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertSame($before, $this->tree());
+        self::assertSame($group, filegroup($file));
+        self::assertSame(\PHP_OS_FAMILY === 'Windows' ? 0o666 : 0o640, fileperms($file) & 0o777);
+    }
+
+    /** Only root makes a file of a group that the person is not in, so the test changes what the undo remembers. */
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('posix')]
+    #[Test]
+    public function anUndoNamesAClosedFileThatComesBackWithoutItsGroup(): void
+    {
+        if (posix_geteuid() === 0) {
+            self::markTestSkipped('Root can give a file to every group.');
+        }
+
+        $file = $this->dir . '/orm.php';
+
+        foreach ([0o640 => '  orm.php', 0o644 => '  The application is as it was before the command.'] as $mode => $end) {
+            file_put_contents($file, '<?php return [];');
+            chmod($file, $mode);
+            $output = new RecordingOutput();
+            $change = new PackageChange(new FakeComposer([]), $this->dir);
+            $change->remember(['orm.php']);
+            $marks = new \ReflectionProperty($change, 'marks');
+            /** @var array<string, array{int, int, int}> $kept */
+            $kept           = $marks->getValue($change);
+            $kept[$file][2] = max((int) filegroup($file), ...(posix_getgroups() ?: [0])) + 1;
+            $marks->setValue($change, $kept);
+            unlink($file);
+
+            $change->undo($output);
+
+            clearstatcache();
+            self::assertSame('<?php return [];', file_get_contents($file));
+            self::assertSame($mode, fileperms($file) & 0o777);
+            self::assertSame([$end], \array_slice($output->lines, -1));
+        }
+    }
+
+    /** The limit on the size of a file ends a write in its middle, as a full disk does. */
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('pcntl')]
+    #[RequiresPhpExtension('posix')]
+    #[Test]
+    public function anUndoThatDoesNotFitLeavesWhatTheFileHolds(): void
+    {
+        $manifest = $this->dir . '/composer.json';
+        $left     = '{"name": "app/shop"}';
+        file_put_contents($manifest, json_encode(['name' => 'app/shop', 'description' => str_repeat('x', 200)], JSON_THROW_ON_ERROR));
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = fn(string $command, bool $rehearsal): bool => ! $rehearsal && $command === 'require'
+            && file_put_contents($manifest, $left) !== false
+            && chmod($this->dir, 0o555)
+            && pcntl_signal(\SIGXFSZ, \SIG_IGN)
+            && posix_setrlimit(\POSIX_RLIMIT_FSIZE, 100, \POSIX_RLIMIT_INFINITY);
+
+        try {
+            self::assertSame(ExitCode::Failure, $this->dispatch($composer, 'add', ['package' => 'orm'])->exitCode);
+        } finally {
+            posix_setrlimit(\POSIX_RLIMIT_FSIZE, \POSIX_RLIMIT_INFINITY, \POSIX_RLIMIT_INFINITY);
+            pcntl_signal(\SIGXFSZ, \SIG_DFL);
+            chmod($this->dir, 0o755);
+        }
+
+        self::assertSame($left, file_get_contents($manifest));
+        self::assertContains('  composer.json', $this->output->lines);
+        self::assertStringNotContainsString('as it was before the command', implode("\n", $this->output->lines));
+        self::assertSame([], glob($this->dir . '/*.tmp'));
     }
 
     #[Test]
