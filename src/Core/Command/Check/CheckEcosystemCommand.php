@@ -15,8 +15,8 @@ use KaririCode\Console\ValueObject\OptionDescriptor;
 
 /**
  * Compares installed KaririCode packages against the lowest release of
- * each one that the Spec V4.3.3 / ARFA 1.3 line works with
- * (MINIMUM_VERSIONS).
+ * each one that works with kariricode/exception 3, the only line with
+ * support (MINIMUM_VERSIONS).
  *
  * Reads composer.lock from the working directory — both "packages" and
  * "packages-dev", since the CLI and the Devkit are usually installed as
@@ -81,14 +81,14 @@ final class CheckEcosystemCommand implements Command
      * release for the line is published; until then it is not judged.
      */
     private const array MINIMUM_VERSIONS = [
-        'kariricode/contract'           => '2.12.0',
-        'kariricode/exception'          => '2.0.0',
+        'kariricode/contract'           => '2.14.1',
+        'kariricode/exception'          => '3.0.0',
         'kariricode/class-discovery'    => '2.0.0',
         'kariricode/property-inspector' => '3.0.0',
         'kariricode/processor-pipeline' => '3.0.0',
         'kariricode/cache'              => '4.1.0',
-        'kariricode/console'            => '4.6.0',
-        'kariricode/router'             => '4.1.0',
+        'kariricode/console'            => '7.1.0',
+        'kariricode/router'             => '6.0.3',
         'kariricode/database'           => '4.4.0',
     ];
 

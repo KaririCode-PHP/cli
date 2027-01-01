@@ -6,9 +6,11 @@ namespace KaririCode\Cli\Tests\Unit\Core\Inference;
 
 use KaririCode\Cli\Core\Inference\FieldInferenceEngine;
 use KaririCode\Cli\Enum\FieldType;
+use KaririCode\Cli\Exception\InvalidFieldDefinitionException;
 use KaririCode\Cli\ValueObject\FieldDescriptor;
 use KaririCode\Contract\Exception\ExceptionInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -112,6 +114,33 @@ final class FieldInferenceEngineTest extends TestCase
     {
         self::assertSame([], $this->engine->parseAll(''));
         self::assertSame([], $this->engine->parseAll('   '));
+    }
+
+    /** @return iterable<string, array{string, string}> the --fields value, and the message */
+    public static function fieldsOfNoClass(): iterable
+    {
+        yield 'a property called $this' => ['id:int,this:string', '[CLI_8902] A field cannot be called "this": PHP has no property of that name to write.'];
+        yield 'a property called $this in camel case' => ['This:string', '[CLI_8902] A field cannot be called "this": PHP has no property of that name to write.'];
+        yield 'the same property twice' => ['first_name:string,age:int,firstName:string', '[CLI_8902] Two --fields entries give the same property name in camel case; give each field a name of its own.'];
+        yield 'the same name twice' => ['id:int,id:string', '[CLI_8902] Two --fields entries give the same property name in camel case; give each field a name of its own.'];
+    }
+
+    /** PHP refuses such a class when it is loaded, after the file is written. */
+    #[Group('fail-closed')]
+    #[Test]
+    #[DataProvider('fieldsOfNoClass')]
+    public function fieldsThatGiveNoClassAreRefused(string $fields, string $message): void
+    {
+        $this->expectException(InvalidFieldDefinitionException::class);
+        $this->expectExceptionMessage($message);
+        $this->engine->parseAll($fields);
+    }
+
+    /** The names of properties are told apart by case, unlike those of classes. */
+    #[Test]
+    public function twoNamesThatDifferInCaseAreTwoProperties(): void
+    {
+        self::assertCount(2, $this->engine->parseAll('url:string,uRL:string'));
     }
 
     #[Group('fail-closed')]

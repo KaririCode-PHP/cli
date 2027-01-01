@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace KaririCode\Cli\Core\Recipe;
 
 use KaririCode\Cli\Core\Application\FileWriter;
+use KaririCode\Cli\Core\Application\SystemCall;
 use KaririCode\Cli\Exception\InvalidRecipeException;
 use KaririCode\Cli\Exception\TargetFileExistsException;
 use KaririCode\Cli\Exception\WriteFailedException;
@@ -88,11 +89,13 @@ final readonly class RecipeInstaller
 
     /**
      * @return list<string> the files kept because they changed since kcli add wrote them
+     *
+     * @throws WriteFailedException 8941 for a file that the system does not let go, or .env.example when it cannot be written
      */
     public function revert(InstalledRecipe $installed, string $project, bool $force): array
     {
         foreach ($this->removable(installed: $installed, project: $project, force: $force) as $file) {
-            unlink($project . '/' . $file);
+            self::remove($project . '/' . $file);
             self::pruneEmptyParents(path: \dirname($project . '/' . $file), project: $project);
         }
 
@@ -115,7 +118,7 @@ final readonly class RecipeInstaller
         foreach ($installed->files as $file => $hash) {
             $path = $project . '/' . $file;
 
-            if (is_file($path) && ($force || hash_file('sha256', $path) === $hash)) {
+            if (is_file($path) && ($force || (new SystemCall())->run(static fn(): string|false => hash_file('sha256', $path)) === $hash)) {
                 $files[] = $file;
             }
         }
@@ -127,6 +130,7 @@ final readonly class RecipeInstaller
     private function directories(Recipe $recipe, string $project): array
     {
         $created = [];
+        $system  = new SystemCall();
 
         foreach ($recipe->directories as $directory) {
             $path = $project . '/' . $directory;
@@ -135,8 +139,8 @@ final readonly class RecipeInstaller
                 continue;
             }
 
-            if (! mkdir($path, 0o775, true) || file_put_contents($path . '/.gitkeep', '') === false) {
-                throw WriteFailedException::directoryNotCreated($path, $path);
+            if (! $system->run(static fn(): bool => mkdir($path, 0o775, true) && file_put_contents($path . '/.gitkeep', '') !== false)) {
+                throw WriteFailedException::directoryNotCreated(path: $path, directory: $path, systemError: $system->reason);
             }
 
             $created[] = $directory;
@@ -149,7 +153,7 @@ final readonly class RecipeInstaller
     private function document(Recipe $recipe, string $project): array
     {
         $path  = $project . '/' . self::ENV_FILE;
-        $text  = is_file($path) ? (string) file_get_contents($path) : '';
+        $text  = self::read($path);
         $added = [];
 
         foreach ($recipe->env as $name => $value) {
@@ -161,8 +165,8 @@ final readonly class RecipeInstaller
             $added[] = $name;
         }
 
-        if ($added !== [] && file_put_contents($path, $text) === false) {
-            throw WriteFailedException::fileNotWritten($path);
+        if ($added !== []) {
+            self::write($path, $text);
         }
 
         return $added;
@@ -178,31 +182,59 @@ final readonly class RecipeInstaller
 
         $names = implode('|', array_map(static fn(string $name): string => preg_quote($name, '/'), $installed->env));
 
-        if (file_put_contents($path, (string) preg_replace('/^(?:' . $names . ')=.*\R?/m', '', (string) file_get_contents($path))) === false) {
-            throw WriteFailedException::fileNotWritten($path);
+        self::write($path, (string) preg_replace('/^(?:' . $names . ')=.*\R?/m', '', self::read($path)));
+    }
+
+    /** What the file holds, '' when there is none. One that cannot be read must not be written over. */
+    private static function read(string $path): string
+    {
+        $system  = new SystemCall();
+        $content = is_file($path) ? $system->run(static fn(): string|false => file_get_contents($path)) : '';
+
+        return $content === false ? throw WriteFailedException::fileNotWritten($path, $system->reason) : $content;
+    }
+
+    private static function write(string $path, string $content): void
+    {
+        $system = new SystemCall();
+
+        if (! $system->run(static fn(): bool => file_put_contents($path, $content) !== false)) {
+            throw WriteFailedException::fileNotWritten($path, $system->reason);
         }
     }
 
-    /** Removes the directories that a removed file leaves empty, up to the application root. */
+    private static function remove(string $path): void
+    {
+        $system = new SystemCall();
+
+        if (! $system->run(static fn(): bool => unlink($path))) {
+            throw WriteFailedException::fileNotRemoved($path, $system->reason);
+        }
+    }
+
+    /** Removes the directories that a removed file leaves empty, up to the application root. One that stays harms nobody. */
     private static function pruneEmptyParents(string $path, string $project): void
     {
-        while (str_starts_with($path, $project . '/') && is_dir($path) && scandir($path) === ['.', '..']) {
-            rmdir($path);
+        $system = new SystemCall();
+
+        while (str_starts_with($path, $project . '/') && $system->run(static fn(): bool => is_dir($path) && scandir($path) === ['.', '..'] && rmdir($path))) {
             $path = \dirname($path);
         }
     }
 
     private static function removeIfEmpty(string $path): void
     {
-        $listing = is_dir($path) ? scandir($path) : false;
+        $system  = new SystemCall();
+        $listing = is_dir($path) ? $system->run(static fn(): array|false => scandir($path)) : false;
         $entries = $listing === false ? null : array_values(array_diff($listing, ['.', '..']));
 
-        if ($entries === [] || $entries === ['.gitkeep']) {
-            if ($entries === ['.gitkeep']) {
-                unlink($path . '/.gitkeep');
-            }
+        if ($entries === ['.gitkeep']) {
+            self::remove($path . '/.gitkeep');
+            $entries = [];
+        }
 
-            rmdir($path);
+        if ($entries === []) {
+            $system->run(static fn(): bool => rmdir($path));
         }
     }
 }

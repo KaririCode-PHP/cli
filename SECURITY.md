@@ -62,7 +62,7 @@ commands do, so use them only in a project whose code and packages you trust:
 | Asset or input | Control |
 |---|---|
 | Class names and namespaces | validated before any path is built (8900, 8901); only PHP identifiers reach the file system |
-| `--fields` entries | `name[:type]` grammar (8902); unknown types fall back to `string` |
+| `--fields` entries | `name[:type]` grammar, no field called `this` and no two that give one property (8902); unknown types fall back to `string` |
 | Existing files | never overwritten without `--force` (8940); the batch is checked before the first write; each write takes `LOCK_EX` |
 | Recipe of a package (`kcli add`, `kcli remove`) and `kariricode.lock` | each path must stay inside the package or the application, and each variable must fit one line (8921); refused before anything is written |
 | Symbolic links in the destination of `kcli new` | refused before the first write, also with `--force` (8945); links above the destination are followed, and a link created after the check is not seen |

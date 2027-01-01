@@ -97,13 +97,13 @@ the family says who must act (Specification 4.11.0 §8.4).
 |---|---|---|---|
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
-| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
+| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `namedThis()`, `sameProperty()`, `noFlowInput()`, `notDecodableByFlow()` |
 | 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCollectionPath()`, `notCommandName()` |
 | 8904 | `InvalidPackageNameException` | Validation | `notAPackage()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8921 | `InvalidRecipeException` | Configuration | `malformed()`, `unreadableLock()` |
 | 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
-| 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
+| 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory, string $systemError)`, `fileNotWritten(string $path, string $systemError)`, `fileNotRemoved(string $path, string $systemError)` |
 | 8942 | `RegistrySealedException` | Configuration | `afterFirstRead(GeneratorTarget $target)` |
 | 8943 | `ScaffoldToolchainUnavailableException` | Runtime | `bundledLockUnavailable()` |
 | 8944 | `ScaffoldSecurityUnavailableException` | Runtime | `bundledTemplateUnavailable()` |

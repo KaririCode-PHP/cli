@@ -63,6 +63,18 @@ final class InvalidFieldDefinitionException extends ValidationException implemen
         return new self('A --fields entry is a name, or a name and a type, such as email:string; the name starts with a letter and holds letters, digits and underscores.');
     }
 
+    /** A property of a class is never called $this. */
+    public static function namedThis(): self
+    {
+        return new self('A field cannot be called "this": PHP has no property of that name to write.');
+    }
+
+    /** Two names, such as first_name and firstName, that give one property. */
+    public static function sameProperty(): self
+    {
+        return new self('Two --fields entries give the same property name in camel case; give each field a name of its own.');
+    }
+
     /** A flow prepares an input, so make:flow needs at least one field. */
     public static function noFlowInput(): self
     {

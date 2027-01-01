@@ -159,9 +159,13 @@ final class FieldInferenceEngine
     }
 
     /**
-     * Parses a comma-separated list of "name:type" tokens.
+     * Parses a comma-separated list of "name:type" tokens, each of which
+     * gives the class a property of its own.
      *
      * @return list<FieldDescriptor>
+     *
+     * @throws InvalidFieldDefinitionException 8902 when an entry is not a name, or a name and a type, and when PHP
+     *                                         could not load the class: a field called "this", or two of one property
      */
     public function parseAll(string $fieldsString): array
     {
@@ -169,10 +173,21 @@ final class FieldInferenceEngine
             return [];
         }
 
-        return array_map(
+        $fields = array_map(
             fn(string $token) => $this->parseAndEnrich(trim($token)),
             explode(',', $fieldsString),
         );
+        $properties = array_map(static fn(FieldDescriptor $field): string => $field->camelName(), $fields);
+
+        if (\in_array('this', $properties, true)) {
+            throw InvalidFieldDefinitionException::namedThis();
+        }
+
+        if (\count(array_unique($properties)) !== \count($properties)) {
+            throw InvalidFieldDefinitionException::sameProperty();
+        }
+
+        return $fields;
     }
 
     // ── Private ──────────────────────────────────────────────────────────

@@ -476,11 +476,15 @@ first works the command out in a copy of the manifest, and nothing changes when:
   `kcli remove` lists those files, and `--force` removes the package anyway;
 - the package cannot be installed, or another one requires it.
 
-When a later step fails, or you press Ctrl+C, kcli puts the files back and
-runs `composer install`. If it cannot write a file back, as on a full disk, or
-cannot give back the group of a deleted file that others may not read, it names
-that file and leaves `composer install` to you: restore the file from version
-control, and its group, first.
+When a later step fails, or you press Ctrl+C, kcli puts the application back:
+the files, the directories with their mode and owner, and the symbolic links. It
+runs `composer install`, with `--no-dev` when vendor/ was installed like that, and
+leaves no composer.lock where there was none. If it cannot put something back, as
+on a full disk, or cannot give back the group of a deleted file that others may not
+read, it names that path and leaves `composer install` to you: restore it from
+version control, and its group, first. A file that the system does not let
+`kcli remove` delete is such a failure too, and the reason of the system stands
+below its path.
 
 `kcli add orm:^7.1` passes a Composer constraint; `kcli add acme/billing`
 installs a package of another vendor, applying its recipe when it has one.
@@ -775,14 +779,14 @@ V02, V05, V06 and V08 are reserved for AST engines plugged in through the
 
 ### `check:ecosystem`
 
-Reads `composer.lock` (`packages` and `packages-dev`) from the working directory and compares each KaririCode package with the lowest release the Spec V4.3.3 / ARFA 1.3 line works with: contract 2.12.0, exception 2.0.0, class-discovery 2.0.0, property-inspector 3.0.0, processor-pipeline 3.0.0, cache 4.1.0, console 4.6.0, router 4.1.0 and database 4.4.0. The default diagnostic also checks installed packages from the orders profile, with the legacy minima above taking precedence. Unlisted KaririCode packages are reported as `UNKNOWN` and cause exit 1. Branch installs are reported as `DEV`; exit 1 when a package is below its minimum or the lock is missing or invalid.
+Reads `composer.lock` (`packages` and `packages-dev`) from the working directory and compares each KaririCode package with the lowest release that works with kariricode/exception 3, the only line with support: contract 2.14.1, exception 3.0.0, class-discovery 2.0.0, property-inspector 3.0.0, processor-pipeline 3.0.0, cache 4.1.0, console 7.1.0, router 6.0.3 and database 4.4.0. The default diagnostic also checks installed packages from the orders profile, with the minima above taking precedence. Unlisted KaririCode packages are reported as `UNKNOWN` and cause exit 1. Branch installs are reported as `DEV`; exit 1 when a package is below its minimum or the lock is missing or invalid.
 
 ```bash
 kcli check:ecosystem
 kcli check:ecosystem --json
 ```
 
-For the [orders example](https://github.com/KaririCode-PHP/examples/tree/c5b7e0f5fd98e9c4cc102ab8b6fc1a80701f7b44/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the native HTTP, previous locked and minimum graphs exercised in CI. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
+For the [orders example](https://github.com/KaririCode-PHP/examples/tree/bbac46d73222cf456b6c3fbe09fdce46740bbca2/evidence/framework-orders), run an external CLI from that directory with `kcli check:ecosystem --profile=orders-v1 --json`. The CLI checks the SHA-256 of the complete lock against the locked and the lowest graph that CI exercises, both on kariricode/exception 3. Even a whitespace change requires revalidation. Missing production dependencies cannot be supplied by packages-dev. Exit 0 means an exact graph match, 1 means unverified, 2 means unknown profile. The report includes the pinned Spec 4.6.1 manifest hash. ARFA 1.3 and the version of the Spec are independent. Neither regex checks nor a matching lock establish conformance of application behavior.
 
 To update the profile, review the lock diff, update the pinned examples revision and expected hashes, and rerun both sets of application tests on both PHP versions. Keep the previous profile and its lock together for rollback.
 
@@ -791,7 +795,7 @@ Specification gate or a generated-application certification. New application
 packages such as Dotenv can appear as UNKNOWN until a tested profile covers
 them. Missing, invalid or empty KaririCode locks exit 1. With `--json`, lock
 errors are one object with an `error` string; comparable graphs keep their
-existing array of results. The exact `orders-v1` profile is unchanged.
+existing array of results.
 
 ## Database migrations
 
@@ -914,13 +918,13 @@ generator registry for `Configuration`.
 |---|---|---|---|
 | 8900 | `InvalidClassNameException` | Validation | `notPascalCase()`, `reservedWord()` |
 | 8901 | `InvalidNamespaceException` | Validation | `notIdentifiers()` |
-| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `noFlowInput()`, `notDecodableByFlow()` |
+| 8902 | `InvalidFieldDefinitionException` | Validation | `notNameAndType()`, `namedThis()`, `sameProperty()`, `noFlowInput()`, `notDecodableByFlow()` |
 | 8903 | `InvalidFlowEdgeException` | Validation | `notMethodAndPath()`, `notCollectionPath()`, `notCommandName()` |
 | 8904 | `InvalidPackageNameException` | Validation | `notAPackage()` |
 | 8920 | `GeneratorNotFoundException` | Configuration | `forTarget(GeneratorTarget $target)` |
 | 8921 | `InvalidRecipeException` | Configuration | `malformed()`, `unreadableLock()` |
 | 8940 | `TargetFileExistsException` | Conflict | `withoutForce(string $path)` |
-| 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory)`, `fileNotWritten(string $path)` |
+| 8941 | `WriteFailedException` | Runtime | `directoryNotCreated(string $path, string $directory, string $systemError)`, `fileNotWritten(string $path, string $systemError)`, `fileNotRemoved(string $path, string $systemError)` |
 | 8942 | `RegistrySealedException` | Configuration | `afterFirstRead(GeneratorTarget $target)` |
 | 8943 | `ScaffoldToolchainUnavailableException` | Runtime | `bundledLockUnavailable()` |
 | 8944 | `ScaffoldSecurityUnavailableException` | Runtime | `bundledTemplateUnavailable()` |
@@ -956,7 +960,7 @@ moved (below).
 | `InvalidScaffoldRequestException::invalidFieldDefinition()` | `InvalidFieldDefinitionException::notNameAndType()` |
 | `GeneratorNotFoundException::forTarget(string $target)`, NotFound | `GeneratorNotFoundException::forTarget(GeneratorTarget $target)`, Configuration |
 | `ScaffoldFailureException::fileExists(string $path)`, Runtime | `TargetFileExistsException::withoutForce(string $path)`, Conflict (a subfamily of Runtime) |
-| `ScaffoldFailureException::writeFailed(string $path, string $reason)` | `WriteFailedException::directoryNotCreated(string $path, string $directory)` or `::fileNotWritten(string $path)` |
+| `ScaffoldFailureException::writeFailed(string $path, string $systemError)` | `WriteFailedException::directoryNotCreated(string $path, string $directory)` or `::fileNotWritten(string $path)` |
 | `ScaffoldFailureException::registrySealed(string $target)`, Runtime | `RegistrySealedException::afterFirstRead(GeneratorTarget $target)`, Configuration |
 
 The classes no longer extend `\InvalidArgumentException` or
