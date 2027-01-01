@@ -332,7 +332,7 @@ final class PackageCommandsTest extends TestCase
         }
 
         self::assertStringNotContainsString('as it was before the command', implode("\n", $this->output->lines));
-        self::assertStringContainsString('kcli could not put these files back', implode("\n", $this->output->lines));
+        self::assertStringContainsString('kcli could not put these back', implode("\n", $this->output->lines));
         self::assertSame(['  composer.json'], \array_slice($this->output->lines, -1));
         self::assertSame(['require'], array_column($composer->calls, 0));
         self::assertSame([], glob($this->dir . '/*.tmp'));
@@ -668,5 +668,104 @@ final class PackageCommandsTest extends TestCase
         ksort($tree);
 
         return $tree;
+    }
+
+    /** The system refuses a deletion: that is no file that the person changed, so nothing is removed. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('posix')]
+    public function aFileThatTheSystemDoesNotLetGoStopsRemoveWithItsReason(): void
+    {
+        if (posix_geteuid() === 0) {
+            self::markTestSkipped('Root removes a file from any directory.');
+        }
+
+        $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        $before = $this->tree();
+        $closed = $this->dir . '/config/packages';
+        chmod($closed, 0o555);
+        set_error_handler(static fn(int $level, string $message): never => throw new \ErrorException($message));
+
+        try {
+            $result = $this->dispatch($composer = new FakeComposer(self::RECIPE), 'remove', ['package' => 'orm']);
+        } finally {
+            restore_error_handler();
+            chmod($closed, 0o755);
+        }
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertContains('<e>✗ [CLI_8941] The file could not be removed.</e>', $this->output->lines);
+        self::assertContains('  ' . $closed . '/orm.php', $this->output->lines);
+        self::assertContains('  Permission denied', $this->output->lines);
+        self::assertSame([['install', '--no-interaction']], $composer->calls, 'composer remove never ran');
+        self::assertSame($before, $this->tree());
+    }
+
+    /** An application with what only the undo of files cannot bring back: an empty directory, a mode and a link. */
+    #[Test]
+    public function anUndoBringsBackDirectoriesWithTheirModeAndTheLinkOfAFile(): void
+    {
+        $composer = new FakeComposer(self::RECIPE);
+        $this->dispatch($composer, 'add', ['package' => 'orm']);
+        $settings = $this->dir . '/config/packages/orm.php';
+        $shared   = \dirname($this->dir) . '/orm.php';
+        rename($settings, $shared);
+
+        if (! @symlink('../../../orm.php', $settings)) {
+            self::markTestSkipped('This system does not let the test create a symbolic link.');
+        }
+
+        unlink($this->dir . '/var/.gitkeep');
+        chmod($this->dir . '/var', 0o2770);
+        chmod($this->dir . '/config/packages', 0o750);
+        $before = $this->tree();
+
+        self::assertSame(ExitCode::Failure, $this->dispatch(new FakeComposer(self::RECIPE, failing: ['remove']), 'remove', ['package' => 'orm'])->exitCode);
+
+        clearstatcache();
+        self::assertSame('../../../orm.php', readlink($settings));
+        self::assertSame([0o2770, 0o750], [fileperms($this->dir . '/var') & 0o7777, fileperms($this->dir . '/config/packages') & 0o7777]);
+        self::assertSame($before, $this->tree());
+        self::assertContains('  The application is as it was before the command.', $this->output->lines);
+    }
+
+    /** composer install would bring the development packages that were left out, and write a lock. */
+    #[Test]
+    public function anUndoInstallsWhatWasInstalledAndLeavesNoNewLock(): void
+    {
+        $installed = $this->dir . '/vendor/composer/installed.json';
+        file_put_contents($installed, '{"packages": [], "dev": false}');
+        $composer         = new FakeComposer(self::RECIPE, failing: ['require']);
+        $composer->during = fn(string $command): int|false => $command === 'install' ? file_put_contents($this->dir . '/composer.lock', '{}') : 0;
+
+        self::assertFileDoesNotExist($this->dir . '/composer.lock');
+        $this->dispatch($composer, 'add', ['package' => 'orm']);
+
+        self::assertSame(['install', '--no-interaction', '--no-dev'], $composer->calls[1]);
+        self::assertFileDoesNotExist($this->dir . '/composer.lock');
+        self::assertContains('  The application is as it was before the command.', $this->output->lines);
+
+        file_put_contents($installed, '{"packages": [], "dev": false}');
+        $this->dispatch(new FakeComposer(self::RECIPE, failing: ['require', 'install']), 'add', ['package' => 'orm']);
+        self::assertContains('  composer.json, composer.lock and the other files are as they were; run composer install --no-dev to bring vendor/ back.', $this->output->lines);
+    }
+
+    /** Writing over it would lose what it holds. */
+    #[Test]
+    #[Group('fail-closed')]
+    #[RequiresPhpExtension('posix')]
+    public function variablesAreNotWrittenOverAFileThatCannotBeRead(): void
+    {
+        if (posix_geteuid() === 0) {
+            self::markTestSkipped('Root reads every file.');
+        }
+
+        chmod($this->dir . '/.env.example', 0o200);
+        $result = $this->dispatch(new FakeComposer(self::RECIPE), 'add', ['package' => 'orm']);
+        chmod($this->dir . '/.env.example', 0o644);
+
+        self::assertSame(ExitCode::Failure, $result->exitCode);
+        self::assertSame("APP_ENV=local\n", file_get_contents($this->dir . '/.env.example'));
+        self::assertContains('  Permission denied', $this->output->lines);
     }
 }

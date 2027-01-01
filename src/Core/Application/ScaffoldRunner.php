@@ -99,8 +99,9 @@ final class ScaffoldRunner
 
     /**
      * Writes a failure for the person who ran the command: its message,
-     * then the path a failure of the file system carries as data, since the
-     * message leaves it out (E-047). Returns the exit code of a failure.
+     * then the path a failure of the file system carries as data, and why
+     * the system refused, since the message leaves them out (E-047). Returns
+     * the exit code of a failure.
      */
     public static function report(ExceptionInterface $failure, Output $output): ExitCode
     {
@@ -108,6 +109,10 @@ final class ScaffoldRunner
 
         if ($failure instanceof TargetFileExistsException || $failure instanceof WriteFailedException || $failure instanceof LinkedDestinationException) {
             $output->writeln('  ' . AnsiFormatter::escape($failure->path));
+        }
+
+        if ($failure instanceof WriteFailedException && $failure->reason !== '') {
+            $output->writeln('  ' . AnsiFormatter::escape($failure->reason));
         }
 
         foreach ($failure instanceof PackageInUseException ? $failure->files : [] as $file) {

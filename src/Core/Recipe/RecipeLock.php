@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace KaririCode\Cli\Core\Recipe;
 
+use KaririCode\Cli\Core\Application\SystemCall;
 use KaririCode\Cli\Exception\InvalidRecipeException;
 use KaririCode\Cli\Exception\WriteFailedException;
 use KaririCode\Cli\ValueObject\InstalledRecipe;
@@ -83,10 +84,12 @@ final readonly class RecipeLock
             'env'         => $entry->env,
         ], $entries);
 
-        $path = $project . '/' . self::FILE;
+        $path   = $project . '/' . self::FILE;
+        $json   = json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
+        $system = new SystemCall();
 
-        if (file_put_contents($path, json_encode((object) $data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n") === false) {
-            throw WriteFailedException::fileNotWritten($path);
+        if (! $system->run(static fn(): bool => file_put_contents($path, $json) !== false)) {
+            throw WriteFailedException::fileNotWritten($path, $system->reason);
         }
     }
 

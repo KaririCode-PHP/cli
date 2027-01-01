@@ -87,6 +87,19 @@ kariricode/i18n are there to be edited, and `--force` would delete them. A
 class that reaches the application in another way (`classmap`, `files`, a
 name in a string) is not seen.
 
+### Amendment — 2027-01-01: everything back, and the reason of the system
+
+- `undo()` also brings back what is no file: the directories with their mode, owner
+  and group, empty ones too, and a symbolic link as a link. It runs `composer install
+  --no-dev` when vendor/composer/installed.json says that the development packages were
+  left out, and removes a composer.lock that Composer writes where there was none.
+- A file that the system does not let go is a step that failed (8941), not a file that
+  the person changed. `kcli remove` then puts the application back.
+- `SystemCall` runs the calls to the file system of `FileWriter`, `RecipeInstaller`,
+  `RecipeLock` and `PackageChange`. It keeps PHP's warning from the error handler of the
+  process and gives its last part, the reason of the system, to
+  `WriteFailedException::$reason`. The text before it names paths and is dropped.
+
 ## Consequences
 
 - `kcli add orm` and `php bin/console migrate` work with no step by hand.

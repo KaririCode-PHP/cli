@@ -510,7 +510,7 @@ SOURCE);
     public function checkEcosystemJudgesTheLockAgainstTheLine(): void
     {
         $this->writeLock(
-            [['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => 'dev-main']],
+            [['name' => 'kariricode/contract', 'version' => 'v2.14.2'], ['name' => 'kariricode/console', 'version' => 'v7.0.0'], ['name' => 'kariricode/cache', 'version' => 'dev-main']],
             [['name' => 'kariricode/processor-pipeline', 'version' => '3.0.0']],
         );
 
@@ -525,9 +525,9 @@ SOURCE);
         self::assertSame('DEV', $status['kariricode/cache']);
         self::assertSame('OK', $status['kariricode/processor-pipeline'], 'packages-dev is read');
         self::assertSame('NOT INSTALLED', $status['kariricode/router']);
-        self::assertSame(['package' => 'kariricode/contract', 'installed' => '2.12.1', 'minimum' => '2.12.0', 'status' => 'OK'], $rows[0]);
+        self::assertSame(['package' => 'kariricode/contract', 'installed' => '2.14.2', 'minimum' => '2.14.1', 'status' => 'OK'], $rows[0]);
 
-        $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.12.0'], ['name' => 'kariricode/console', 'version' => 'v4.6.0']], []);
+        $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.14.1'], ['name' => 'kariricode/console', 'version' => 'v7.1.0']], []);
         self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem')->exitCode);
         $text = implode("\n", $this->output->lines);
         self::assertStringContainsString('<info>OK</info>', $text);
@@ -538,7 +538,7 @@ SOURCE);
     #[Test]
     public function unknownPackageCannotPassAsVerified(): void
     {
-        $this->writeLock([['name' => 'kariricode/framework', 'version' => 'v4.4.0']], []);
+        $this->writeLock([['name' => 'kariricode/framework', 'version' => 'v6.6.0']], []);
         self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem')->exitCode);
         self::assertStringContainsString('kariricode/framework', implode("\n", $this->output->lines));
         $this->writeLock([['name' => 'kariricode/unknown', 'version' => 'v1.0.0']], []);
@@ -575,7 +575,7 @@ SOURCE);
         $pinned = dirname(__DIR__, 4) . '/integration/orders/lowest.lock';
         self::assertFileExists($pinned);
         $lock     = (string) file_get_contents($pinned);
-        $digest   = '0428bf851f03b8e634374d71e791de7092965c0f27a4b9d6e1bddb967dfa85cc';
+        $digest   = 'af912a385b92a732f490d248822b0f46836a68f956ebe6d86b4c0c91e64a0214';
         $lockPath = $this->dir . '/composer.lock';
         file_put_contents($lockPath, $lock);
         $report = [
@@ -606,7 +606,7 @@ SOURCE);
     #[Test]
     public function checkEcosystemTableIsPinned(): void
     {
-        $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.12.1'], ['name' => 'kariricode/console', 'version' => 'v4.5.0'], ['name' => 'kariricode/cache', 'version' => '4.1.x-dev']], []);
+        $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.14.2'], ['name' => 'kariricode/console', 'version' => 'v7.0.0'], ['name' => 'kariricode/cache', 'version' => '4.1.x-dev']], []);
 
         self::assertSame(ExitCode::Failure, $this->runInDir('check:ecosystem')->exitCode);
         $rule = '  ' . str_repeat('─', 70);
@@ -616,14 +616,14 @@ SOURCE);
             $rule,
             '  PACKAGE                                  INSTALLED    MINIMUM      STATUS',
             $rule,
-            '  kariricode/contract                      2.12.1       2.12.0       <info>OK</info>',
-            '  kariricode/exception                     —            2.0.0        <comment>NOT INSTALLED</comment>',
+            '  kariricode/contract                      2.14.2       2.14.1       <info>OK</info>',
+            '  kariricode/exception                     —            3.0.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/class-discovery               —            2.0.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/property-inspector            —            3.0.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/processor-pipeline            —            3.0.0        <comment>NOT INSTALLED</comment>',
             '  kariricode/cache                         4.1.x-dev    4.1.0        <comment>DEV</comment>',
-            '  kariricode/console                       4.5.0        4.6.0        <e>OUTDATED</e>',
-            '  kariricode/router                        —            4.1.0        <comment>NOT INSTALLED</comment>',
+            '  kariricode/console                       7.0.0        7.1.0        <e>OUTDATED</e>',
+            '  kariricode/router                        —            6.0.3        <comment>NOT INSTALLED</comment>',
             '  kariricode/database                      —            4.4.0        <comment>NOT INSTALLED</comment>',
             '',
             '<e>✗ 1 package(s) below the minimum or unknown to this CLI.</e>',
@@ -633,11 +633,11 @@ SOURCE);
     #[Test]
     public function checkEcosystemJsonIsPrettyAndUnescaped(): void
     {
-        $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.12.0']], []);
+        $this->writeLock([['name' => 'kariricode/contract', 'version' => 'v2.14.1']], []);
 
         self::assertSame(ExitCode::Success, $this->runInDir('check:ecosystem', ['json' => true])->exitCode, 'nothing below its minimum');
         self::assertCount(1, $this->output->lines);
-        self::assertStringStartsWith("[\n    {\n        \"package\": \"kariricode/contract\",\n        \"installed\": \"2.12.0\",", $this->output->lines[0]);
+        self::assertStringStartsWith("[\n    {\n        \"package\": \"kariricode/contract\",\n        \"installed\": \"2.14.1\",", $this->output->lines[0]);
         self::assertStringContainsString('"installed": "—"', $this->output->lines[0]);
     }
 

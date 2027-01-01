@@ -20,7 +20,7 @@ use KaririCode\Console\Enum\ExitCode;
  *
  * References: integration/orders, Specification 4.6.1, ARFA 1.3 Core.
  *
- * @see https://github.com/KaririCode-PHP/examples/tree/c5b7e0f5fd98e9c4cc102ab8b6fc1a80701f7b44/framework-orders
+ * @see https://github.com/KaririCode-PHP/examples/tree/bbac46d73222cf456b6c3fbe09fdce46740bbca2/evidence/framework-orders
  * @internal
  */
 final class OrdersProfile
@@ -29,22 +29,21 @@ final class OrdersProfile
     public const string MANIFEST = '890444027af36abafb04abf41b1de923bc711ead1aab9feea9a110ddef2482fd';
 
     private const array LOCKS = [
-        '081cc25e12a97502b6cd5a8e6df2befc7650d80750dfe9230d50ff5d31028400' => 'locked',
-        '6fa5e874ce5f10943980e6d32e49eb4895b4d6b5bdd3d719a5d62116ecf25905' => 'locked',
-        '0428bf851f03b8e634374d71e791de7092965c0f27a4b9d6e1bddb967dfa85cc' => 'lowest',
+        '672ee1fe24499d493c81874481b25b120b0ab074e22d9493d33e40f5cbedf2e7' => 'locked',
+        'af912a385b92a732f490d248822b0f46836a68f956ebe6d86b4c0c91e64a0214' => 'lowest',
     ];
 
     public const array REQUIRED = [
-        'kariricode/contract'             => '2.14.1',
-        'kariricode/dependency-injection' => '4.0.0',
-        'kariricode/exception'            => '2.1.0',
-        'kariricode/framework'            => '4.4.0',
-        'kariricode/http'                 => '4.2.0',
-        'kariricode/property-inspector'   => '3.0.0',
-        'kariricode/router'               => '4.2.0',
-        'kariricode/sanitizer'            => '2.2.0',
-        'kariricode/transformer'          => '3.2.0',
-        'kariricode/validator'            => '3.2.0',
+        'kariricode/contract'             => '2.16.0',
+        'kariricode/dependency-injection' => '5.4.0',
+        'kariricode/exception'            => '3.0.0',
+        'kariricode/framework'            => '6.6.0',
+        'kariricode/http'                 => '6.3.0',
+        'kariricode/property-inspector'   => '4.1.1',
+        'kariricode/router'               => '6.0.3',
+        'kariricode/sanitizer'            => '3.3.0',
+        'kariricode/transformer'          => '4.3.0',
+        'kariricode/validator'            => '5.1.0',
     ];
 
     public static function check(string $path, bool $json, Output $output): ExitCode

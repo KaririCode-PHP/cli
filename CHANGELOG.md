@@ -4,6 +4,33 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `WriteFailedException::$reason` holds why the system refused, such as `Permission denied`, and the commands print it
+  below the path. `WriteFailedException::fileNotRemoved()`.
+
+### Changed
+
+- **Breaking:** `--fields` refuses a field called `this` and two names that give one property in camel case, such as `first_name`
+  and `firstName`, with `CLI_8902`. `make:dpo`, `make:entity`, `make:value-object`, `make:flow` and `make:resource`
+  wrote a class that PHP refused when it was loaded.
+- **Breaking:** `check:ecosystem --profile=orders-v1` accepts the two lock files of the orders example on kariricode/exception 3. An
+  application with one of the three earlier lock files, which hold 2.x, now gets exit code 1.
+- **Breaking:** `check:ecosystem` asks for the lowest releases that work with kariricode/exception 3: exception 3.0.0, contract
+  2.14.1, console 7.1.0 and router 6.0.3, and for the packages of the orders profile its new minimums. It fails in
+  applications where it passed, because exception 2.x has no support.
+
+### Fixed
+
+- `kcli add` and `kcli remove` raise no PHP warning when the file system refuses a step: only the typed failure
+  leaves, also with an error handler that throws on warnings.
+- `kcli remove` puts the application back when the system does not let it delete a file of the recipe. It said that
+  the file had changed, and removed the package.
+- When `kcli add` or `kcli remove` fails, directories come back with their mode, owner and group, also empty ones, and
+  symbolic links as links. `composer install` then runs with `--no-dev` when vendor/ was installed like that, and no
+  composer.lock stays where there was none.
+- `.env.example` is not written over when it cannot be read.
+
 ## [5.7.0] — 2026-12-29
 
 ### Changed

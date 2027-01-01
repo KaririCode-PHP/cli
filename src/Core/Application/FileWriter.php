@@ -80,13 +80,14 @@ final class FileWriter
         }
 
         $directory = $file->directory();
+        $system    = new SystemCall();
 
-        if (!is_dir($directory) && !self::quietly(static fn(): bool => mkdir($directory, 0755, recursive: true)) && !is_dir($directory)) {
-            throw WriteFailedException::directoryNotCreated($file->path, $directory);
+        if (!is_dir($directory) && !$system->run(static fn(): bool => mkdir($directory, 0755, recursive: true)) && !is_dir($directory)) {
+            throw WriteFailedException::directoryNotCreated(path: $file->path, directory: $directory, systemError: $system->reason);
         }
 
-        if (!self::quietly(static fn(): bool => file_put_contents($file->path, $file->content, LOCK_EX) !== false)) {
-            throw WriteFailedException::fileNotWritten($file->path);
+        if (!$system->run(static fn(): bool => file_put_contents($file->path, $file->content, LOCK_EX) !== false)) {
+            throw WriteFailedException::fileNotWritten($file->path, $system->reason);
         }
 
         return new WriteOutcome(
@@ -117,24 +118,5 @@ final class FileWriter
         }
 
         return array_map($this->write(...), $files);
-    }
-
-    // ── Private ──────────────────────────────────────────────────────────
-
-    /**
-     * Runs a write whose result says whether it worked, without the PHP warning:
-     * an error handler that throws on it would hide the WriteFailedException.
-     *
-     * @param \Closure(): bool $write
-     */
-    private static function quietly(\Closure $write): bool
-    {
-        set_error_handler(static fn(): bool => true);
-
-        try {
-            return $write();
-        } finally {
-            restore_error_handler();
-        }
     }
 }

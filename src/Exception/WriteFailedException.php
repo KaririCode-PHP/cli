@@ -61,24 +61,38 @@ final class WriteFailedException extends RuntimeException implements ScaffoldFai
     /** The directory that could not be created; empty when the file itself could not be written. */
     public private(set) string $directory = '';
 
+    /** Why, as the system says it, such as "Permission denied"; empty when it gave no reason. */
+    public private(set) string $reason = '';
+
     private function __construct(string $message)
     {
         parent::__construct(errorCode: CliCode::WriteFailed, message: $message);
     }
 
-    public static function directoryNotCreated(string $path, string $directory): self
+    public static function directoryNotCreated(string $path, string $directory, string $systemError = ''): self
     {
         $failure            = new self('The directory of the target file could not be created.');
         $failure->path      = $path;
         $failure->directory = $directory;
+        $failure->reason    = $systemError;
 
         return $failure;
     }
 
-    public static function fileNotWritten(string $path): self
+    public static function fileNotWritten(string $path, string $systemError = ''): self
     {
-        $failure       = new self('The target file could not be written.');
-        $failure->path = $path;
+        $failure         = new self('The target file could not be written.');
+        $failure->path   = $path;
+        $failure->reason = $systemError;
+
+        return $failure;
+    }
+
+    public static function fileNotRemoved(string $path, string $systemError = ''): self
+    {
+        $failure         = new self('The file could not be removed.');
+        $failure->path   = $path;
+        $failure->reason = $systemError;
 
         return $failure;
     }
