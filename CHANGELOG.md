@@ -20,6 +20,11 @@ All notable changes to this package are documented here. The format follows [Kee
   2.14.1, console 7.1.0 and router 6.0.3, and for the packages of the orders profile its new minimums. It fails in
   applications where it passed, because exception 2.x has no support.
 
+### Removed
+
+- **Breaking:** `make:operation`, deprecated since 5.1.0 ([ADR-015](docs/adr/ADR-015-flows-instead-of-operations.md)).
+  `make:flow` writes an input, a rule and its HTTP and console edges. The files that the old command wrote keep working.
+
 ### Fixed
 
 - `kcli add` and `kcli remove` raise no PHP warning when the file system refuses a step: only the typed failure

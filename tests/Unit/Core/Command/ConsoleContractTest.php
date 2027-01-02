@@ -40,11 +40,11 @@ final class ConsoleContractTest extends TestCase
             $names[] = $command->name;
         }
 
-        self::assertCount(23, $names);
+        self::assertCount(22, $names);
         self::assertContains('make:command', $names);
         self::assertContains('serve', $names);
         self::assertContains('doctor', $names);
-        self::assertContains('make:operation', $names);
+        self::assertContains('make:flow', $names);
         self::assertContains('check:arfa', $names);
     }
 

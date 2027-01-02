@@ -113,8 +113,6 @@ commands of your own application, use
 - **Your own templates.** A `Generator` replaces the built-in one of a target in the
   registry. [ADR-003](docs/adr/ADR-003-generator-registry-auto-seal.md)
 
-`make:operation` writes files for an older example. It is deprecated: use `make:flow`.
-
 **Inspection**
 
 - **Container and routes.** `inspect:container` and `inspect:router` list bindings and
@@ -634,10 +632,6 @@ or 422, `GET /books/{id}` answers with an ETag and 304, `PATCH` takes a merge
 patch or a JSON Patch and answers 412 to a stale If-Match, and `DELETE`
 answers 204. `--route` sets the collection path; the default is the plural
 of the name (`OrderLine` gives `/order-lines`).
-
-### `make:operation` — Local orders starter (deprecated)
-
-Deprecated since 5.1.0; use `make:flow`. From a KaririCode M1 starter root run `kcli make:operation CotarPedido --http --console --test --dry-run`. Remove `--dry-run` to create a fresh operation-CotarPedido directory. Each flag is optional. The starter reads explicit POST /v1/CotarPedido and console registrations. Both use action.php. Run `php operation-CotarPedido/test.php` to check the sample price. The command never replaces an existing directory, even with a new selection. Review local edits before removing generated files.
 
 ## Inspection
 

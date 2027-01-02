@@ -42,7 +42,6 @@ application or an adapter package and bound in its container:
 | `doctor` | Read-only environment checks; text or `--format=json` | 0 required checks pass; 1 prerequisites missing; 2 invalid format |
 | `make:flow` | `<path>/<Name>/` with `<Name>Input`, `<Name>Flow` (business stage), `<Name>FlowProvider` (container composition) and the edges `--http` and `--console` select, plus `<tests>/<Name>FlowTest.php` | 0; 1 |
 | `make:resource` | `<path>/<Name>/` with `<Name>Input`, `<Name>Flow`, `<Name>FlowProvider` from `make:flow`, `<Name>Store`, `<Name>NotFoundException` and `<Name>Resource`, plus `<tests>/<Name>FlowTest.php` and `<Name>ResourceTest.php`; prints the five routes (ADR-018) |
-| `make:operation` (deprecated) | A new `operation-<Name>/` directory with the files `--http`, `--console` and `--test` select | 0 done or dry run; 1 the directory cannot be created or a write fails; 2 invalid name |
 | `inspect:container`, `inspect:router` | Output only | 0 |
 | `inspect:ast` | Output only | 0; 1 no adapter or parse failure; 2 unreadable file |
 | `inspect:diagnostics` | Output only | 0; 1 error diagnostics, no adapter or adapter failure; 2 bad path or severity |
@@ -53,12 +52,11 @@ application or an adapter package and bound in its container:
 | `openapi:export` | Project OpenAPI recipe: `public/openapi.json` by default, stdout with `--output=-` | Project result; 2 if no project console, 1 if launch fails |
 | `cache:build` | Nothing itself; the application's `php app.php build` publishes its artifacts | 0 release ID printed; 1 build failed or no release ID; 2 not an application root, or `APP_BUILD` set |
 
-`make:*` except `make:operation` run through `ScaffoldRunner`; `FileWriter`
-checks the whole batch before the first write and never overwrites without
-`--force` (ADR-005, ADR-008). `make:operation` creates its directory
-exclusively and never replaces an existing one. `new` also refuses to write
-through a symbolic link at its destination or below it (8945), with `--force`
-and in `--dry-run` too; links above the destination are followed (ADR-016).
+`make:*` run through `ScaffoldRunner`; `FileWriter` checks the whole batch
+before the first write and never overwrites without `--force` (ADR-005,
+ADR-008). `new` also refuses to write through a symbolic link at its
+destination or below it (8945), with `--force` and in `--dry-run` too; links
+above the destination are followed (ADR-016).
 
 The migration and OpenAPI commands above are allowlisted delegates. They run
 the trusted application's `bin/console` in a child PHP process from the current
@@ -126,7 +124,7 @@ interfaces of their codes; `CliException` takes every failure.
 | Services (`final`, stateless) | 8 generators, `FieldInferenceEngine`, `FileWriter`, `ScaffoldRunner`, `OutputRenderer`, inspectors, `RegexComplianceEngine` |
 | Two-phase service | `GeneratorRegistry` (sealed on first `get()`, ADR-003) |
 | Ports | `Generator`, `Inspector` and the five ports of §2 |
-| Internal (`@internal`, outside the §32.3 promise) | `BuildCacheCommand`, `MakeOperationCommand`, `OrdersProfile`, `ProjectConsole`, `ProjectInspection` |
+| Internal (`@internal`, outside the §32.3 promise) | `BuildCacheCommand`, `OrdersProfile`, `ProjectConsole`, `ProjectInspection` |
 
 ## 7. `check:arfa` rules (regex engine, ADR-004)
 
