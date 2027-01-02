@@ -71,3 +71,8 @@ and stays until 6.0.
 - RFC 9457, Problem Details for HTTP APIs.
 - ADR-008 (ScaffoldRunner), ADR-012 (generated code), ADR-014 (one class per
   failure).
+
+## Amendment — 2027-01-02: `make:operation` is gone
+
+6.0.0 removes the command, as the decision said. Its files stay where a
+project has them: they use no package of kcli.

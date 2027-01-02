@@ -12,7 +12,6 @@ use KaririCode\Cli\Core\Command\Inspect\InspectAstCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectContainerCommand;
 use KaririCode\Cli\Core\Command\Inspect\InspectDiagnosticsCommand;
 use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
-use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Core\Inspector\PhpSourceTreeScan;
 use KaririCode\Cli\Integration\CliServiceProvider;
 use KaririCode\Cli\Integration\Parser\AstComplianceEngine;
@@ -42,7 +41,6 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(OrdersProfile::class)]
 #[CoversClass(ProjectInspection::class)]
 #[CoversClass(MakeEntityCommand::class)]
-#[CoversClass(MakeOperationCommand::class)]
 #[CoversClass(InspectAstCommand::class)]
 #[CoversClass(InspectDiagnosticsCommand::class)]
 #[CoversClass(InspectContainerCommand::class)]
@@ -758,40 +756,6 @@ SOURCE);
         file_put_contents($path, '<?php echo hash("sha256", $argv[1]);');
         self::assertSame(ExitCode::Success, $this->runInDir('cache:build')->exitCode);
         self::assertSame([hash('sha256', 'build')], $this->output->lines);
-    }
-
-    #[Test]
-    public function operationSelectionPreviewAndConflict(): void
-    {
-        $cwd = (string) getcwd();
-        chdir($this->dir);
-        $path = 'operation-CotarPedido';
-        $args = ['name' => 'CotarPedido'];
-        $all  = ['http' => true, 'console' => true, 'test' => true];
-        try {
-            foreach (['../Bad', 'bad', 'A-', 'X' . str_repeat('x', 64)] as $invalid) {
-                self::assertSame(ExitCode::Invalid, $this->runCommand('make:operation', [], ['name' => $invalid])->exitCode);
-            }
-            self::assertSame(ExitCode::Success, $this->runCommand('make:operation', ['dry-run' => true], $args)->exitCode);
-            self::assertSame([$path . '/action.php'], $this->output->lines);
-            self::assertDirectoryDoesNotExist($path);
-            self::assertSame(ExitCode::Success, $this->runCommand('make:operation', $all, $args)->exitCode);
-            foreach (['action', 'http', 'console', 'test'] as $file) {
-                self::assertStringStartsWith("<?php\n\ndeclare(strict_types=1);\n\n", file_get_contents($path . '/' . $file . '.php') ?: '');
-            }
-            self::assertSame('/v1/CotarPedido', require $this->dir . '/' . $path . '/http.php');
-            self::assertSame('CotarPedido', require $this->dir . '/' . $path . '/console.php');
-            require $this->dir . '/' . $path . '/test.php';
-            file_put_contents($path . '/action.php', 'edited');
-            self::assertSame(ExitCode::Failure, $this->runCommand('make:operation', $all, $args)->exitCode);
-            self::assertSame('edited', file_get_contents($path . '/action.php'));
-        } finally {
-            array_map(unlink(...), glob($path . '/*') ?: []);
-            if (is_dir($path)) {
-                rmdir($path);
-            }
-            chdir($cwd);
-        }
     }
 
     /**

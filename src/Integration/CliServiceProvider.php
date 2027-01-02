@@ -21,7 +21,6 @@ use KaririCode\Cli\Core\Command\Make\MakeDpoCommand;
 use KaririCode\Cli\Core\Command\Make\MakeEntityCommand;
 use KaririCode\Cli\Core\Command\Make\MakeFlowCommand;
 use KaririCode\Cli\Core\Command\Make\MakeGrammarCommand;
-use KaririCode\Cli\Core\Command\Make\MakeOperationCommand;
 use KaririCode\Cli\Core\Command\Make\MakeRepositoryCommand;
 use KaririCode\Cli\Core\Command\Make\MakeResourceCommand;
 use KaririCode\Cli\Core\Command\Make\MakeServiceCommand;
@@ -130,7 +129,6 @@ final class CliServiceProvider implements ServiceProvider
             new MakeFlowCommand($registry, $inference),
             new MakeResourceCommand($registry, $inference),
             new MakeCommandCommand($registry),
-            new MakeOperationCommand(),
             new BuildCacheCommand(),
             new MakeEntityCommand($registry, $inference),
             new MakeValueObjectCommand($registry, $inference),

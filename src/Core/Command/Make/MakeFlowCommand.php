@@ -26,8 +26,7 @@ use KaririCode\Contract\Exception\ExceptionInterface;
  * optional HTTP edge and console edge that call the same flow, and a test
  * that runs them against the real packages.
  *
- * Supersedes make:operation, whose files belonged to the orders-v1 example and
- * used no KaririCode package (ADR-015).
+ * It took the place of make:operation, removed in 6.0.0 (ADR-015).
  *
  * Preconditions: the working directory is the project root; GeneratorContext
  * validates names and namespaces; FlowGenerator validates the fields and edges.
